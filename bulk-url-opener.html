@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SEO Tools Pro | Bulk URL Opener</title>
+  <style>
+    /* ==================== UNIFIED GDI DESIGN TOKENS ==================== */
+    :root {
+      --primary: #2563EB;
+      --primary-hover: #1D4ED8;
+      --primary-gradient: linear-gradient(135deg, #1B2A4A 0%, #2563EB 100%);
+      --success: #10B981;
+      --success-light: #D1FAE5;
+      --warning: #F59E0B;
+      --warning-light: #FEF3C7;
+      --error: #EF4444;
+      --error-light: #FEE2E2;
+      --info: #3B82F6;
+      --info-light: #DBEAFE;
+      
+      --surface: #FFFFFF;
+      --surface-secondary: #F8FAFC;
+      --surface-tertiary: #F1F5F9;
+      
+      --text-primary: #111827;
+      --text-secondary: #475569;
+      --text-muted: #9CA3AF;
+      
+      --border: #E2E8F0;
+      --border-light: #F1F5F9;
+      
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+      
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+      
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', monospace;
+      --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ==================== DARK MODE ==================== */
+    body.dark-theme {
+      --primary: #3B82F6;
+      --primary-hover: #2563EB;
+      --primary-gradient: linear-gradient(135deg, #0F172A 0%, #1D4ED8 100%);
+      
+      --surface: #0F172A;
+      --surface-secondary: #1E293B;
+      --surface-tertiary: #334155;
+      
+      --text-primary: #F8FAFC;
+      --text-secondary: #CBD5E1;
+      --text-muted: #94A3B8;
+      
+      --border: #334155;
+      --border-light: #475569;
+      
+      --success-light: #064E3B;
+      --warning-light: #78350F;
+      --error-light: #7F1D1D;
+      --info-light: #1E3A8A;
+      
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+    }
+
+    /* ==================== THEME OVERRIDES (INJECTED BY JS) ==================== */
+    body { 
+      font-family: var(--font-sans); 
+      margin: 0; 
+      background: var(--surface-secondary); 
+      color: var(--text-primary); 
+      transition: background var(--transition-fast), color var(--transition-fast);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ==================== LAYOUT & HEADER ==================== */
+    .header { 
+      padding: 16px 40px; 
+      background: var(--surface); 
+      border-bottom: 1px solid var(--border);
+      display: flex; 
+      justify-content: space-between; 
+      align-items: center; 
+      position: sticky; 
+      top: 0; 
+      z-index: 100;
+      box-shadow: var(--shadow-sm);
+    }
+    
+    .header h1 { margin: 0; font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+
+    .header-actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .version-badge {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--surface-secondary);
+      padding: 4px 12px;
+      border-radius: var(--radius-full);
+      font-weight: 600;
+    }
+
+    .theme-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+      padding: 4px 12px;
+      background: var(--surface-secondary);
+      border-radius: var(--radius-full);
+      cursor: pointer;
+      border: 1px solid var(--border);
+      transition: all var(--transition-fast);
+    }
+
+    .theme-indicator:hover {
+      background: var(--surface-tertiary);
+    }
+
+    /* ==================== MAIN CONTAINER ==================== */
+    .main-container {
+      max-width: 1400px;
+      margin: 32px auto;
+      padding: 0 24px 40px 24px;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 1024px) {
+      .main-container { grid-template-columns: 1fr; }
+    }
+
+    /* ==================== INPUT PANEL ==================== */
+    .input-panel {
+      background: var(--surface);
+      border-radius: var(--radius-xl);
+      border: 1px solid var(--border);
+      height: calc(100vh - 120px);
+      min-height: 550px;
+      position: sticky;
+      top: 90px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .input-panel-scrollable {
+      padding: 24px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .input-panel-footer {
+      padding: 20px 24px;
+      background: var(--surface-secondary);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 10;
+      box-shadow: 0 -4px 12px rgba(0,0,0,0.02);
+    }
+
+    .input-panel h2 {
+      font-size: 16px;
+      font-weight: 800;
+      margin: 0 0 20px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-group { margin-bottom: 20px; }
+    .filter-group label { 
+      display: block; 
+      font-size: 12px; 
+      font-weight: 700; 
+      color: var(--text-secondary); 
+      margin-bottom: 8px; 
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .input-row { display: flex; gap: 8px; }
+
+    input[type="text"], 
+    input[type="number"], 
+    select, 
+    textarea { 
+      width: 100%; 
+      padding: 10px 14px; 
+      border-radius: var(--radius-md); 
+      border: 1.5px solid var(--border); 
+      background: var(--surface); 
+      color: var(--text-primary); 
+      font-size: 13px; 
+      box-sizing: border-box; 
+      outline: none; 
+      transition: all var(--transition-fast); 
+      font-family: var(--font-sans); 
+    }
+
+    input[type="file"] { 
+      border: 2px dashed var(--border); 
+      padding: 12px; 
+      border-radius: var(--radius-md); 
+      width: 100%; 
+      box-sizing: border-box; 
+      cursor: pointer; 
+      color: var(--text-secondary); 
+      background: var(--surface-secondary); 
+    }
+
+    input[type="text"]:focus, 
+    input[type="number"]:focus, 
+    textarea:focus, 
+    select:focus { 
+      border-color: var(--primary); 
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.15); 
+    }
+
+    textarea { 
+      resize: vertical; 
+      font-family: var(--font-mono); 
+      font-size: 13px; 
+      background: var(--surface);
+      color: var(--text-primary);
+      border: 1.5px solid var(--border);
+    }
+
+    textarea::placeholder {
+      color: var(--text-muted);
+      opacity: 0.7;
+    }
+
+    input::placeholder {
+      color: var(--text-muted);
+      opacity: 0.7;
+    }
+
+    .checkbox-label {
+      display: flex !important;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 13px !important;
+      text-transform: none !important;
+      font-weight: 600 !important;
+      color: var(--text-primary) !important;
+    }
+
+    .checkbox-label input[type="checkbox"] {
+      width: auto;
+      accent-color: var(--primary);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    /* ==================== BUTTONS ==================== */
+    .btn { 
+      padding: 10px 20px; 
+      border-radius: var(--radius-md); 
+      border: none; 
+      font-weight: 700; 
+      cursor: pointer; 
+      display: inline-flex; 
+      align-items: center; 
+      justify-content: center; 
+      gap: 8px; 
+      transition: all var(--transition-fast); 
+      width: 100%; 
+      box-sizing: border-box; 
+      font-size: 13px; 
+      font-family: var(--font-sans); 
+    }
+
+    .btn-primary { 
+      background: var(--primary-gradient); 
+      color: white; 
+    }
+    .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
+
+    .btn-danger { 
+      background: var(--error-light); 
+      color: var(--error); 
+      border: 1px solid var(--error); 
+    }
+    .btn-danger:hover { background: var(--error); color: white; }
+
+    .btn-secondary, 
+    .btn-outline { 
+      background: var(--surface-tertiary); 
+      border: 1px solid var(--border); 
+      color: var(--text-primary); 
+      width: auto; 
+      padding: 10px 20px; 
+    }
+    .btn-secondary:hover, 
+    .btn-outline:hover { background: var(--border); }
+
+    .btn-success {
+      background: var(--success);
+      color: white;
+    }
+    .btn-success:hover { filter: brightness(1.1); }
+    .btn-success:disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
+
+    .btn-warning {
+      background: var(--warning);
+      color: white;
+    }
+    .btn-warning:hover { filter: brightness(1.1); }
+    
+    .action-btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .action-btn-row .btn {
+      flex: 1;
+    }
+
+    /* CSS Hack to ensure JS inline display: block doesn't break flex alignment */
+    #stopBtn[style*="display: block"], 
+    #resumeBtn[style*="display: block"] {
+        display: flex !important; 
+    }
+
+    /* ==================== URL PREVIEW PANEL ==================== */
+    .preview-panel {
+      background: var(--surface);
+      border-radius: var(--radius-xl);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 120px);
+      min-height: 550px;
+      position: sticky;
+      top: 90px;
+    }
+
+    .preview-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .preview-header h2 {
+      font-size: 16px;
+      font-weight: 800;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-primary);
+    }
+
+    .stats-row {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .stat-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .stat-badge {
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-weight: 800;
+      font-size: 12px;
+    }
+
+    .stat-badge.valid {
+      background: var(--success-light);
+      color: var(--success);
+    }
+
+    .stat-badge.invalid {
+      background: var(--error-light);
+      color: var(--error);
+    }
+
+    .stat-badge.total {
+      background: var(--info-light);
+      color: var(--info);
+    }
+
+    /* ==================== TOOLBAR ==================== */
+    .toolbar {
+      padding: 12px 24px;
+      background: var(--surface-secondary);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .toolbar .search-bar {
+      flex: 1;
+      min-width: 200px;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text-primary);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .toolbar .search-bar:focus {
+      border-color: var(--primary);
+    }
+
+    .toolbar select {
+      width: auto;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text-primary);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .toolbar .btn {
+      width: auto;
+      padding: 8px 16px;
+      font-size: 12px;
+    }
+
+    .checkbox-col {
+      width: 20px;
+      text-align: center;
+    }
+
+    .row-checkbox {
+      accent-color: var(--primary);
+      cursor: pointer;
+      width: 16px;
+      height: 16px;
+    }
+
+    /* ==================== BULK BAR ==================== */
+    .bulk-bar { 
+      display: none; 
+      padding: 10px 24px; 
+      background: var(--info-light); 
+      border-bottom: 1px solid var(--info);
+      align-items: center; 
+      gap: 12px; 
+      color: var(--info);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .bulk-bar .btn {
+      width: auto;
+      padding: 6px 12px;
+      font-size: 11px;
+    }
+
+    /* ==================== URL LIST ==================== */
+    .url-list-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0;
+    }
+
+    .url-item {
+      display: flex;
+      align-items: center;
+      padding: 12px 24px;
+      border-bottom: 1px solid var(--border-light);
+      gap: 14px;
+      transition: background var(--transition-fast);
+      cursor: default;
+    }
+
+    .url-item:hover {
+      background: var(--surface-secondary);
+    }
+
+    .url-item.invalid {
+      opacity: 0.6;
+      background: var(--error-light);
+    }
+
+    .url-item.opened {
+      background: var(--success-light);
+    }
+
+    .url-index {
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-full);
+      background: var(--surface-tertiary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .url-details {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .url-full {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-primary);
+      word-break: break-all;
+      line-height: 1.4;
+    }
+
+    .url-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .url-status {
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+    }
+
+    .url-status.pending {
+      background: var(--warning-light);
+      color: var(--warning);
+    }
+
+    .url-status.opened {
+      background: var(--success-light);
+      color: var(--success);
+    }
+
+    .url-status.error {
+      background: var(--error-light);
+      color: var(--error);
+    }
+
+    .url-actions {
+      flex-shrink: 0;
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-action-btn {
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 700;
+      transition: all var(--transition-fast);
+    }
+
+    .icon-action-btn:hover {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    .icon-action-btn.danger:hover {
+      background: var(--error);
+      color: white;
+      border-color: var(--error);
+    }
+
+    /* ==================== PROGRESS BAR ==================== */
+    .progress-container {
+      padding: 0;
+      border-top: none;
+      background: transparent;
+      display: none;
+      margin-top: 16px;
+      margin-bottom: 8px;
+    }
+
+    .progress-container.active {
+      display: block;
+    }
+
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .progress-bar-wrapper {
+      height: 8px;
+      background: var(--surface-tertiary);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(135deg, var(--primary), #6D28D9);
+      border-radius: var(--radius-full);
+      transition: width 0.4s ease;
+      width: 0%;
+    }
+
+    .progress-details {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* ==================== EMPTY STATE ==================== */
+    .empty-state { 
+      text-align: center; 
+      padding: 80px 20px; 
+      color: var(--text-muted); 
+    }
+    .empty-icon { 
+      font-size: 64px; 
+      margin-bottom: 16px; 
+    }
+    .empty-state h2 {
+      font-size: 18px;
+      color: var(--text-secondary);
+      margin: 0 0 8px 0;
+    }
+    .empty-state p {
+      font-size: 13px;
+      margin: 0;
+    }
+
+    /* ==================== QUICK ACTIONS PANEL ==================== */
+    .quick-actions {
+      margin-top: 24px;
+      padding: 16px;
+      background: var(--surface-secondary);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+    }
+
+    .quick-actions h3 {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin: 0 0 10px 0;
+    }
+
+    .shortcut-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .shortcut-key {
+      background: var(--surface-tertiary);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .demo-urls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .demo-chip {
+      padding: 4px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 11px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      transition: all var(--transition-fast);
+    }
+
+    .demo-chip:hover {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    /* ==================== TOAST NOTIFICATION ==================== */
+    #toastContainer { 
+      position: fixed; 
+      bottom: 24px; 
+      right: 24px; 
+      z-index: 9999; 
+      display: flex; 
+      flex-direction: column; 
+      gap: 10px; 
+    }
+    .toast { 
+      padding: 14px 20px; 
+      border-radius: var(--radius-lg); 
+      font-weight: 600; 
+      font-size: 13px; 
+      box-shadow: var(--shadow-lg); 
+      display: flex; 
+      align-items: center; 
+      gap: 12px; 
+      transform: translateY(50px); 
+      opacity: 0; 
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+    }
+    .toast.show { 
+      transform: translateY(0); 
+      opacity: 1; 
+    }
+    .toast.success { 
+      background: var(--success); 
+      color: white; 
+    }
+    .toast.error { 
+      background: var(--error); 
+      color: white; 
+    }
+    .toast.info { 
+      background: var(--primary); 
+      color: white; 
+    }
+    .toast.warning {
+      background: var(--warning);
+      color: white;
+    }
+
+    /* ==================== SCROLLBAR ==================== */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: var(--radius-full); }
+    ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>📂 Bulk URL <span style="color: var(--primary);">Opener</span></h1>
+    <div class="header-actions">
+      <button class="theme-indicator" id="themeToggle" title="Toggle Dark/Light Mode">
+        <span id="themeIcon">🌙</span>
+        <span id="themeLabel">Dark</span>
+      </button>
+      <span class="version-badge">v5.0.0</span>
+      <button id="importBtn" class="btn btn-outline" style="width: auto;">📥 Import File</button>
+      <button id="exportBtn" class="btn btn-outline" style="width: auto;">📤 Export CSV</button>
+    </div>
+  </div>
+
+  <div class="main-container">
+    <div class="input-panel">
+      <div class="input-panel-scrollable">
+        <h2>📝 Add URLs</h2>
+        
+        <div class="filter-group">
+          <label>📁 1. Import from File</label>
+          <input type="file" id="fileInput" accept=".csv,.txt">
+          <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px;">
+            Supports CSV, TXT with one URL per line. First column is used for CSV.
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <label>✍️ 2. Paste Raw URLs</label>
+          <textarea 
+            id="urlInput" 
+            rows="8" 
+            placeholder="https://example.com&#10;https://google.com&#10;github.com&#10;stackoverflow.com&#10;searchworks.ph"
+          ></textarea>
+          <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px;">
+            One URL per line. Paste from Excel, Sheets, or plain text.
+          </div>
+        </div>
+
+        <button id="processBtn" class="btn btn-primary">🔍 Process & Validate URLs</button>
+
+        <div class="quick-actions">
+          <h3>⚡ Quick Demo URLs</h3>
+          <div class="demo-urls">
+            <span class="demo-chip" data-urls="https://github.com">GitHub</span>
+            <span class="demo-chip" data-urls="https://searchworks.ph">SearchWorks</span>
+            <span class="demo-chip" data-urls="https://developer.chrome.com">Chrome Dev</span>
+            <span class="demo-chip" data-urls="https://stackoverflow.com">Stack Overflow</span>
+            <span class="demo-chip" data-urls="https://news.ycombinator.com">HN</span>
+            <span class="demo-chip" data-urls="https://www.google.com&#10;https://www.bing.com&#10;https://duckduckgo.com">Search Engines</span>
+          </div>
+        </div>
+
+        <hr style="border:0; border-top: 1px solid var(--border); margin: 24px 0;">
+
+        <div class="filter-group">
+          <label>⚙️ Opening Speed</label>
+          <select id="delaySelect">
+            <option value="300">300ms - Turbo (Risky)</option>
+            <option value="500">500ms - Fast</option>
+            <option value="1000" selected>1000ms - Safe (Recommended)</option>
+            <option value="2000">2000ms - Safer</option>
+            <option value="3000">3000ms - Very Safe</option>
+          </select>
+          <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px;">
+            Delay between each tab. Faster = risk of browser freeze
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="skipInvalid" checked>
+            Skip Invalid URLs
+          </label>
+        </div>
+
+        <div class="filter-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="openInBackground" checked>
+            Open in Background (don't switch tabs)
+          </label>
+        </div>
+
+        <div class="quick-actions" style="margin-top: 24px; margin-bottom: 8px;">
+          <h3>⌨️ Shortcuts</h3>
+          <div class="shortcut-item">
+            <span>Process URLs</span>
+            <span class="shortcut-key">Ctrl + Enter</span>
+          </div>
+          <div class="shortcut-item">
+            <span>Open All</span>
+            <span class="shortcut-key">Ctrl + Shift + O</span>
+          </div>
+          <div class="shortcut-item">
+            <span>Stop / Resume</span>
+            <span class="shortcut-key">Escape</span>
+          </div>
+          <div class="shortcut-item">
+            <span>Clear All</span>
+            <span class="shortcut-key">Ctrl + Shift + X</span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="input-panel-footer">
+        <button id="openAllBtn" class="btn btn-success" disabled style="padding: 14px; font-size: 14px;">
+          🚀 Open All Valid URLs
+        </button>
+
+        <div id="openProgressContainer" class="progress-container">
+          <div class="progress-info">
+            <span id="progressLabel">⏳ Opening URLs...</span>
+            <span id="progressText">0 / 0</span>
+          </div>
+          <div class="progress-bar-wrapper">
+            <div class="progress-bar-fill" id="progressFill"></div>
+          </div>
+          <div class="progress-details">
+            <span id="progressDetailLeft">Ready</span>
+            <span id="progressDetailRight"></span>
+          </div>
+        </div>
+
+        <div class="action-btn-row">
+          <button id="stopBtn" class="btn btn-danger" style="display: none;">⏹ Stop</button>
+          <button id="resumeBtn" class="btn btn-warning" style="display: none;">▶️ Resume</button>
+          <button id="clearBtn" class="btn btn-outline">🗑️ Clear All URLs</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="preview-panel">
+      <div class="preview-header">
+        <h2>📋 URL Queue</h2>
+        <div class="stats-row">
+          <div class="stat-item">
+            Total: <span class="stat-badge total" id="statTotal">0</span>
+          </div>
+          <div class="stat-item">
+            Valid: <span class="stat-badge valid" id="statValid">0</span>
+          </div>
+          <div class="stat-item">
+            Invalid: <span class="stat-badge invalid" id="statInvalid">0</span>
+          </div>
+          <div class="stat-item">
+            Opened: <span class="stat-badge" id="statOpened" style="background: var(--success-light); color: var(--success);">0</span>
+          </div>
+          <div class="stat-item">
+            Failed: <span class="stat-badge" id="statFailed" style="background: var(--error-light); color: var(--error);">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <input type="text" id="searchInput" class="search-bar" placeholder="🔍 Filter URLs or domains...">
+        <select id="filterSelect">
+          <option value="all">All URLs</option>
+          <option value="valid">Valid Only</option>
+          <option value="invalid">Invalid Only</option>
+          <option value="pending">Pending</option>
+          <option value="opened">Opened</option>
+          <option value="failed">Failed</option>
+        </select>
+        <button id="selectAllBtn" class="btn btn-outline" style="width: auto;">☑️ Select All</button>
+        <button id="deselectAllBtn" class="btn btn-outline" style="width: auto;">⬜ Deselect</button>
+      </div>
+
+      <div class="bulk-bar" id="bulkActions">
+        <span style="font-weight: 800;"><span id="selectedCount">0</span> selected</span>
+        <button id="openSelectedBtn" class="btn btn-success" style="width: auto;">🚀 Open Selected</button>
+        <button id="removeSelectedBtn" class="btn btn-danger" style="width: auto;">🗑️ Remove Selected</button>
+      </div>
+
+      <div class="url-list-container" id="urlList">
+        <div class="empty-state">
+          <div class="empty-icon">📂</div>
+          <h2>No URLs loaded yet</h2>
+          <p>Paste your URLs, import a file, or click a demo chip to get started.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer"></div>
+
+  <script src="bulk-url-opener.js"></script>
+</body>
+</html>

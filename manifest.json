@@ -1,0 +1,77 @@
+{
+  "manifest_version": 3,
+  "name": "SEO Tools Pro",
+  "version": "5.0.0",
+  "description": "Complete SEO toolkit with 50+ tools, AI features, email templates, and advanced website analysis. Created by SearchWorks.ph",
+  
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "SEO Tools Pro"
+  },
+
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  },
+  "homepage_url": "https://searchworks.ph",
+  "permissions": [
+    "activeTab",
+    "clipboardWrite",
+    "tabs",
+    "storage",
+    "scripting",
+    "alarms",
+    "contextMenus",
+    "unlimitedStorage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "options_page": "settings.html",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "utils.js",
+        "seo-tools.js",
+        "tools-advanced.js",
+        "database.html",
+        "database.js",
+        "bulk-url-opener.html",
+        "bulk-url-opener.js",
+        "password-manager.html",
+        "password-manager.js",
+        "widget.js",
+        "settings.html",
+       "settings.js",
+        "guide.html",
+        "guide.js"
+      ],
+      "matches": ["<all_urls>"]
+    }
+  ],
+  "commands": {
+    "toggle-extension": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+G",
+        "mac": "Command+Shift+G"
+      },
+      "description": "Toggle extension popup"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["utils.js", "content.js", "widget.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SEO Tools Pro - Settings Dashboard</title>
+  <link rel="stylesheet" href="popup.css">
+  <style>
+    body { width: 100% !important; min-height: 100vh !important; margin: 0 !important; display: flex; flex-direction: column; background: var(--surface-secondary); transition: background 0.2s, color 0.2s; }
+    .settings-header { padding: 20px 40px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; box-shadow: var(--shadow-sm); z-index: 10; }
+    .settings-layout { display: flex; max-width: 1200px; margin: 40px auto; width: 100%; gap: 30px; padding: 0 20px; flex: 1; align-items: flex-start; }
+    .settings-sidebar { width: 260px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; background: var(--surface); padding: 16px; border-radius: var(--radius-xl); border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+    .settings-nav-btn { padding: 12px 16px; text-align: left; background: transparent; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--text-secondary); cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 12px; width: 100%; }
+    .settings-nav-btn:hover { background: var(--surface-secondary); color: var(--text-primary); }
+    .settings-nav-btn.active { background: var(--primary-light); color: var(--primary-dark); }
+    body.dark-mode .settings-nav-btn.active { background: var(--primary); color: #fff; }
+    
+    .settings-content { flex: 1; background: var(--surface); border-radius: var(--radius-xl); border: 1px solid var(--border); box-shadow: var(--shadow-md); overflow: hidden; display: flex; flex-direction: column; min-height: 550px; transition: all 0.2s; }
+    .settings-panel { padding: 32px; display: none; flex: 1; overflow-y: auto; }
+    .settings-panel.active { display: block; animation: gdiSettingsFadeIn 0.25s ease-out; }
+    .settings-footer { padding: 20px 32px; background: var(--surface-secondary); border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 12px; align-items: center; }
+    
+    .setting-group { margin-bottom: 32px; }
+    .setting-group h3 { margin-top: 0; margin-bottom: 20px; font-size: 16px; color: var(--text-primary); border-bottom: 1px solid var(--border); padding-bottom: 10px; display: flex; align-items: center; gap: 8px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
+    .setting-field { margin-bottom: 20px; }
+    .setting-field label { display: block; font-size: 12px; font-weight: 700; color: var(--text-secondary); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .setting-field input[type="text"], .setting-field input[type="email"], .setting-field input[type="password"], .setting-field input[type="number"], .setting-field select, .setting-field textarea { width: 100%; padding: 12px 14px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text-primary); font-size: 14px; outline: none; transition: all 0.2s; box-sizing: border-box; font-family: var(--font-sans); }
+    .setting-field input:focus, .setting-field select:focus, .setting-field textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+    
+    .preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .preset-card { padding: 12px; background: var(--surface-secondary); border: 2px solid var(--border); border-radius: 10px; cursor: pointer; text-align: center; font-size: 12px; font-weight: 700; transition: all 0.2s; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .preset-card:hover { border-color: var(--text-muted); transform: translateY(-1px); }
+    .preset-card.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary-dark); }
+    body.dark-mode .preset-card.active { background: var(--surface-tertiary); color: #fff; }
+    .preset-preview-dots { display: flex; gap: 4px; }
+    .preset-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2); }
+
+    .help-text { font-size: 12px; color: var(--text-muted); margin-top: 6px; font-weight: 500; line-height: 1.4; }
+    .api-block { background: var(--surface-secondary); padding: 16px; border-radius: 8px; margin-bottom: 12px; border: 1px solid var(--border); position: relative; }
+    .api-block-remove { position: absolute; top: 12px; right: 12px; background: var(--error-light); color: var(--error); border: none; width: 24px; height: 24px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+    
+    @keyframes gdiSettingsFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+  <div class="settings-header">
+    <div style="display:flex; align-items:center; gap: 14px;">
+      <div style="width: 44px; height: 44px; background: var(--primary-gradient); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; color: white; box-shadow: var(--shadow-md);">⚙️</div>
+      <div>
+        <h1 style="margin:0; font-size: 20px; font-weight: 800; color: var(--text-primary); letter-spacing: -0.3px;">Configuration Control Panel</h1>
+        <div style="font-size: 11px; color: var(--text-muted); font-weight: 600; margin-top: 1px;">SEO Tools Pro Global Workspace Environment</div>
+      </div>
+    </div>
+    <button id="closeBtn" class="btn-secondary" style="padding: 10px 20px; font-size: 13px;">Close Tab</button>
+  </div>
+
+  <div class="settings-layout">
+    <nav class="settings-sidebar">
+      <div class="sidebar-section" style="margin-left: 8px; margin-bottom: 6px;">Categories</div>
+      <button class="settings-nav-btn active" data-target="panel-profile">👤 Outreach Profile</button>
+      <button class="settings-nav-btn" data-target="panel-appearance">🎨 Appearance & UI</button>
+      <button class="settings-nav-btn" data-target="panel-widget">🎈 Floating Widget</button>
+      <button class="settings-nav-btn" data-target="panel-payments">💰 Payment Defaults</button>
+      <button class="settings-nav-btn" data-target="panel-api">🔌 API Integrations</button>
+      <button class="settings-nav-btn" data-target="panel-data">💾 Backup & Data</button>
+    </nav>
+
+    <div class="settings-content">
+      
+      <div id="panel-profile" class="settings-panel active">
+        <div class="setting-group">
+          <h3>👤 Sender Profile Personas</h3>
+          <div class="help-text" style="margin-top:-10px; margin-bottom:16px;">Create multiple identities for different outreach campaigns. The 'Active' persona will be automatically used in AI Writer, Forms, and Templates.</div>
+          <div id="personasContainer"></div>
+          <button id="addPersonaBtn" class="btn-secondary full-width">➕ Add New Persona</button>
+        </div>
+      </div>
+
+      <div id="panel-appearance" class="settings-panel">
+        <div class="setting-group">
+          <h3>🎨 Brand Themes & Presets</h3>
+          <div class="setting-field">
+            <label>Color Schemes</label>
+            <div class="preset-grid" id="presetGrid">
+              <div class="preset-card active" data-preset="royal">
+                <span>SearchWorks</span>
+                <div class="preset-preview-dots">
+                  <div class="preset-dot" style="background:#2563EB"></div>
+                  <div class="preset-dot" style="background:#F59E0B"></div>
+                </div>
+              </div>
+              <div class="preset-card" data-preset="emerald">
+                <span>Emerald SEO</span>
+                <div class="preset-preview-dots">
+                  <div class="preset-dot" style="background:#10B981"></div>
+                  <div class="preset-dot" style="background:#34D399"></div>
+                </div>
+              </div>
+              <div class="preset-card" data-preset="amber">
+                <span>Sunset Glow</span>
+                <div class="preset-preview-dots">
+                  <div class="preset-dot" style="background:#D97706"></div>
+                  <div class="preset-dot" style="background:#FBBF24"></div>
+                </div>
+              </div>
+              <div class="preset-card" data-preset="amethyst">
+                <span>Premium Amethyst</span>
+                <div class="preset-preview-dots">
+                  <div class="preset-dot" style="background:#8B5CF6"></div>
+                  <div class="preset-dot" style="background:#A78BFA"></div>
+                </div>
+              </div>
+              <div class="preset-card" data-preset="cyber">
+                <span>Cyber Neon</span>
+                <div class="preset-preview-dots">
+                  <div class="preset-dot" style="background:#FF007F"></div>
+                  <div class="preset-dot" style="background:#00FFFF"></div>
+                </div>
+              </div>
+              <div class="preset-card" data-preset="custom">
+                <span>⚙️ Custom</span>
+                <div class="preset-preview-dots">
+                  <div class="preset-dot" style="background:#64748B"></div>
+                  <div class="preset-dot" style="background:#94A3B8"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="setting-field" style="display: flex; gap: 20px;">
+            <div style="flex: 1;">
+              <label>Primary Engine Color</label>
+              <input type="color" id="themePrimary" value="#2563EB" style="height: 44px; padding: 4px; cursor: pointer;">
+            </div>
+            <div style="flex: 1;">
+              <label>Accent Interactive Color</label>
+              <input type="color" id="themeAccent" value="#F59E0B" style="height: 44px; padding: 4px; cursor: pointer;">
+            </div>
+          </div>
+          
+          <div class="setting-field" style="margin-top: 24px;">
+            <label style="display: inline-block; margin-right: 12px; vertical-align: middle;">Global Dark Mode</label>
+            <label class="switch" style="vertical-align: middle;">
+              <input type="checkbox" id="darkMode">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <h3>📐 Typography & Density Scaling</h3>
+          <div class="setting-field">
+            <label>Interface Font Architecture</label>
+            <select id="uiFont">
+              <option value="sans">Modern Sans-Serif Stack (Clean System)</option>
+              <option value="mono">Technical Code Monospace (SF Mono / Fira)</option>
+              <option value="serif">Classic Editorial Serif (Georgia / Times)</option>
+              <option value="rounded">Friendly Soft Rounded (Segoe UI / Pro)</option>
+            </select>
+          </div>
+
+          <div class="setting-field">
+            <label>UI Compaction Scale</label>
+            <select id="uiDensity">
+              <option value="comfortable">Comfortable Spacing (Balanced Desktop)</option>
+              <option value="compact">High-Density Compact (Outreach Sprints / Low Space)</option>
+              <option value="spacious">Spacious Layout (High Readability)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <h3>🔮 Glassmorphism & Framerate Tuning</h3>
+          <div class="setting-field">
+            <label>Modal Matte Opacity (<span id="opacityVal">100%</span>)</label>
+            <input type="range" id="uiOpacity" min="30" max="100" value="100" style="width:100%; cursor:pointer; accent-color: var(--primary);">
+          </div>
+          <div class="setting-field">
+            <label>Backdrop Blur Intensity (<span id="blurVal">12px</span>)</label>
+            <input type="range" id="uiBlur" min="0" max="24" value="12" style="width:100%; cursor:pointer; accent-color: var(--primary);">
+            <div class="help-text">Controls background blur behind modal popups. Set to 0px if you notice graphic stutter.</div>
+          </div>
+          <div class="setting-field">
+            <label>Motion Transitions</label>
+            <select id="uiAnimations">
+              <option value="standard">Elastic Springs (Smooth Curves)</option>
+              <option value="fast">Linear Snappy (Accelerated Speed)</option>
+              <option value="none">Zero Motion (Instant Render / Max Performance)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="panel-widget" class="settings-panel">
+        <div class="setting-group">
+          <h3>🎈 Active Floating Bar Widget</h3>
+          <div class="setting-field">
+            <label style="display: inline-block; margin-right: 12px; vertical-align: middle;">Inject Floating Component</label>
+            <label class="switch" style="vertical-align: middle;">
+              <input type="checkbox" id="enableWidget">
+              <span class="slider"></span>
+            </label>
+            <div class="help-text">Mounts a low-overhead tracking bar with on-page optimization alerts onto your tabs.</div>
+          </div>
+          
+          <div id="widgetSettingsGroup" style="display: none;">
+            <div class="setting-field">
+              <label>Screen Dock Node</label>
+              <select id="widgetPosition">
+                <option value="top">Top Header Dock</option>
+                <option value="bottom">Bottom Footer Dock</option>
+              </select>
+            </div>
+            <div class="setting-field">
+              <label>Widget Scale & Size</label>
+              <select id="widgetScale">
+                <option value="0.85">Compact (85%)</option>
+                <option value="1.0">Default (100%)</option>
+                <option value="1.15">Large (115%)</option>
+              </select>
+            </div>
+            <div class="setting-field">
+              <label>Idle Opacity (<span id="widgetOpacityVal">100%</span>)</label>
+              <input type="range" id="widgetOpacity" min="30" max="100" value="100" style="width:100%; cursor:pointer; accent-color: var(--primary);">
+              <div class="help-text">How transparent the widget becomes when you aren't interacting with it. (Hovers to 100%)</div>
+            </div>
+            <div class="setting-field">
+              <label style="display: inline-block; margin-right: 12px; vertical-align: middle;">Smart Auto-Hide on Scroll</label>
+              <label class="switch" style="vertical-align: middle;">
+                <input type="checkbox" id="widgetSmartHide">
+                <span class="slider"></span>
+              </label>
+              <div class="help-text">Hides the widget when scrolling down to save screen space, reappears when scrolling up.</div>
+            </div>
+            <div class="setting-field">
+              <label style="display: inline-block; margin-right: 12px; vertical-align: middle;">Auto-Expand Diagnostics</label>
+              <label class="switch" style="vertical-align: middle;">
+                <input type="checkbox" id="widgetAutoExpand">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="setting-field">
+              <label>Default Execution Profile Mode</label>
+              <select id="widgetRole">
+                <option value="auto">Adaptive Sync (Match Popup Environment)</option>
+                <option value="link-builder">Link Builder (Prospecting Targets Engine)</option>
+                <option value="senior-seo">Senior SEO (DOM/Technical Audit Stack)</option>
+              </select>
+            </div>
+            <div class="setting-field">
+              <label>Excluded Domains Blacklist (One per line)</label>
+              <textarea id="widgetBlacklist" rows="3" placeholder="e.g., mail.google.com&#10;github.com"></textarea>
+              <div class="help-text">The widget will NEVER inject into these domains to prevent interference with complex web apps.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="panel-payments" class="settings-panel">
+        <div class="setting-group">
+          <h3>💰 Ledger Currencies & Budget Constraints</h3>
+          <div class="setting-field">
+            <label>Target Currency Node</label>
+            <select id="defaultCurrency">
+              <option value="USD">USD ($)</option>
+              <option value="GBP">GBP (£)</option>
+              <option value="PHP">PHP (₱)</option>
+              <option value="EUR">EUR (€)</option>
+            </select>
+          </div>
+          <div class="setting-field">
+            <label>Standard Pitch Baseline Rate</label>
+            <input type="number" id="defaultAmount" placeholder="50" min="1">
+            <div class="help-text">Base rate assigned to outbound negotiation calculations.</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="panel-api" class="settings-panel">
+        <div class="setting-group">
+          <h3>🔌 API Endpoints Connection Matrix</h3>
+          <div class="setting-field">
+            <label>OCR.space Core Token (Image Text Parsing)</label>
+            <input type="text" id="ocrApiKey" placeholder="helloworld">
+          </div>
+          <div class="setting-field">
+            <label>Anthropic API Matrix Key (Claude Engine)</label>
+            <input type="password" id="claudeApiKey" placeholder="sk-ant-...">
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <h3>🧠 Elastic Custom LLM Proxies</h3>
+          <div class="help-text" style="margin-top:-10px; margin-bottom:16px;">Map custom keys or point requests to low-latency local servers (Ollama, LM Studio).</div>
+          <div id="customApiContainer"></div>
+          <button id="addCustomApiBtn" class="btn-secondary full-width">➕ Add Custom API Node</button>
+        </div>
+      </div>
+
+      <div id="panel-data" class="settings-panel">
+        <div class="setting-group">
+          <h3>💾 System Memory Snapshot Archives</h3>
+          <div style="display: flex; gap: 12px; margin-bottom: 20px;">
+            <button id="exportSettings" class="btn-primary">export_all_databases.json</button>
+            <button id="importSettings" class="btn-secondary">import_profile_backup.json</button>
+          </div>
+          <div class="help-text">Saves fully aggregated logs containing settings, templates, passwords, and custom tracking lists.</div>
+        </div>
+        
+        <div class="setting-group" style="margin-top: 40px; padding-top: 30px; border-top: 1px solid var(--border);">
+          <h3 style="color: var(--error); border-bottom-color: var(--error-light);">⚠️ Advanced Integrity Overrides</h3>
+          <button id="clearCacheBtn" class="btn-secondary" style="margin-bottom: 12px;">Wipe Local Ephemeral Cache</button><br>
+          <button id="resetSettings" class="btn-danger">Purge Application Core Memory (Factory Reset)</button>
+        </div>
+      </div>
+
+      <div class="settings-footer">
+        <div id="saveStatus" style="color: var(--success); font-weight: bold; font-size: 13px; margin-right: auto; display: none; align-items: center; gap: 6px;">
+          <span style="display:inline-block; width:8px; height:8px; background:var(--gdi-success); border-radius:50%;"></span>
+          Sync Complete. Engine variables normalized.
+        </div>
+        <button id="saveBtn" class="btn-primary" style="padding: 12px 36px; font-size: 14px; letter-spacing: 0.3px;">Commit Changes to Sync Storage</button>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="notification" class="notification" role="alert"><span class="notification-message"></span></div>
+  <script src="settings.js"></script>
+</body>
+</html>
