@@ -39,7 +39,7 @@
       // Check if advanced tools are needed but missing
       const advancedTools = [
         'advanced-text-compare', 'image-toolkit', 'maps-scraper', 'inline-article-images',
-        'site-structure', 'keyword-rank-tracker', 'image-ocr', 'auto-featured-image', 'html-cleaner'
+        'site-structure', 'keyword-rank-tracker', 'image-ocr', 'auto-featured-image', 'html-cleaner', 'auto-prospect-scraper'
       ];
       
       if (advancedTools.includes(action) && !SEOTools.advancedImageToolkit) {
@@ -141,7 +141,7 @@
           'auto-featured-image': () => { SEOTools.toolAutoFeaturedImage(); return 'Auto Featured Image opened!'; },
           'inline-article-images': () => { SEOTools.toolInlineArticleImages(); return 'Inline images opened!'; },
           'html-cleaner': () => { SEOTools.toolHtmlCleaner(); return 'HTML Cleaner opened!'; },
-          
+          'auto-prospect-scraper': () => { SEOTools.toolAutoProspectScraper(); return 'Auto Prospector opened!'; },
           'ai-meta-generator': () => { SEOTools.toolGenerateAIMeta(); return 'AI meta generated!'; },
           'alt-generator': () => { SEOTools.toolGenerateAltText(); return 'Alt text generated!'; },
           'title-generator': () => { SEOTools.toolGenerateTitles(); return 'Titles generated!'; },

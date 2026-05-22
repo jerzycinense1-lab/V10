@@ -1,7 +1,6 @@
 // V10/background.js
 // GDI SEO Tools Pro - Background Service Worker v5.0
 
-// Store current favorites in memory for quick access
 let currentFavorites = [];
 let contextMenuInitialized = false;
 let isRebuildingMenu = false;
@@ -108,7 +107,8 @@ function getToolInfo(actionId, customTemplates = {}) {
     'metrics': { name: '🎯 All Metrics' }, 'linkextract': { name: '🔗 Link Extractor' }, 'domainextract': { name: '🌐 Domain Extractor' },
     'email-extract': { name: '📧 Email Extractor' }, 'social-extract': { name: '📱 Social Media Links' }, 'urlslug': { name: '🔗 URL Slug Generator' },
     'whatsapp-link': { name: '💬 WhatsApp Link' }, 'copy-url': { name: '📋 Copy URL' }, 'copy-domain': { name: '🌐 Copy Domain' },
-    'scroll': { name: '⬇️ Scroll to Bottom' }, 'full-page-capture': { name: '📸 Full Page Capture' },
+    'scroll': { name: '⬇️ Scroll to Bottom' }, 'full-page-capture': { name: '📸 Full Page Capture' }, 'html-cleaner': { name: '🧹 HTML Cleaner' },
+    'auto-prospect-scraper': { name: '🤖 Auto Prospect Scraper' }
   };
   return toolMap[actionId] || { name: actionId.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) };
 }
@@ -154,12 +154,11 @@ async function executeToolAction(tabId, action, contextInfo = {}) {
     try {
       let response = await chrome.tabs.sendMessage(tabId, messagePayload);
       
-      // If the router tells us it's missing scripts, inject them
       if (response && (response.requireInjection || response.requireAdvanced)) {
          const filesToInject = [];
          if (response.requireInjection) filesToInject.push('utils.js', 'seo-tools.js');
          
-         const advancedTools = ['advanced-text-compare', 'image-toolkit', 'maps-scraper', 'site-structure', 'keyword-rank-tracker', 'image-ocr', 'auto-featured-image', 'inline-article-images'];
+         const advancedTools = ['advanced-text-compare', 'image-toolkit', 'maps-scraper', 'site-structure', 'keyword-rank-tracker', 'image-ocr', 'auto-featured-image', 'inline-article-images', 'html-cleaner', 'auto-prospect-scraper'];
          if (advancedTools.includes(action) || response.requireAdvanced) filesToInject.push('tools-advanced.js');
          
          await chrome.scripting.executeScript({ target: { tabId: tabId }, files: filesToInject });
@@ -167,9 +166,8 @@ async function executeToolAction(tabId, action, contextInfo = {}) {
          await chrome.tabs.sendMessage(tabId, messagePayload);
       }
     } catch (injectionError) {
-      // Fallback if the initial sendMessage failed completely
       const filesToInject = ['utils.js', 'seo-tools.js'];
-      const advancedTools = ['advanced-text-compare', 'image-toolkit', 'maps-scraper', 'site-structure', 'keyword-rank-tracker', 'image-ocr', 'auto-featured-image', 'inline-article-images'];
+      const advancedTools = ['advanced-text-compare', 'image-toolkit', 'maps-scraper', 'site-structure', 'keyword-rank-tracker', 'image-ocr', 'auto-featured-image', 'inline-article-images', 'html-cleaner', 'auto-prospect-scraper'];
       if (advancedTools.includes(action)) filesToInject.push('tools-advanced.js');
       filesToInject.push('content.js');
       
@@ -263,11 +261,52 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     return true;
   }
 
-  // --- NEW: Execute Tool Request from Widget ---
   if (request.action === 'executeTool' && sender.tab) {
     executeToolAction(sender.tab.id, request.toolId);
     sendResponse({ success: true });
     return true;
+  }
+
+  // --- 👻 GHOST TAB SCRAPER (BYPASSES 403 GOOGLE BLOCKS) ---
+  if (request.action === 'fetchHtml') {
+    chrome.tabs.create({ url: request.url, active: false }, (tab) => {
+      const tabId = tab.id;
+      let isDone = false;
+      
+      const timeout = setTimeout(() => {
+        if(isDone) return;
+        isDone = true;
+        chrome.tabs.onUpdated.removeListener(listener);
+        chrome.tabs.remove(tabId).catch(() => {});
+        sendResponse({ success: false, error: 'Request timed out' });
+      }, 12000);
+
+      const listener = (updatedTabId, changeInfo) => {
+        if (updatedTabId === tabId && changeInfo.status === 'complete') {
+          if(isDone) return;
+          isDone = true;
+          clearTimeout(timeout);
+          chrome.tabs.onUpdated.removeListener(listener);
+          
+          chrome.scripting.executeScript({
+            target: { tabId: tabId },
+            func: () => document.documentElement.outerHTML
+          }, (results) => {
+            chrome.tabs.remove(tabId).catch(() => {});
+            
+            if (chrome.runtime.lastError || !results || !results[0]) {
+              sendResponse({ success: false, error: 'Failed to extract HTML' });
+            } else {
+              sendResponse({ success: true, html: results[0].result });
+            }
+          });
+        }
+      };
+      
+      chrome.tabs.onUpdated.addListener(listener);
+    });
+    
+    return true; 
   }
 
   // --- OCR API ---
@@ -288,10 +327,9 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     return true; 
   }
   
-  // --- SMART AI ROUTER (GEMINI + GROQ FALLBACK) ---
+  // --- SMART AI ROUTER ---
   if (request.action === 'askGemini') {
     chrome.storage.sync.get({ customApis: [] }, async (settings) => {
-      
       const geminiProfile = settings.customApis.find(api => api.name.toLowerCase().includes('gemini'));
       const groqProfile = settings.customApis.find(api => api.name.toLowerCase().includes('groq'));
       

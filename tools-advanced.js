@@ -4696,12 +4696,287 @@ function toolInlineArticleImages() {
   GDI.createModal('Auto H2 Article Images', content, { width: '850px', maxWidth: '95vw' });
 }
 
+// ==================== TOOL: AUTO PROSPECT SCRAPER (WITH GHOST TAB SUPPORT) ====================
+
+function toolAutoProspectScraper() {
+  const content = GDI.createElement('div', {
+    styles: { display: 'flex', flexDirection: 'column', height: '80vh', overflow: 'hidden' }
+  });
+
+  content.appendChild(GDI.createToolHeader(
+    '🤖 Auto SERP Prospector',
+    'Automatically scrape Google for high-quality link building targets.',
+    'linear-gradient(135deg, #EC4899 0%, #8B5CF6 100%)'
+  ));
+
+  // --- CONFIG ---
+  const configRow = GDI.createElement('div', { styles: { display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '16px', flexShrink: '0' }});
+
+  const { wrapper: kwWrap, input: kwInput } = GDI.createInputField({ label: 'Target Keyword', id: 'aps-kw', placeholder: 'e.g., SEO, Fitness, Finance' });
+  kwWrap.style.flex = '2'; kwWrap.style.minWidth = '200px'; kwWrap.style.marginBottom = '0';
+
+  const typeSelect = GDI.createSelect({
+    label: 'Campaign Type',
+    options: [
+      { value: 'guest_post', label: '✍️ Guest Posting' },
+      { value: 'resource', label: '📚 Resource Pages' },
+      { value: 'links', label: '🔗 Link Pages' },
+      { value: 'sponsored', label: '💰 Sponsored Posts' },
+      { value: 'custom', label: '⚙️ Custom Search String' }
+    ]
+  });
+  typeSelect.wrapper.style.flex = '1.5'; typeSelect.wrapper.style.minWidth = '150px'; typeSelect.wrapper.style.marginBottom = '0';
+
+  // NEW: Country Selector
+  const countrySelect = GDI.createSelect({
+    label: 'Target Country',
+    options: [
+      { value: 'us', label: '🇺🇸 United States' },
+      { value: 'gb', label: '🇬🇧 United Kingdom' },
+      { value: 'ca', label: '🇨🇦 Canada' },
+      { value: 'au', label: '🇦🇺 Australia' },
+      { value: 'in', label: '🇮🇳 India' },
+      { value: 'ph', label: '🇵🇭 Philippines' },
+      { value: 'sg', label: '🇸🇬 Singapore' },
+      { value: '', label: '🌍 Global (Default)' }
+    ],
+    defaultValue: 'us'
+  });
+  countrySelect.wrapper.style.flex = '1'; countrySelect.wrapper.style.minWidth = '140px'; countrySelect.wrapper.style.marginBottom = '0';
+
+  const { wrapper: countWrap, input: countInput } = GDI.createInputField({ label: 'Max Results', type: 'number', defaultValue: '50', min: 10, max: 200 });
+  countWrap.style.flex = '0.8'; countWrap.style.minWidth = '100px'; countWrap.style.marginBottom = '0';
+
+  configRow.append(kwWrap, typeSelect.wrapper, countrySelect.wrapper, countWrap);
+  content.appendChild(GDI.createSection('⚙️ Scraper Settings', [configRow]));
+
+  // --- STATUS & ACTIONS ---
+  const actionRow = GDI.createElement('div', { styles: { display: 'flex', gap: '10px', marginBottom: '16px', alignItems: 'center', flexShrink: '0' } });
+  const startBtn = GDI.createButton('🚀 Start Scraping', startScraping, { variant: 'primary', fullWidth: false });
+  const stopBtn = GDI.createButton('⏹ Stop', stopScraping, { variant: 'danger', fullWidth: false });
+  stopBtn.style.display = 'none';
+
+  const statusText = GDI.createElement('div', { styles: { flex: '1', fontSize: '13px', fontWeight: 'bold', color: 'var(--gdi-text-muted)', textAlign: 'right' }, text: 'Ready to scrape. Enter a keyword.' });
+
+  actionRow.append(startBtn, stopBtn, statusText);
+  content.appendChild(actionRow);
+
+  // --- RESULTS TABLE ---
+  const tableWrap = GDI.createElement('div', {
+    styles: { flex: '1', overflowY: 'auto', border: '1px solid var(--gdi-border)', borderRadius: window.DESIGN_TOKENS.radii.md, background: 'var(--gdi-surface)' },
+    attrs: { className: 'gdi-scrollbar' }
+  });
+  content.appendChild(tableWrap);
+
+  // --- EXPORT ROW ---
+  const exportRow = GDI.createElement('div', { styles: { display: 'flex', gap: '10px', marginTop: '16px', flexShrink: '0' } });
+  const exportCsvBtn = GDI.createButton('📊 Export CSV', exportCsv, { variant: 'secondary' });
+  const sendToCrmBtn = GDI.createButton('✅ Send to CRM (Approved)', sendToCrm, { variant: 'success' });
+  exportRow.append(exportCsvBtn, sendToCrmBtn);
+  content.appendChild(exportRow);
+
+  // --- LOGIC ---
+  let isScraping = false;
+  let results = [];
+  let scrapedDomains = new Set();
+
+  const footprints = {
+    'guest_post': '"{kw}" "write for us" OR "guest post" OR "submit article"',
+    'resource': '"{kw}" inurl:resources OR intitle:resources OR "helpful resources"',
+    'links': '"{kw}" "useful links" OR inurl:links',
+    'sponsored': '"{kw}" "sponsored post" OR "this is a sponsored post"',
+    'custom': '{kw}'
+  };
+
+  const excludeDomains = ['google.com', 'facebook.com', 'twitter.com', 'instagram.com', 'youtube.com', 'linkedin.com', 'pinterest.com', 'reddit.com', 'quora.com', 'amazon.com'];
+
+  function renderTable() {
+    tableWrap.innerHTML = '';
+    if (results.length === 0) {
+      tableWrap.innerHTML = '<div style="padding:40px; text-align:center; color:var(--gdi-text-muted);">No prospects found yet.</div>';
+      return;
+    }
+
+    const table = GDI.createElement('table', { styles: { width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' } });
+    const thead = GDI.createElement('thead');
+    thead.innerHTML = '<tr style="background:var(--gdi-surface-secondary); position:sticky; top:0;"><th style="padding:10px; border-bottom:1px solid var(--gdi-border);">#</th><th style="padding:10px; border-bottom:1px solid var(--gdi-border);">Domain</th><th style="padding:10px; border-bottom:1px solid var(--gdi-border);">URL</th><th style="padding:10px; border-bottom:1px solid var(--gdi-border);">Title</th></tr>';
+    table.appendChild(thead);
+
+    const tbody = GDI.createElement('tbody');
+    results.forEach((r, i) => {
+      const tr = GDI.createElement('tr', { styles: { borderBottom: '1px solid var(--gdi-border-light)' } });
+      tr.innerHTML = `
+        <td style="padding:10px; color:var(--gdi-text-muted);">${i + 1}</td>
+        <td style="padding:10px; font-weight:bold; color:var(--gdi-primary);">${GDI.escapeHtml(r.domain)}</td>
+        <td style="padding:10px; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><a href="${GDI.escapeHtml(r.url)}" target="_blank" style="color:var(--gdi-text-secondary); text-decoration:none;">${GDI.escapeHtml(r.url)}</a></td>
+        <td style="padding:10px; max-width:300px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--gdi-text-primary);">${GDI.escapeHtml(r.title)}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    tableWrap.appendChild(table);
+  }
+
+  function stopScraping() {
+    isScraping = false;
+    startBtn.style.display = 'block';
+    stopBtn.style.display = 'none';
+    statusText.textContent = `Stopped. Found ${results.length} targets.`;
+  }
+
+  async function startScraping() {
+    const kw = kwInput.value.trim();
+    if (!kw) { GDI.showNotification('Enter a keyword first!', 'warning'); return; }
+
+    isScraping = true;
+    results = [];
+    scrapedDomains.clear();
+    renderTable();
+
+    startBtn.style.display = 'none';
+    stopBtn.style.display = 'block';
+
+    const targetCount = parseInt(countInput.value) || 50;
+    const queryTemplate = footprints[typeSelect.select.value];
+    const searchQuery = queryTemplate.replace(/\{kw\}/g, kw);
+    const countryCode = countrySelect.select.value;
+
+    statusText.textContent = `Scraping Google for: ${searchQuery}`;
+
+    let page = 0;
+    
+    // We use &num=50 to fetch 50 results per request, drastically reducing the chance of hitting a CAPTCHA.
+    while (isScraping && results.length < targetCount && page < 5) {
+      const startParam = page * 50;
+      
+      const glParam = countryCode ? `&gl=${countryCode}` : '';
+      const url = `https://www.google.com/search?q=${encodeURIComponent(searchQuery)}&num=50&start=${startParam}${glParam}&hl=en`;
+      
+      try {
+        statusText.textContent = `Fetching page ${page + 1}... (${results.length}/${targetCount} found)`;
+        
+        const response = await new Promise((resolve) => {
+          chrome.runtime.sendMessage({ action: 'fetchHtml', url: url }, resolve);
+        });
+
+        if (!response || !response.success) {
+          throw new Error(response?.error || 'Failed to fetch');
+        }
+
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(response.html, 'text/html');
+        
+        // 1. Check for CAPTCHA or Blocks
+        if (response.html.includes('detected unusual traffic') || doc.querySelector('form[action*="CaptchaRedirect"]')) {
+          GDI.showNotification('Google triggered a CAPTCHA. Please try again later.', 'error');
+          stopScraping();
+          break;
+        }
+
+        // 2. Extract links robustly (Normal DOM structure from a real tab)
+        let extractedLinks = [];
+        
+        doc.querySelectorAll('.g').forEach(div => {
+          const link = div.querySelector('a[href]');
+          const titleEl = div.querySelector('h3');
+          if (link && titleEl) extractedLinks.push({ link, titleEl });
+        });
+        
+        if (extractedLinks.length === 0) {
+          statusText.textContent = `No results found on page ${page + 1}. Stopping.`;
+          break; 
+        }
+
+        extractedLinks.forEach(({link, titleEl}) => {
+            let href = link.getAttribute('href');
+            
+            // Clean Google's tracking redirect URL
+            if (href.startsWith('/url?q=')) {
+              href = decodeURIComponent(href.split('/url?q=')[1].split('&')[0]);
+            }
+            
+            // Validate it's a real website
+            if (href.startsWith('http') && !href.includes('google.com')) {
+                try {
+                  const urlObj = new URL(href);
+                  const domain = urlObj.hostname.replace(/^www\./, '').toLowerCase();
+                  
+                  if (!excludeDomains.some(d => domain.includes(d)) && !scrapedDomains.has(domain)) {
+                    scrapedDomains.add(domain);
+                    results.push({
+                      domain: domain,
+                      url: href,
+                      title: titleEl.textContent.trim()
+                    });
+                  }
+                } catch(e) {}
+            }
+        });
+
+        renderTable();
+        page++;
+        
+        // ADDED A SAFE DELAY to prevent Google from closing the connection
+        if (isScraping && results.length < targetCount) {
+          await new Promise(r => setTimeout(r, 3000 + Math.random() * 2000));
+        }
+
+      } catch (error) {
+        console.error('Scraping error:', error);
+        GDI.showNotification('Error during scraping. See console.', 'error');
+        stopScraping();
+        break;
+      }
+    }
+
+    if (isScraping) stopScraping();
+    statusText.textContent = `✅ Finished! Found ${results.length} unique targets.`;
+  }
+
+  function exportCsv() {
+    if (results.length === 0) return;
+    let csv = 'Domain,URL,Title\n';
+    results.forEach(r => {
+      csv += `"${r.domain}","${r.url}","${r.title.replace(/"/g, '""')}"\n`;
+    });
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = GDI.createElement('a'); a.href = url; a.download = `auto-prospects-${Date.now()}.csv`; a.click();
+    GDI.showNotification('CSV Exported!', 'success');
+  }
+
+  function sendToCrm() {
+    if (results.length === 0) return;
+    chrome.storage.local.get(['approvedSites', 'pbnBlacklist'], (res) => {
+      const approved = res.approvedSites || [];
+      const pbn = (res.pbnBlacklist || []).map(i => typeof i === 'string' ? i : i.domain);
+      
+      let added = 0;
+      let skipped = 0;
+      const dateStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+
+      results.forEach(r => {
+        if (pbn.includes(r.domain)) { skipped++; return; }
+        if (!approved.some(a => a.domain === r.domain)) {
+          approved.push({ domain: r.domain, emails: 'No email found', date: dateStr, status: 'Pending' });
+          added++;
+        }
+      });
+
+      chrome.storage.local.set({ approvedSites: approved }, () => {
+        GDI.showNotification(`${added} targets sent to CRM! (${skipped} skipped PBNs)`, 'success');
+      });
+    });
+  }
+
+  GDI.createModal('Auto Prospect Scraper', content, { width: '900px', maxWidth: '95vw' });
+}
     Object.assign(window.SEOTools, {
       advancedSEOCompare, toolAutoFeaturedImage,toolInlineArticleImages,
       advancedImageToolkit, 
       visualizeSiteStructure, 
       scrapeGoogleMaps, 
       keywordRankTracker, 
-      toolImageOCR
+      toolImageOCR, toolAutoProspectScraper
     });
 })();
