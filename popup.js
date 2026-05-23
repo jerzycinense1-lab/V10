@@ -580,7 +580,7 @@ function sendMessageToContent(message) {
         
         const advancedTools = [
             'advanced-text-compare', 'image-toolkit', 'maps-scraper', 'site-structure', 
-            'keyword-rank-tracker', 'image-ocr', 'auto-featured-image', 'inline-article-images'
+            'keyword-rank-tracker', 'image-ocr', 'auto-featured-image', 'inline-article-images', 'auto-prospect-scraper'
         ];
         
         if (advancedTools.includes(message.action) || (response && response.requireAdvanced)) {

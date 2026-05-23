@@ -246,7 +246,62 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     sendResponse({ success: true });
     return true;
   }
-  
+// --- FIRECRAWL SCRAPING API (BULLETPROOF PARSER) ---
+  if (request.action === 'fetchFirecrawl') {
+    fetch('https://api.firecrawl.dev/v1/scrape', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${request.apiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        url: request.url,
+        formats: ['html'] // Request pure HTML to bypass rendering issues
+      })
+    })
+    .then(res => res.json())
+    .then(data => {
+      // Safely check every possible location Firecrawl might put the HTML
+      let htmlContent = '';
+      if (data.data && data.data.html) htmlContent = data.data.html;
+      else if (data.data && data.data.content) htmlContent = data.data.content;
+      else if (data.html) htmlContent = data.html;
+      else if (data.content) htmlContent = data.content;
+
+      if (data.success && htmlContent) {
+        sendResponse({ success: true, html: htmlContent });
+      } else {
+        console.error("Firecrawl Error Dump:", data);
+        sendResponse({ success: false, error: data.error || "Firecrawl API returned empty data. Check your account balance." });
+      }
+    })
+    .catch(error => {
+      sendResponse({ success: false, error: error.message });
+    });
+    
+    return true; 
+  }
+  // --- SCRAPER API (BULLETPROOF GOOGLE SEARCH) ---
+  if (request.action === 'fetchScraperApi') {
+    const targetUrl = encodeURIComponent(request.url);
+    // ScraperAPI uses residential proxies to completely bypass Google's 403 blocks
+    const apiUrl = `https://api.scraperapi.com/?api_key=${request.apiKey}&url=${targetUrl}&country_code=${request.countryCode || 'us'}`;
+    
+    fetch(apiUrl)
+    .then(res => res.text())
+    .then(html => {
+      if (html && !html.includes('"error":')) {
+        sendResponse({ success: true, html: html });
+      } else {
+        sendResponse({ success: false, error: 'ScraperAPI returned an error or empty data.' });
+      }
+    })
+    .catch(error => {
+      sendResponse({ success: false, error: error.message });
+    });
+    
+    return true; 
+  }
   if (request.action === 'captureVisibleTab') {
     chrome.tabs.captureVisibleTab(null, { format: 'png' }, (dataUrl) => {
       sendResponse({ dataUrl: dataUrl });
@@ -267,7 +322,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     return true;
   }
 
-  // --- 👻 GHOST TAB SCRAPER (BYPASSES 403 GOOGLE BLOCKS) ---
+  // --- 👻 UPGRADED GHOST TAB SCRAPER (Handles Regional Cookie Consent & Captchas) ---
   if (request.action === 'fetchHtml') {
     chrome.tabs.create({ url: request.url, active: false }, (tab) => {
       const tabId = tab.id;
@@ -278,26 +333,74 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         isDone = true;
         chrome.tabs.onUpdated.removeListener(listener);
         chrome.tabs.remove(tabId).catch(() => {});
-        sendResponse({ success: false, error: 'Request timed out' });
-      }, 12000);
+        sendResponse({ success: false, error: 'Request timed out. Google might be blocking the connection.' });
+      }, 15000); // 15 seconds to allow for auto-consent clicking
 
-      const listener = (updatedTabId, changeInfo) => {
+      const listener = (updatedTabId, changeInfo, tabObj) => {
         if (updatedTabId === tabId && changeInfo.status === 'complete') {
-          if(isDone) return;
-          isDone = true;
-          clearTimeout(timeout);
-          chrome.tabs.onUpdated.removeListener(listener);
           
           chrome.scripting.executeScript({
             target: { tabId: tabId },
-            func: () => document.documentElement.outerHTML
+            func: () => {
+              const url = window.location.href;
+              
+              // 1. Detect Captcha
+              if (url.includes('/sorry/index') || document.querySelector('form[action*="CaptchaRedirect"]')) {
+                return { status: 'CAPTCHA' };
+              }
+              
+              // 2. Detect Google Regional Cookie Consent Page (EU/UK/Asia)
+              if (url.includes('consent.google.com')) {
+                // Find the "Accept All" or "Agree" button
+                const btns = Array.from(document.querySelectorAll('button'));
+                const acceptBtn = btns.find(b => /accept all|agree|accept/i.test(b.textContent));
+                if (acceptBtn) {
+                  acceptBtn.click(); // Click it automatically!
+                  return { status: 'CONSENT_CLICKED' };
+                }
+                return { status: 'CONSENT_PAGE' };
+              }
+              
+              // 3. Normal Search Results
+              return { status: 'OK', html: document.documentElement.outerHTML };
+            }
           }, (results) => {
-            chrome.tabs.remove(tabId).catch(() => {});
-            
             if (chrome.runtime.lastError || !results || !results[0]) {
-              sendResponse({ success: false, error: 'Failed to extract HTML' });
-            } else {
-              sendResponse({ success: true, html: results[0].result });
+              if(!isDone) {
+                isDone = true;
+                clearTimeout(timeout);
+                chrome.tabs.remove(tabId).catch(() => {});
+                sendResponse({ success: false, error: 'Failed to extract HTML' });
+              }
+              return;
+            }
+
+            const res = results[0].result;
+            
+            // If we successfully clicked consent, DO NOT resolve yet. Wait for the redirect to finish!
+            if (res.status === 'CONSENT_CLICKED') {
+              return;
+            }
+            
+            // If we hit a hard block (Captcha or unclickable consent), bring tab to front so user can fix it
+            if (res.status === 'CAPTCHA' || res.status === 'CONSENT_PAGE') {
+              if(!isDone) {
+                isDone = true;
+                clearTimeout(timeout);
+                chrome.tabs.update(tabId, { active: true }); 
+                sendResponse({ success: false, error: res.status === 'CAPTCHA' ? 'CAPTCHA_REQUIRED' : 'CONSENT_REQUIRED' });
+              }
+              return;
+            }
+
+            // Success
+            if (res.status === 'OK') {
+              if(!isDone) {
+                isDone = true;
+                clearTimeout(timeout);
+                chrome.tabs.remove(tabId).catch(() => {});
+                sendResponse({ success: true, html: res.html });
+              }
             }
           });
         }

@@ -4696,7 +4696,7 @@ function toolInlineArticleImages() {
   GDI.createModal('Auto H2 Article Images', content, { width: '850px', maxWidth: '95vw' });
 }
 
-// ==================== TOOL: AUTO PROSPECT SCRAPER (WITH GHOST TAB SUPPORT) ====================
+// ==================== TOOL: AUTO PROSPECT SCRAPER (MULTI-ENGINE) ====================
 
 function toolAutoProspectScraper() {
   const content = GDI.createElement('div', {
@@ -4727,7 +4727,18 @@ function toolAutoProspectScraper() {
   });
   typeSelect.wrapper.style.flex = '1.5'; typeSelect.wrapper.style.minWidth = '150px'; typeSelect.wrapper.style.marginBottom = '0';
 
-  // NEW: Country Selector
+  const tldSelect = GDI.createSelect({
+    label: 'Domain Filter (TLD)',
+    options: [
+      { value: '', label: 'Any Domain' },
+      { value: 'site:.edu', label: '🎓 .EDU (Universities)' },
+      { value: 'site:.gov', label: '🏛️ .GOV (Government)' },
+      { value: 'site:.org', label: '🌍 .ORG (Non-Profits)' }
+    ],
+    defaultValue: ''
+  });
+  tldSelect.wrapper.style.flex = '1'; tldSelect.wrapper.style.minWidth = '140px'; tldSelect.wrapper.style.marginBottom = '0';
+
   const countrySelect = GDI.createSelect({
     label: 'Target Country',
     options: [
@@ -4744,10 +4755,21 @@ function toolAutoProspectScraper() {
   });
   countrySelect.wrapper.style.flex = '1'; countrySelect.wrapper.style.minWidth = '140px'; countrySelect.wrapper.style.marginBottom = '0';
 
-  const { wrapper: countWrap, input: countInput } = GDI.createInputField({ label: 'Max Results', type: 'number', defaultValue: '50', min: 10, max: 200 });
-  countWrap.style.flex = '0.8'; countWrap.style.minWidth = '100px'; countWrap.style.marginBottom = '0';
+  const engineSelect = GDI.createSelect({
+    label: 'Scraping Engine',
+    options: [
+      { value: 'scraperapi', label: '🚀 ScraperAPI (Best for Google)' },
+      { value: 'firecrawl', label: '🔥 Firecrawl' },
+      { value: 'local', label: '💻 Local Browser (Ghost Tab)' }
+    ],
+    defaultValue: 'scraperapi'
+  });
+  engineSelect.wrapper.style.flex = '1.5'; engineSelect.wrapper.style.minWidth = '180px'; engineSelect.wrapper.style.marginBottom = '0';
 
-  configRow.append(kwWrap, typeSelect.wrapper, countrySelect.wrapper, countWrap);
+  const { wrapper: countWrap, input: countInput } = GDI.createInputField({ label: 'Max Results', type: 'number', defaultValue: '50', min: 10, max: 200 });
+  countWrap.style.flex = '0.8'; countWrap.style.minWidth = '80px'; countWrap.style.marginBottom = '0';
+
+  configRow.append(kwWrap, typeSelect.wrapper, tldSelect.wrapper, countrySelect.wrapper, engineSelect.wrapper, countWrap);
   content.appendChild(GDI.createSection('⚙️ Scraper Settings', [configRow]));
 
   // --- STATUS & ACTIONS ---
@@ -4781,11 +4803,11 @@ function toolAutoProspectScraper() {
   let scrapedDomains = new Set();
 
   const footprints = {
-    'guest_post': '"{kw}" "write for us" OR "guest post" OR "submit article"',
-    'resource': '"{kw}" inurl:resources OR intitle:resources OR "helpful resources"',
-    'links': '"{kw}" "useful links" OR inurl:links',
-    'sponsored': '"{kw}" "sponsored post" OR "this is a sponsored post"',
-    'custom': '{kw}'
+    'guest_post': '"{kw}" "write for us" OR "guest post" OR "submit article" {tld}',
+    'resource': '"{kw}" inurl:resources OR intitle:resources OR "helpful resources" {tld}',
+    'links': '"{kw}" "useful links" OR inurl:links {tld}',
+    'sponsored': '"{kw}" "sponsored post" OR "this is a sponsored post" {tld}',
+    'custom': '{kw} {tld}'
   };
 
   const excludeDomains = ['google.com', 'facebook.com', 'twitter.com', 'instagram.com', 'youtube.com', 'linkedin.com', 'pinterest.com', 'reddit.com', 'quora.com', 'amazon.com'];
@@ -4828,109 +4850,155 @@ function toolAutoProspectScraper() {
     const kw = kwInput.value.trim();
     if (!kw) { GDI.showNotification('Enter a keyword first!', 'warning'); return; }
 
-    isScraping = true;
-    results = [];
-    scrapedDomains.clear();
-    renderTable();
+    chrome.storage.sync.get({ firecrawlApiKey: '', scraperApiKey: '' }, async (settings) => {
+      const fcKey = settings.firecrawlApiKey.trim();
+      const scKey = settings.scraperApiKey.trim();
+      const engine = engineSelect.select.value;
 
-    startBtn.style.display = 'none';
-    stopBtn.style.display = 'block';
+      if (engine === 'scraperapi' && !scKey) {
+          GDI.showNotification('ScraperAPI Key missing! Add it in Settings.', 'error');
+          return;
+      }
+      if (engine === 'firecrawl' && !fcKey) {
+          GDI.showNotification('Firecrawl API Key missing! Add it in Settings.', 'error');
+          return;
+      }
 
-    const targetCount = parseInt(countInput.value) || 50;
-    const queryTemplate = footprints[typeSelect.select.value];
-    const searchQuery = queryTemplate.replace(/\{kw\}/g, kw);
-    const countryCode = countrySelect.select.value;
+      isScraping = true;
+      results = [];
+      scrapedDomains.clear();
+      renderTable();
 
-    statusText.textContent = `Scraping Google for: ${searchQuery}`;
+      startBtn.style.display = 'none';
+      stopBtn.style.display = 'block';
 
-    let page = 0;
-    
-    // We use &num=50 to fetch 50 results per request, drastically reducing the chance of hitting a CAPTCHA.
-    while (isScraping && results.length < targetCount && page < 5) {
-      const startParam = page * 50;
+      const targetCount = parseInt(countInput.value) || 50;
+      const tld = tldSelect.select.value;
+      const queryTemplate = footprints[typeSelect.select.value];
+      const searchQuery = queryTemplate.replace(/\{kw\}/g, kw).replace(/\{tld\}/g, tld).replace(/\s+/g, ' ').trim();
+      const countryCode = countrySelect.select.value;
+
+      statusText.textContent = `Scraping Google for: ${searchQuery}`;
       
-      const glParam = countryCode ? `&gl=${countryCode}` : '';
-      const url = `https://www.google.com/search?q=${encodeURIComponent(searchQuery)}&num=50&start=${startParam}${glParam}&hl=en`;
+      let page = 0;
       
-      try {
-        statusText.textContent = `Fetching page ${page + 1}... (${results.length}/${targetCount} found)`;
+      while (isScraping && results.length < targetCount && page < 5) {
+        // ScraperAPI can fetch up to 100 results securely at a time
+        const numResults = engine === 'scraperapi' ? 100 : 50; 
+        const startParam = page * numResults;
+        const glParam = countryCode ? `&gl=${countryCode}` : '';
+        const url = `https://www.google.com/search?q=${encodeURIComponent(searchQuery)}&num=${numResults}&start=${startParam}${glParam}&hl=en&pws=0`;
         
-        const response = await new Promise((resolve) => {
-          chrome.runtime.sendMessage({ action: 'fetchHtml', url: url }, resolve);
-        });
+        try {
+          statusText.innerHTML = `Fetching page ${page + 1}... <span style="color:var(--gdi-primary)">(${results.length}/${targetCount} found)</span>`;
+          
+          let response;
+          
+          if (engine === 'scraperapi') {
+            response = await new Promise((resolve) => {
+              chrome.runtime.sendMessage({ action: 'fetchScraperApi', url: url, apiKey: scKey, countryCode: countryCode }, resolve);
+            });
+          } else if (engine === 'firecrawl') {
+            response = await new Promise((resolve) => {
+              chrome.runtime.sendMessage({ action: 'fetchFirecrawl', url: url, apiKey: fcKey }, resolve);
+            });
+          } else {
+            response = await new Promise((resolve) => {
+              chrome.runtime.sendMessage({ action: 'fetchHtml', url: url }, resolve);
+            });
+          }
 
-        if (!response || !response.success) {
-          throw new Error(response?.error || 'Failed to fetch');
-        }
+          if (!response || !response.success) {
+            if (response?.error === 'CAPTCHA_REQUIRED') {
+              GDI.showNotification('Google blocked the request. Please solve the CAPTCHA in the new tab, then try again.', 'error');
+              stopScraping();
+              break;
+            } else if (response?.error === 'CONSENT_REQUIRED') {
+              GDI.showNotification('Google requires Cookie Consent. Please accept it in the new tab, then try again.', 'warning');
+              stopScraping();
+              break;
+            } else {
+              throw new Error(response?.error || 'Failed to fetch');
+            }
+          }
 
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(response.html, 'text/html');
-        
-        // 1. Check for CAPTCHA or Blocks
-        if (response.html.includes('detected unusual traffic') || doc.querySelector('form[action*="CaptchaRedirect"]')) {
-          GDI.showNotification('Google triggered a CAPTCHA. Please try again later.', 'error');
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(response.html, 'text/html');
+
+          // 1. Universal Block Detection
+          if (response.html.includes('detected unusual traffic') || doc.querySelector('form[action*="CaptchaRedirect"]')) {
+            GDI.showNotification('Google triggered a CAPTCHA. Please try again later or use ScraperAPI.', 'error');
+            stopScraping();
+            break;
+          }
+
+          // 2. UNIVERSAL LINK EXTRACTION (Works on Desktop, Mobile, and Raw HTML from APIs)
+          let extractedLinks = [];
+          
+          doc.querySelectorAll('a[href]').forEach(link => {
+              let href = link.getAttribute('href');
+              if (!href || (href.startsWith('/') && !href.startsWith('/url?'))) return;
+              if (href.includes('google.com') && !href.startsWith('/url?')) return;
+              
+              let titleEl = link.querySelector('h3, div[role="heading"]');
+              if (!titleEl && link.parentElement) {
+                  titleEl = link.parentElement.querySelector('h3, div[role="heading"]');
+              }
+              
+              if (titleEl && titleEl.textContent.trim() && titleEl.textContent.trim() !== 'More results') {
+                  extractedLinks.push({ link, titleEl });
+              }
+          });
+          
+          if (extractedLinks.length === 0) {
+            statusText.textContent = `No results found on page ${page + 1}. Stopping.`;
+            break; 
+          }
+
+          extractedLinks.forEach(({link, titleEl}) => {
+              let href = link.getAttribute('href');
+              
+              if (href.startsWith('/url?q=')) {
+                href = decodeURIComponent(href.split('/url?q=')[1].split('&')[0]);
+              }
+              
+              if (href.startsWith('http') && !href.includes('google.com')) {
+                  try {
+                    const urlObj = new URL(href);
+                    const domain = urlObj.hostname.replace(/^www\./, '').toLowerCase();
+                    
+                    if (!excludeDomains.some(d => domain.includes(d)) && !scrapedDomains.has(domain)) {
+                      scrapedDomains.add(domain);
+                      results.push({
+                        domain: domain,
+                        url: href,
+                        title: titleEl.textContent.trim()
+                      });
+                    }
+                  } catch(e) {}
+              }
+          });
+
+          renderTable();
+          page++;
+          
+          if (isScraping && results.length < targetCount) {
+            // Scraper API handles rotation, so we can go faster. Local requires a slower delay.
+            const delayTime = engine === 'scraperapi' ? 500 : (engine === 'firecrawl' ? 1000 : 3000 + Math.random() * 2000);
+            await new Promise(r => setTimeout(r, delayTime));
+          }
+
+        } catch (error) {
+          console.error('Scraping error:', error);
+          GDI.showNotification('Error during scraping. See console.', 'error');
           stopScraping();
           break;
         }
-
-        // 2. Extract links robustly (Normal DOM structure from a real tab)
-        let extractedLinks = [];
-        
-        doc.querySelectorAll('.g').forEach(div => {
-          const link = div.querySelector('a[href]');
-          const titleEl = div.querySelector('h3');
-          if (link && titleEl) extractedLinks.push({ link, titleEl });
-        });
-        
-        if (extractedLinks.length === 0) {
-          statusText.textContent = `No results found on page ${page + 1}. Stopping.`;
-          break; 
-        }
-
-        extractedLinks.forEach(({link, titleEl}) => {
-            let href = link.getAttribute('href');
-            
-            // Clean Google's tracking redirect URL
-            if (href.startsWith('/url?q=')) {
-              href = decodeURIComponent(href.split('/url?q=')[1].split('&')[0]);
-            }
-            
-            // Validate it's a real website
-            if (href.startsWith('http') && !href.includes('google.com')) {
-                try {
-                  const urlObj = new URL(href);
-                  const domain = urlObj.hostname.replace(/^www\./, '').toLowerCase();
-                  
-                  if (!excludeDomains.some(d => domain.includes(d)) && !scrapedDomains.has(domain)) {
-                    scrapedDomains.add(domain);
-                    results.push({
-                      domain: domain,
-                      url: href,
-                      title: titleEl.textContent.trim()
-                    });
-                  }
-                } catch(e) {}
-            }
-        });
-
-        renderTable();
-        page++;
-        
-        // ADDED A SAFE DELAY to prevent Google from closing the connection
-        if (isScraping && results.length < targetCount) {
-          await new Promise(r => setTimeout(r, 3000 + Math.random() * 2000));
-        }
-
-      } catch (error) {
-        console.error('Scraping error:', error);
-        GDI.showNotification('Error during scraping. See console.', 'error');
-        stopScraping();
-        break;
       }
-    }
 
-    if (isScraping) stopScraping();
-    statusText.textContent = `✅ Finished! Found ${results.length} unique targets.`;
+      if (isScraping) stopScraping();
+      statusText.textContent = `✅ Finished! Found ${results.length} unique targets.`;
+    });
   }
 
   function exportCsv() {
