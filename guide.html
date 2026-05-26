@@ -24,6 +24,8 @@
       --warning-dark: #B45309;
       --success: #10B981;
       --success-light: #D1FAE5;
+      --info: #3B82F6;
+      --purple: #8B5CF6;
       --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
       --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07);
     }
@@ -70,7 +72,7 @@
     .feature-block { margin-bottom: 32px; background: var(--surface-secondary); padding: 24px; border-radius: 12px; border: 1px solid var(--border); }
     .feature-block h3 { font-size: 18px; font-weight: 800; color: var(--primary); margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px; }
     .feature-block p { font-size: 14px; color: var(--text-primary); line-height: 1.6; margin: 0 0 16px 0; }
-    .feature-block ul { margin: 0 0 16px 0; padding-left: 24px; color: var(--text-primary); font-size: 14px; line-height: 1.6; }
+    .feature-block ul, .feature-block ol { margin: 0 0 16px 0; padding-left: 24px; color: var(--text-primary); font-size: 14px; line-height: 1.6; }
     .feature-block li { margin-bottom: 10px; }
     .feature-block strong { color: var(--text-primary); font-weight: 800; }
     
@@ -92,6 +94,20 @@
     .diagram-arrow { font-size: 24px; color: var(--primary); font-weight: bold; }
     
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+    /* Code Block Styles */
+    pre.code-block {
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 16px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.5;
+      font-family: var(--font-mono);
+      border: 1px solid #1E293B;
+      margin: 16px 0;
+    }
     
     @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
   </style>
@@ -114,7 +130,7 @@
       <div class="sidebar-section-title" style="margin-top:0;">Getting Started</div>
       <button class="guide-nav-btn active" data-target="guide-intro">🚀 Welcome & Basics</button>
       <button class="guide-nav-btn" data-target="guide-roles">🎭 Dual Role Profiles</button>
-      <button class="guide-nav-btn" data-target="guide-ai">🤖 Custom AI Endpoints</button>
+      <button class="guide-nav-btn" data-target="guide-api">🔌 API Setup Guide</button>
       
       <div class="sidebar-section-title">Core Modules</div>
       <button class="guide-nav-btn" data-target="guide-widget">🎈 The Live Widget</button>
@@ -133,16 +149,80 @@
       
       <div id="guide-intro" class="guide-panel active">
         <h2>🚀 Welcome to SEO Tools Pro</h2>
-        <p class="lead">Stop juggling 20 tabs! This extension takes all your messy spreadsheets, websites, and calculators and puts them into one super-fast, easy-to-use menu.</p>
+        <p class="lead">Stop juggling 20 tabs! This extension consolidates your entire SEO workflow into a single, beautiful, keyboard-driven interface — supercharged by Generative AI and built on a lightning-fast, zero-bloat architecture.</p>
+
+        <div class="feature-block">
+          <h3>🛠️ Installation & Setup (Developer Mode)</h3>
+          <p>Because SEO Tools Pro features heavy automation, local databases, and premium scraping tools, it is installed directly into your browser via Developer Mode.</p>
+          <ol>
+            <li>Save the <strong>V10</strong> folder containing the extension files to your computer.</li>
+            <li>Open Google Chrome or Microsoft Edge and go to the Extensions page (type <code>chrome://extensions/</code> in your URL bar).</li>
+            <li>In the top right corner, toggle <strong>Developer mode</strong> to ON.</li>
+            <li>Click the <strong>Load unpacked</strong> button in the top left.</li>
+            <li>Select the <strong>V10</strong> folder you saved earlier.</li>
+            <li><strong>Important:</strong> Click the "Puzzle Piece" icon in your Chrome toolbar and 📌 <strong>Pin</strong> SEO Tools Pro so you can access it instantly!</li>
+          </ol>
+        </div>
         
         <div class="feature-block">
-          <h3>⚡ The Philosophy: Zero Bloat</h3>
-          <p>Unlike other heavy SEO extensions that slow down your computer, SEO Tools Pro is built to be invisible. It injects absolutely zero code into your webpages until you actually click a tool. This ensures your browser runs at maximum speed 100% of the time.</p>
+          <h3>🧰 The Ultimate SEO Swiss Army Knife</h3>
+          <p>We built SEO Tools Pro because we were tired of paying for dozens of disjointed software subscriptions. Inside this one extension, you get:</p>
+          <ul>
+            <li><strong>90+ Professional Tools:</strong> From HTML cleaners and bulk URL openers, to image optimizers, meta tag generators, and local citation finders.</li>
+            <li><strong>Built-in CRM & Databases:</strong> Securely track your outreach campaigns, PBN blacklists, and closed deals directly inside your browser.</li>
+            <li><strong>Multi-Engine Scraper:</strong> Scrape Google safely using background Ghost Tabs or premium APIs like ScraperAPI and Firecrawl.</li>
+            <li><strong>AI Integration:</strong> Generate customized outreach emails, SEO meta tags, alt text, and content topics using Gemini or Groq.</li>
+          </ul>
         </div>
 
         <div class="feature-block">
+          <h3>🎯 Quick Start: Your First 3 Steps</h3>
+          <p>To get the absolute most out of SEO Tools Pro immediately, do these three things:</p>
+          
+          <div class="diagram" style="margin-top: 20px;">
+            <div class="diagram-box" style="border-color: var(--primary);">
+              <div class="icon">🎭</div>
+              <div class="title">1. Pick a Role</div>
+              <div class="desc">Top-right dropdown</div>
+            </div>
+            <div class="diagram-arrow">➔</div>
+            <div class="diagram-box" style="border-color: var(--warning);">
+              <div class="icon">🔌</div>
+              <div class="title">2. Add APIs</div>
+              <div class="desc">In the Settings Menu</div>
+            </div>
+            <div class="diagram-arrow">➔</div>
+            <div class="diagram-box" style="border-color: var(--success);">
+              <div class="icon">⚡</div>
+              <div class="title">3. Hit Ctrl+Shift+G</div>
+              <div class="desc">Open the main menu</div>
+            </div>
+          </div>
+          
+          <ul style="margin-top: 16px;">
+            <li><strong>The Global Search:</strong> When the main menu is open, just press <kbd>/</kbd> on your keyboard to instantly search through all 90+ tools. It's much faster than using your mouse!</li>
+            <li><strong>Pinning Favorites:</strong> Hover over any tool and click the ⭐ star icon to pin it directly to your Favorites tab.</li>
+            <li><strong>Right-Click Menu:</strong> Your pinned favorites will automatically appear in your browser's right-click context menu so you can access them instantly on any webpage.</li>
+          </ul>
+        </div>
+
+        <div class="grid-2">
+          <div class="feature-block" style="margin-bottom: 0;">
+            <h3>⚡ The Philosophy: Zero Bloat</h3>
+            <p>Unlike other heavy SEO extensions that inject thousands of lines of code into every webpage you visit (which slows down your computer), SEO Tools Pro is built on a <strong>Strict Lazy-Loading Engine</strong>.</p>
+            <p>It injects <em>absolutely zero code</em> into your webpages until you actually click a tool. This ensures your browser runs at maximum speed 100% of the time.</p>
+          </div>
+
+          <div class="feature-block" style="margin-bottom: 0;">
+            <h3>🔒 100% Private & Secure</h3>
+            <p><strong>Your data is yours.</strong> SEO Tools Pro is a "Local-First" application. All of your CRM data, templates, API keys, and passwords are encrypted and stored directly on your own hard drive inside your browser.</p>
+            <p>Nothing is ever sent to our servers. Your client data and prospecting lists remain strictly confidential.</p>
+          </div>
+        </div>
+
+        <div class="feature-block" style="margin-top: 32px;">
           <h3>⌨️ Essential Keyboard Shortcuts</h3>
-          <p>Master these shortcuts to navigate the extension without ever touching your mouse.</p>
+          <p>Master these shortcuts to navigate the extension at lightning speed without ever touching your mouse.</p>
           <div class="keyboard-shortcuts">
             <div class="shortcut-card"><span>Open Main Menu</span> <kbd>Ctrl+Shift+G</kbd></div>
             <div class="shortcut-card"><span>Global Tool Search</span> <kbd>/</kbd> (while menu open)</div>
@@ -151,6 +231,11 @@
             <div class="shortcut-card"><span>Toggle Dark Mode</span> <kbd>Ctrl+D</kbd></div>
             <div class="shortcut-card"><span>Close Menu/Widget</span> <kbd>Esc</kbd></div>
           </div>
+        </div>
+
+        <div class="pro-tip" style="margin-top: 24px;">
+            <strong>💡 UI Customization Tip</strong>
+            <p>Want a cleaner look? Click the 🔲 icon in the top right of the main menu to toggle <strong>Compact Mode</strong>, which shrinks all buttons so you can see more tools at once without scrolling. You can also fully customize the interface colors, fonts, and animation speeds in the ⚙️ Settings menu!</p>
         </div>
       </div>
 
@@ -175,20 +260,98 @@
         </div>
       </div>
 
-      <div id="guide-ai" class="guide-panel">
-        <h2>🤖 Custom AI Endpoints</h2>
-        <p class="lead">The extension has a super-smart robot brain built in. Instead of you having to copy and paste text into ChatGPT, our tools read the website you are currently looking at and do the work automatically.</p>
+      <div id="guide-api" class="guide-panel">
+        <h2>🔌 API Setup Guide (Free Integrations)</h2>
+        <p class="lead">SEO Tools Pro becomes 10x more powerful when you connect it to external AI and Scraping APIs. All of these platforms offer <strong>free tiers</strong> that are more than enough for daily use.</p>
+
+        <div class="grid-2">
+          <div class="feature-block">
+            <h3>🤖 Google Gemini Key (Primary AI)</h3>
+            <p>Gemini is the brain behind the AI Pitch Writer, AI Meta Tags, and Topic Generator.</p>
+            <ol>
+              <li>Go to <a href="https://aistudio.google.com/" target="_blank" style="color: var(--primary);">Google AI Studio</a> and sign in.</li>
+              <li>Click <strong>"Get API Key"</strong> in the left sidebar.</li>
+              <li>Click <strong>"Create API Key"</strong> and copy it.</li>
+              <li>Open SEO Tools Pro <strong>⚙️ Settings</strong> -> <strong>🔌 API Integrations</strong>.</li>
+              <li>Under <strong>Elastic Custom LLM Proxies</strong>, click <strong>➕ Add Custom API Node</strong>.</li>
+              <li>Type <strong>Gemini</strong> as the Profile Name, and paste your key into the Authentication Key box.</li>
+            </ol>
+          </div>
+
+          <div class="feature-block">
+            <h3>⚡ Groq Key (Lightning Fast AI Fallback)</h3>
+            <p>Groq is the fastest AI engine on earth. It acts as a fallback if Gemini hits a rate limit.</p>
+            <ol>
+              <li>Go to <a href="https://console.groq.com/" target="_blank" style="color: var(--primary);">console.groq.com</a> and sign in.</li>
+              <li>Navigate to the <strong>API Keys</strong> section.</li>
+              <li>Click <strong>"Create API Key"</strong> and copy it.</li>
+              <li>Open SEO Tools Pro <strong>⚙️ Settings</strong> -> <strong>🔌 API Integrations</strong>.</li>
+              <li>Under <strong>Elastic Custom LLM Proxies</strong>, click <strong>➕ Add Custom API Node</strong>.</li>
+              <li>Type <strong>Groq</strong> as the Profile Name, and paste your key into the Authentication Key box.</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="feature-block">
+            <h3>🚀 ScraperAPI Key (Best for Google)</h3>
+            <p>Uses residential proxies to completely bypass Google's 403 Forbidden blocks and CAPTCHAs.</p>
+            <ol>
+              <li>Go to <a href="https://www.scraperapi.com/" target="_blank" style="color: var(--primary);">scraperapi.com</a>.</li>
+              <li>Click <strong>"Start Free Trial"</strong> or "Sign Up".</li>
+              <li>Once logged in, look at the top of your Dashboard for the <strong>API Key</strong>.</li>
+              <li>Copy that key.</li>
+              <li>Open SEO Tools Pro <strong>⚙️ Settings</strong> -> <strong>🔌 API Integrations</strong> and paste it into the <strong>ScraperAPI Key</strong> box.</li>
+            </ol>
+          </div>
+
+          <div class="feature-block">
+            <h3>🔥 Firecrawl Key (Deep Site Scraping)</h3>
+            <p>Firecrawl is excellent for deep site extraction and bypassing basic bot protections on non-Google domains.</p>
+            <ol>
+              <li>Go to <a href="https://www.firecrawl.dev/" target="_blank" style="color: var(--primary);">firecrawl.dev</a> and sign up.</li>
+              <li>Navigate to the <strong>API Keys</strong> section.</li>
+              <li>Copy your API key (usually starts with <code>fc-</code>).</li>
+              <li>Open SEO Tools Pro <strong>⚙️ Settings</strong> -> <strong>🔌 API Integrations</strong> and paste it into the <strong>Firecrawl API Key</strong> box.</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="feature-block">
+            <h3>🥷 ZenRows Key (Premium Proxies)</h3>
+            <p>Provides 1,000 free API credits to bypass the strictest bot protections.</p>
+            <ol>
+              <li>Go to <a href="https://www.zenrows.com/" target="_blank" style="color: var(--primary);">zenrows.com</a> and sign up.</li>
+              <li>Copy your API key from the dashboard.</li>
+              <li>Open SEO Tools Pro <strong>⚙️ Settings</strong> -> <strong>🔌 API Integrations</strong> and paste it into the <strong>ZenRows API Key</strong> box.</li>
+            </ol>
+          </div>
+
+          <div class="feature-block">
+            <h3>🐝 ScrapingBee Key (Google SERP Native)</h3>
+            <p>Offers 1,000 free requests perfectly calibrated for Google Search results.</p>
+            <ol>
+              <li>Go to <a href="https://www.scrapingbee.com/" target="_blank" style="color: var(--primary);">scrapingbee.com</a> and sign up.</li>
+              <li>Copy your API key from the top of the dashboard.</li>
+              <li>Open SEO Tools Pro <strong>⚙️ Settings</strong> -> <strong>🔌 API Integrations</strong> and paste it into the <strong>ScrapingBee API Key</strong> box.</li>
+            </ol>
+          </div>
+        </div>
 
         <div class="feature-block">
-          <h3>🔌 How to Setup your AI Keys</h3>
-          <p>To wake up the robot brain, you just need to give it a free key from Google.</p>
+          <h3>📸 Pexels Key (Auto Featured Image)</h3>
+          <p>Pexels provides high-quality, royalty-free stock photos directly into the Image Generator tool.</p>
           <ol>
-            <li>Open the <strong>Settings Dashboard</strong> (Click the ⚙️ gear icon).</li>
-            <li>Go to the <strong>🔌 API Integrations</strong> tab.</li>
-            <li>Scroll down to <strong>Elastic Custom LLM Proxies</strong> and click <strong>Add Custom API Node</strong>.</li>
-            <li>Name it <strong>Gemini</strong> and paste your free API key from Google AI Studio.</li>
+            <li>Go to <a href="https://www.pexels.com/api/" target="_blank" style="color: var(--primary);">pexels.com/api/</a> and create a free account.</li>
+            <li>Once logged in, click on <strong>"Your API Key"</strong>.</li>
+            <li>Copy the generated key.</li>
+            <li>Open SEO Tools Pro <strong>⚙️ Settings</strong> -> <strong>🔌 API Integrations</strong>.</li>
+            <li>Under <strong>Elastic Custom LLM Proxies</strong>, click <strong>➕ Add Custom API Node</strong>.</li>
+            <li>Type <strong>Pexels</strong> as the Profile Name, and paste your key into the Authentication Key box.</li>
           </ol>
         </div>
+
       </div>
 
       <div id="guide-widget" class="guide-panel">
@@ -262,10 +425,58 @@
 
         <div class="feature-block">
           <h3>Data Management</h3>
-          <p>The CRM runs 100% locally in your browser. To protect your data, use the <strong>Cloud Backup to Sheets</strong> button to push your entire ledger to a Google Apps Script webhook, or use the <strong>Export CSV</strong> options.</p>
+          <p>The CRM runs 100% locally in your browser. To protect your data, use the <strong>Export CSV</strong> options to download spreadsheets of your progress.</p>
           <div class="pro-tip">
             <strong>Inline Editing</strong>
             <p>You don't need to open complex menus to edit data! Just double-click any text (like a price or an email address) inside the database table, type your new text, and hit Enter to save it instantly!</p>
+          </div>
+        </div>
+
+        <div class="feature-block" style="margin-top: 32px;">
+          <h3>☁️ Cloud Backup to Google Sheets (Step-by-Step Guide)</h3>
+          <p>You can automatically backup your entire local database directly to a Google Sheet with a single click in the extension!</p>
+
+          <div style="background: var(--surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border); margin-top: 16px;">
+            <h4 style="color: var(--warning); margin-top: 0; font-size: 16px;">⚠️ Prerequisite: Webhook Setup</h4>
+            <p style="margin-top: 8px; font-size: 14px;">The extension needs a Google Apps Script to catch the data and place it into a Sheet.</p>
+            <ol style="margin-top: 8px; font-size: 14px;">
+              <li>Open a blank Google Sheet.</li>
+              <li>Click <strong>Extensions</strong> -> <strong>Apps Script</strong>.</li>
+              <li>Delete the placeholder code, and paste the entire script block below into the editor.</li>
+              <li>Click the blue <strong>Deploy</strong> button (top right) -> <strong>New Deployment</strong>.</li>
+              <li>Click the "Select type" gear icon and choose <strong>Web App</strong>.</li>
+              <li>Set "Execute as" to <strong>Me</strong> and "Who has access" to <strong>Anyone</strong>.</li>
+              <li>Click <strong>Deploy</strong> (You will need to authorize the script access to your Google Drive).</li>
+              <li>Copy the generated <strong>Web App URL</strong> and paste it into the <strong>Google Sheets Backup Webhook</strong> box in the SEO Tools Pro <strong>⚙️ Settings -> 🔌 API Integrations</strong> panel!</li>
+            </ol>
+
+            <h5 style="margin-top: 16px; margin-bottom: 8px; color: var(--text-secondary);">Apps Script Code to Paste:</h5>
+            <pre class="code-block"><code>function doPost(e) {
+  try {
+    var doc = SpreadsheetApp.getActiveSpreadsheet();
+    var rawData = e.postData.contents;
+    
+    // Create or get a 'Raw Backup' sheet
+    var sheet = doc.getSheetByName('Raw Backup');
+    if (!sheet) {
+      sheet = doc.insertSheet('Raw Backup');
+      sheet.appendRow(["Timestamp", "Raw JSON Data"]);
+    }
+    
+    // Append a new row with the timestamp and the entire JSON payload
+    sheet.appendRow([new Date(), rawData]);
+    
+    return ContentService.createTextOutput(JSON.stringify({"success": true}))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (error) {
+    return ContentService.createTextOutput(JSON.stringify({"success": false, "error": error.toString()}))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doOptions(e) {
+  return ContentService.createTextOutput("OK").setMimeType(ContentService.MimeType.TEXT);
+}</code></pre>
           </div>
         </div>
       </div>
@@ -275,8 +486,8 @@
         <p class="lead">Think of this as your digital treasure map. These tools help you find websites that might want to work with you.</p>
 
         <div class="feature-block">
-          <h3>🤖 Auto Prospect Scraper (Step-by-Step Guide)</h3>
-          <p>This is your ultimate robotic assistant! Instead of you having to search Google manually, this tool runs invisible <strong>"Ghost Tabs"</strong> in the background to scrape thousands of targets without getting blocked by Google.</p>
+          <h3>🤖 Auto Prospect Scraper (Multi-Engine)</h3>
+          <p>This is your ultimate robotic assistant! Instead of searching Google manually, this tool can run invisible background browsers or use Premium APIs to scrape thousands of targets without getting blocked by Google.</p>
 
           <div class="diagram">
             <div class="diagram-box">
@@ -286,15 +497,15 @@
             </div>
             <div class="diagram-arrow">➔</div>
             <div class="diagram-box" style="border-color: var(--info);">
-              <div class="icon">👻</div>
-              <div class="title">Ghost Tab Opens</div>
-              <div class="desc">Invisible Google Search</div>
+              <div class="icon">⚙️</div>
+              <div class="title">Pick Engine</div>
+              <div class="desc">ScraperAPI / Ghost Tab</div>
             </div>
             <div class="diagram-arrow">➔</div>
             <div class="diagram-box" style="border-color: var(--warning);">
-              <div class="icon">🍪</div>
-              <div class="title">Auto-Consent</div>
-              <div class="desc">Clicks "Accept" secretly</div>
+              <div class="icon">🤖</div>
+              <div class="title">Scrapes Google</div>
+              <div class="desc">Bypasses Captchas</div>
             </div>
             <div class="diagram-arrow">➔</div>
             <div class="diagram-box" style="border-color: var(--success);">
@@ -305,9 +516,9 @@
           </div>
 
           <ul style="margin-top: 20px;">
+            <li><strong>Scraping Engine Selector:</strong> Choose <em>ScraperAPI</em> for 100% success rate on Google, <em>Firecrawl</em> for deep site scraping, or <em>Local Ghost Tab</em> to run invisible browsers directly from your computer (auto-clicks Cookie Consents!).</li>
             <li><strong>Target Country:</strong> You can tell the tool to search from specific regions (like the UK or Australia). This changes the local SEO results!</li>
             <li><strong>Domain Filter (TLD):</strong> Want to only find Universities? Set the filter to <code>.edu</code> and it will only grab educational sites!</li>
-            <li><strong>Anti-Bot Technology:</strong> If Google tries to block the search with a Cookie Consent wall, the Ghost Tab automatically clicks "Accept All" for you so the scraping never stops!</li>
           </ul>
         </div>
 
@@ -324,6 +535,25 @@
       <div id="guide-outreach" class="guide-panel">
         <h2>📫 Outreach & Emails</h2>
         <p class="lead">This is your automated post office. It helps you find who to talk to, and writes the letters for you so you save hours of typing.</p>
+
+        <div class="feature-block">
+          <h3>📝 Custom Template Manager (How to Add & Change Templates)</h3>
+          <p>You aren't limited to the default outreach emails! You can create and edit your own custom templates with smart variables that auto-fill the client's data.</p>
+          
+          <div style="background: var(--surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border); margin-top: 16px;">
+            <h4 style="color: var(--primary); margin-top: 0; font-size: 16px;">Step 1: Open the Template Manager ⚙️</h4>
+            <p style="margin-top: 8px; font-size: 14px;">Press <kbd>Ctrl+T</kbd> on your keyboard, or click the 📝 icon at the top of the main SEO Tools Pro menu.</p>
+
+            <h4 style="color: var(--primary); margin-top: 20px; font-size: 16px;">Step 2: Add or Select a Template ➕</h4>
+            <p style="margin-top: 8px; font-size: 14px;">On the left sidebar, click <strong>➕ Add New Template</strong> to start from scratch, or click on any existing "Custom" template to edit it.</p>
+
+            <h4 style="color: var(--primary); margin-top: 20px; font-size: 16px;">Step 3: Edit and Use Smart Variables 🪄</h4>
+            <p style="margin-top: 8px; font-size: 14px;">Type your email in the large text box. Want to automatically include the website's name or the price? Click the blue <strong>Variable Tags</strong> (like <code>{{website}}</code> or <code>{{amount}}</code>) below the text box to insert them. The extension will automatically swap these tags for the real words when you use the template!</p>
+
+            <h4 style="color: var(--primary); margin-top: 20px; font-size: 16px;">Step 4: Save & Use 💾</h4>
+            <p style="margin-top: 8px; font-size: 14px;">Click the blue <strong>💾 Save Changes</strong> button. To use your new template, open the main extension menu and look under the <strong>📋 Custom Templates</strong> category!</p>
+          </div>
+        </div>
 
         <div class="feature-block">
           <h3>📝 Smart Contact Form Filler</h3>
@@ -459,20 +689,20 @@
         </div>
 
         <div class="feature-block">
-          <h3>📊 Agency Report Builder (Step-by-Step Guide)</h3>
-          <p>Think of this tool like a magic factory! You put your boring, messy spreadsheet data in, and it automatically builds a beautiful, colorful Google Slides presentation for your clients in seconds.</p>
+          <h3>📊 Universal Report Builder (Step-by-Step Guide)</h3>
+          <p>Think of this tool like a magic factory! You aren't limited to SEO reports anymore. You can select a template (Preliminary Audit, Monthly SEO, etc.), paste <strong>ANY</strong> spreadsheet data, add your own insights, and it will automatically build a beautiful, colorful Google Slides presentation or a clean PDF report for your clients in seconds.</p>
           
           <div class="diagram">
             <div class="diagram-box">
               <div class="icon">📋</div>
-              <div class="title">Paste Data</div>
+              <div class="title">Paste Any Data</div>
               <div class="desc">From Excel/Sheets</div>
             </div>
             <div class="diagram-arrow">➔</div>
             <div class="diagram-box">
               <div class="icon">⚙️</div>
               <div class="title">SEO Tools Pro</div>
-              <div class="desc">Formats & Colors it</div>
+              <div class="desc">Auto-Detects Columns</div>
             </div>
             <div class="diagram-arrow">➔</div>
             <div class="diagram-box" style="border-color: var(--success);">
@@ -483,23 +713,116 @@
           </div>
 
           <div style="background: var(--surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border); margin-top: 16px;">
-            <h4 style="color: var(--primary); margin-top: 0; font-size: 16px;">Step 1: Find the Tool 🔍</h4>
-            <p style="margin-top: 8px; font-size: 14px;">Make sure you are in the <strong>🧙‍♂️ Senior SEO</strong> profile (top right of the main menu). Then, click the <strong>⚙️ Tech & Audit</strong> tab, and click <strong>📄 Client Report Builder</strong>.</p>
+            <h4 style="color: var(--warning); margin-top: 0; font-size: 16px;">⚠️ Prerequisite: Google Slides Webhook Setup</h4>
+            <p style="margin-top: 8px; font-size: 14px;">To generate Google Slides, the extension needs permission to create files in your Google Drive. You do this by deploying a free Google Apps Script.</p>
+            <ol style="margin-top: 8px; font-size: 14px;">
+              <li>Go to <a href="https://script.google.com/" target="_blank" style="color: var(--primary);">script.google.com</a> and click <strong>New Project</strong>.</li>
+              <li>Delete the placeholder code, and paste the entire script block below into the editor.</li>
+              <li>Click the blue <strong>Deploy</strong> button (top right) -> <strong>New Deployment</strong>.</li>
+              <li>Click the "Select type" gear icon and choose <strong>Web App</strong>.</li>
+              <li>Set "Execute as" to <strong>Me</strong> and "Who has access" to <strong>Anyone</strong>.</li>
+              <li>Click <strong>Deploy</strong> (You will need to authorize the script access to your Google Drive).</li>
+              <li>Copy the generated <strong>Web App URL</strong> and paste it into the <em>Google Slides Webhook URL</em> field inside the SEO Tools Pro <strong>⚙️ Settings -> 🔌 API Integrations</strong> panel.</li>
+            </ol>
 
-            <h4 style="color: var(--primary); margin-top: 20px; font-size: 16px;">Step 2: Tell it Who the Report is For 👤</h4>
-            <p style="margin-top: 8px; font-size: 14px;">Type in the client's website name, their company name, and pick their favorite <strong>Brand Theme Color</strong> using the color picker. This color will be used to paint the slides!</p>
+            <h5 style="margin-top: 16px; margin-bottom: 8px; color: var(--text-secondary);">Dynamic Apps Script Code to Paste:</h5>
+            <pre class="code-block"><code>function doPost(e) {
+  try {
+    const data = JSON.parse(e.postData.contents);
+    const presentationTitle = \`Report: \${data.clientName} - \${data.reportDate}\`;
+    
+    // Create new presentation
+    const presentation = SlidesApp.create(presentationTitle);
+    const deck = presentation.getSlides();
+    const titleSlide = deck[0];
+    
+    // Slide 1: Title
+    titleSlide.getShapes()[0].getText().setText('Performance Report');
+    titleSlide.getShapes()[1].getText().setText(\`\${data.clientName}\\n\${data.domain}\\n\${data.dateRange}\`);
+    
+    // Generate Text Sections dynamically
+    if (data.textSections && data.textSections.length > 0) {
+      data.textSections.forEach(sec => {
+        const slide = presentation.appendSlide(SlidesApp.PredefinedLayout.TITLE_AND_BODY);
+        slide.getShapes()[0].getText().setText(sec.title || 'Section');
+        slide.getShapes()[1].getText().setText(sec.content || 'No content provided.');
+      });
+    }
+    
+    // Generate Table Sections dynamically with Descriptions
+    if (data.tableSections && data.tableSections.length > 0) {
+      data.tableSections.forEach(tbl => {
+        const slide = presentation.appendSlide(SlidesApp.PredefinedLayout.TITLE_AND_BODY);
+        slide.getShapes()[0].getText().setText(tbl.title || 'Data Table');
+        
+        const bodyShape = slide.getShapes()[1];
+        if (tbl.description) {
+          bodyShape.getText().setText(tbl.description);
+          // Scale down the body shape to leave room for the table below it
+          bodyShape.getText().getTextStyle().setFontSize(12);
+          bodyShape.setTop(80);
+          bodyShape.setHeight(50);
+        } else {
+          bodyShape.remove();
+        }
+        
+        if (tbl.data && tbl.data.headers && tbl.data.headers.length > 0) {
+          const numRows = tbl.data.rows.length + 1;
+          const numCols = tbl.data.headers.length;
+          
+          const table = slide.insertTable(numRows, numCols);
+          // Position table below the description if it exists
+          table.setTop(tbl.description ? 140 : 100);
+          table.setLeft(20);
+          
+          // Set headers
+          for (let i = 0; i < numCols; i++) {
+            table.getCell(0, i).getText().setText(tbl.data.headers[i]);
+          }
+          // Set rows
+          for (let r = 0; r < tbl.data.rows.length; r++) {
+            for (let c = 0; c < numCols; c++) {
+              let val = tbl.data.rows[r][c] || '';
+              table.getCell(r + 1, c).getText().setText(val);
+            }
+          }
+        }
+      });
+    }
+    
+    return ContentService.createTextOutput(JSON.stringify({
+      success: true,
+      url: presentation.getUrl()
+    })).setMimeType(ContentService.MimeType.JSON);
+    
+  } catch (error) {
+    return ContentService.createTextOutput(JSON.stringify({
+      success: false,
+      error: error.toString()
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
 
-            <h4 style="color: var(--primary); margin-top: 20px; font-size: 16px;">Step 3: Paste Your Ingredients (The Data) 📋</h4>
-            <p style="margin-top: 8px; font-size: 14px;">This is the fun part! You don't need to type everything. Just go to your Google Sheets or Excel file:</p>
-            <ul style="margin-top: 8px; font-size: 14px;">
-              <li>Highlight the rows and columns you want (like your Guest Posts or Keyword Rankings).</li>
-              <li>Press <strong>Ctrl+C</strong> to Copy.</li>
-              <li>Click inside the matching box in the Report Builder and press <strong>Ctrl+V</strong> to Paste.</li>
-            </ul>
-            <p style="font-size: 13px; color: var(--text-muted); font-style: italic;">Don't worry if it looks like a messy block of text when you paste it. The tool is smart enough to read it perfectly!</p>
+function doOptions(e) {
+  // Handles CORS preflight request from the Chrome Extension
+  return ContentService.createTextOutput("OK").setMimeType(ContentService.MimeType.TEXT);
+}</code></pre>
+
+            <h4 style="color: var(--primary); margin-top: 24px; font-size: 16px;">Step 1: Open the Tool & Configure ⚙️</h4>
+            <p style="margin-top: 8px; font-size: 14px;">Open the <strong>📄 Universal Report Builder</strong> tool. First, select your <strong>Report Template</strong> from the dropdown (e.g., <strong>Monthly SEO Report</strong>, <strong>Preliminary Audit</strong>, or <strong>Full Technical Audit</strong>). This will instantly auto-fill all the text and table titles for you! Then, enter the client's information, set the report date, and pick a brand color.</p>
+
+            <h4 style="color: var(--primary); margin-top: 20px; font-size: 16px;">Step 2: Add Text Sections 📝</h4>
+            <p style="margin-top: 8px; font-size: 14px;">Fill in the Custom Text Sections with your Executive Summary, Campaign Highlights, or general notes. Leave a section blank to skip it.</p>
+
+            <h4 style="color: var(--primary); margin-top: 20px; font-size: 16px;">Step 3: Paste ANY Tabular Data & Insights 📊</h4>
+            <p style="margin-top: 8px; font-size: 14px;">Highlight <strong>ANY</strong> table with a header row in Excel/Sheets, copy it (<kbd>Ctrl+C</kbd>), and paste it (<kbd>Ctrl+V</kbd>) into the Data Table boxes. You can also type custom <strong>Insights & Descriptions</strong> that will appear beautifully above your charts! The tool automatically detects your columns and rows to build dynamic tables.</p>
 
             <h4 style="color: var(--primary); margin-top: 20px; font-size: 16px;">Step 4: Press the Magic Button! 🪄</h4>
-            <p style="margin-top: 8px; margin-bottom: 0; font-size: 14px;">Once your boxes are filled, click the big blue <strong>📊 Generate Google Slides</strong> button. Wait a few seconds, and a brand new tab will open with your completed presentation sitting right inside your Google Drive!</p>
+            <p style="margin-top: 8px; font-size: 14px;">Once your boxes are filled, you have two choices:</p>
+            <ul style="margin-top: 8px; font-size: 14px;">
+              <li><strong>📄 Generate PDF:</strong> Instantly creates a clean, printable HTML/PDF report in a new tab. No webhook required!</li>
+              <li><strong>📊 Generate Google Slides:</strong> Sends the data to your Google Drive via the Webhook and opens a fully editable presentation!</li>
+            </ul>
           </div>
         </div>
       </div>

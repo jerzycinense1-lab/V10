@@ -18,7 +18,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 async function loadData() {
   return new Promise((resolve) => {
- // Add firecrawlApiKey to the default GET object:
     chrome.storage.sync.get({
       userName: 'Jonathan Harris', userEmail: 'jonathn.p.harris@gmail.com',
       userPhone: '9928524796', userLinkedin: 'https://linkedin.com/in/jonathan-harris',
@@ -27,7 +26,7 @@ async function loadData() {
       darkMode: false, themePrimary: '#2563EB', themeAccent: '#F59E0B', themePreset: 'royal',
       uiFont: 'sans', uiDensity: 'comfortable', uiOpacity: 100, uiBlur: 12, uiAnimations: 'standard',
       enableWidget: false, widgetPosition: 'top', widgetScale: '1.0', widgetOpacity: 100, widgetSmartHide: false, widgetAutoExpand: true, widgetRole: 'auto', widgetBlacklist: '',
-ocrApiKey: 'helloworld', claudeApiKey: '', firecrawlApiKey: '', scraperApiKey: '', customApis: [] // Added scraperApiKey
+      ocrApiKey: 'helloworld', claudeApiKey: '', firecrawlApiKey: '', scraperApiKey: '', sheetsWebhookUrl: '', slidesWebhookUrl: '', customApis: []
     }, (settings) => {
 
       if (!settings.personas || settings.personas.length === 0) {
@@ -45,7 +44,7 @@ ocrApiKey: 'helloworld', claudeApiKey: '', firecrawlApiKey: '', scraperApiKey: '
       const fields = [
         'defaultCurrency', 'defaultAmount', 'themePrimary', 'themeAccent', 
         'uiFont', 'uiDensity', 'uiAnimations', 'widgetPosition', 'widgetScale', 'widgetRole', 'widgetBlacklist',
-        'ocrApiKey', 'claudeApiKey', 'firecrawlApiKey', 'scraperApiKey'//
+        'ocrApiKey', 'claudeApiKey', 'firecrawlApiKey', 'scraperApiKey', 'sheetsWebhookUrl', 'slidesWebhookUrl' 
       ];
       fields.forEach(id => {
         const el = document.getElementById(id);
@@ -244,6 +243,8 @@ function saveSettings() {
     claudeApiKey: document.getElementById('claudeApiKey').value.trim(),
     firecrawlApiKey: document.getElementById('firecrawlApiKey').value.trim(),
     scraperApiKey: document.getElementById('scraperApiKey').value.trim(), 
+    sheetsWebhookUrl: document.getElementById('sheetsWebhookUrl').value.trim(),
+    slidesWebhookUrl: document.getElementById('slidesWebhookUrl').value.trim(),
     customApis: getCustomApisFromDOM()
   };
 

@@ -276,7 +276,7 @@
         </div>
       </div>
 
-      <div id="panel-api" class="settings-panel">
+     <div id="panel-api" class="settings-panel">
         <div class="setting-group">
           <h3>🔌 API Endpoints Connection Matrix</h3>
           <div class="setting-field">
@@ -296,8 +296,18 @@
             <input type="password" id="scraperApiKey" placeholder="sc_...">
             <div class="help-text">Guarantees 100% success rate on Google Search without 403 blocks. Get a free key at scraperapi.com.</div>
           </div>
-        </div>
+          <div class="setting-field">
+            <label>Google Sheets Backup Webhook (CRM Cloud Sync)</label>
+            <input type="password" id="sheetsWebhookUrl" placeholder="https://script.google.com/macros/s/...">
+            <div class="help-text">Used to backup your Linktool CRM databases directly to a Google Sheet.</div>
+          </div>
 
+<div class="setting-field">
+            <label>Google Slides Webhook (Agency Report Builder)</label>
+            <input type="password" id="slidesWebhookUrl" placeholder="https://script.google.com/macros/s/...">
+            <div class="help-text">Used to automatically generate Google Slides presentations from the Report Builder.</div>
+          </div>
+        </div>
         <div class="setting-group">
           <h3>🧠 Elastic Custom LLM Proxies</h3>
           <div class="help-text" style="margin-top:-10px; margin-bottom:16px;">Map custom keys or point requests to low-latency local servers (Ollama, LM Studio).</div>

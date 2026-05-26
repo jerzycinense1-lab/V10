@@ -9853,33 +9853,73 @@ function toolCustomTemplate(templateId, settings = {}, templates = {}) {
   GDI.createModal(template.name, content, { width: '600px' });
 }
 
-// ==================== TOOL: AGENCY REPORT BUILDER (SLIDES & PDF) ====================
+// ==================== TOOL: GENERIC AGENCY REPORT BUILDER (SLIDES & PDF) ====================
 
 function toolReportBuilder() {
-  const content = GDI.createElement('div');
+  const content = GDI.createElement('div', {
+    styles: { display: 'flex', flexDirection: 'column', height: '80vh', overflow: 'hidden' }
+  });
 
   content.appendChild(GDI.createToolHeader(
-    '📄 Premium Report Builder',
-    'Paste your data below to generate a PDF or automated Google Slides presentation.',
+    '📄 Universal Report Builder',
+    'Paste ANY custom data or tables to generate a dynamic PDF or Google Slides presentation.',
     window.DESIGN_TOKENS.colors.primaryGradient
   ));
+
+  const scrollArea = GDI.createElement('div', {
+    styles: { flex: '1', overflowY: 'auto', paddingRight: '4px', display: 'flex', flexDirection: 'column', gap: '16px' },
+    attrs: { className: 'gdi-scrollbar' }
+  });
+
+  // --- 0. Template Engine ---
+  const templateSection = GDI.createSection('📋 Select Report Template', [
+    GDI.createElement('div', { styles: { display: 'flex', gap: '12px' } })
+  ]);
+  
+  const templateSelect = GDI.createSelect({
+    label: 'Auto-Fill Headers For',
+    id: 'rep-template',
+    options: [
+      { value: 'monthly_seo', label: '📅 Monthly SEO Report' },
+      { value: 'preliminary_audit', label: '🔎 Preliminary SEO Audit' },
+      { value: 'full_audit', label: '🔬 Full Technical SEO Audit' },
+      { value: 'ppc', label: '💰 PPC & Ads Campaign' },
+      { value: 'social', label: '📱 Social Media & Engagement' },
+      { value: 'pr', label: '🤝 PR & Link Building Outreach' },
+      { value: 'ecommerce', label: '🛒 E-Commerce Sales' },
+      { value: 'custom', label: '⚙️ Custom / Blank' }
+    ],
+    defaultValue: 'monthly_seo'
+  });
+  templateSelect.wrapper.style.flex = '1';
+  templateSelect.wrapper.style.marginBottom = '0';
+  templateSection.querySelector('div').appendChild(templateSelect.wrapper);
+  scrollArea.appendChild(templateSection);
 
   // --- 1. General Info & API Hook ---
   const generalSection = GDI.createSection('1️⃣ Client, Branding & API', [
     GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', gap: '12px' } })
   ]);
   
-  const webhookHint = '<div style="font-size: 11px; color: var(--gdi-text-muted); margin-bottom: 4px;">To generate Google Slides, paste your Google Apps Script Web App URL below.</div>';
+  const webhookHint = '<div style="font-size: 11px; color: var(--gdi-text-muted); margin-bottom: 4px;">To generate Google Slides, ensure your Webhook URL is set here or in Settings.</div>';
   const webhookInput = GDI.createInputField({ 
-  label: 'Google Slides Webhook URL', 
-  id: 'rep-webhook', 
-  defaultValue: 'https://script.google.com/macros/s/AKfycbzR89XY7d-OkMmrh4K0orODc9n-IVcPf1isWsmm85Appi0kz7JTmwDKT5yrfU__zkTivg/exec' 
-});
+    label: 'Google Slides Webhook URL', 
+    id: 'rep-webhook', 
+    placeholder: 'https://script.google.com/macros/s/...' 
+  });
   webhookInput.wrapper.insertAdjacentHTML('afterbegin', webhookHint);
 
-  const topRow = GDI.createElement('div', { styles: { display: 'flex', gap: '10px' } });
-  const domainInput = GDI.createInputField({ label: 'Domain', id: 'rep-domain', placeholder: 'example.com', defaultValue: window.location.hostname.replace(/^www\./, '') });
-  const clientInput = GDI.createInputField({ label: 'Client Name', id: 'rep-client', placeholder: 'e.g., FA Metrology' });
+  // Auto-load Webhook URL from settings and auto-save on change
+  chrome.storage.sync.get({ slidesWebhookUrl: '' }, (res) => {
+    if (res.slidesWebhookUrl) webhookInput.input.value = res.slidesWebhookUrl;
+  });
+  webhookInput.input.addEventListener('change', (e) => {
+    chrome.storage.sync.set({ slidesWebhookUrl: e.target.value.trim() });
+  });
+
+  const topRow = GDI.createElement('div', { styles: { display: 'flex', gap: '10px', flexWrap: 'wrap' } });
+  const domainInput = GDI.createInputField({ label: 'Project / Domain', id: 'rep-domain', placeholder: 'example.com', defaultValue: window.location.hostname.replace(/^www\./, '') });
+  const clientInput = GDI.createInputField({ label: 'Client Name', id: 'rep-client', placeholder: 'e.g., Acme Corp' });
   const themeColorInput = GDI.createInputField({ label: 'Brand Theme Color', id: 'rep-theme', type: 'color', defaultValue: '#2563EB' });
   
   domainInput.wrapper.style.flex = '2'; clientInput.wrapper.style.flex = '2'; themeColorInput.wrapper.style.flex = '1';
@@ -9887,89 +9927,141 @@ function toolReportBuilder() {
   themeColorInput.input.style.height = '42px'; themeColorInput.input.style.padding = '2px';
   topRow.append(domainInput.wrapper, clientInput.wrapper, themeColorInput.wrapper);
   
-  const dateRow = GDI.createElement('div', { styles: { display: 'flex', gap: '10px' } });
+  const dateRow = GDI.createElement('div', { styles: { display: 'flex', gap: '10px', flexWrap: 'wrap' } });
   const reportDateInput = GDI.createInputField({ label: 'Report Date', id: 'rep-date', type: 'date', defaultValue: new Date().toISOString().split('T')[0] });
-  const dateRangeInput = GDI.createInputField({ label: 'Data Range (Text)', id: 'rep-range', placeholder: 'e.g., February 1 - 28, 2026' });
+  const dateRangeInput = GDI.createInputField({ label: 'Data Range (Text)', id: 'rep-range', placeholder: 'e.g., Q1 2026 or February 1 - 28' });
   
   reportDateInput.wrapper.style.flex = '1'; dateRangeInput.wrapper.style.flex = '1';
   dateRow.append(reportDateInput.wrapper, dateRangeInput.wrapper);
 
-  const summaryInput = GDI.createTextarea({ label: 'Executive Summary', id: 'rep-summary', rows: 4, placeholder: 'Core SEO Work Completed...' });
-  const techSeoInput = GDI.createTextarea({ label: 'Technical SEO Descriptions', id: 'rep-tech-seo', rows: 4, placeholder: 'Redirected Inlinks, Missing Alt Text, etc.' });
-  
-  generalSection.querySelector('div').append(webhookInput.wrapper, topRow, dateRow, summaryInput.wrapper, techSeoInput.wrapper);
-  content.appendChild(generalSection);
+  generalSection.querySelector('div').append(webhookInput.wrapper, topRow, dateRow);
+  scrollArea.appendChild(generalSection);
 
-  // --- 2. Content Marketing ---
-  const contentSection = GDI.createSection('2️⃣ Content Published', [
-    GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', gap: '12px' } })
+  // --- 2. Dynamic Text Sections ---
+  const textSection = GDI.createSection('2️⃣ Text & Summary Sections', [
+    GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', gap: '16px' } })
   ]);
   
-  const blogsInput = GDI.createTextarea({ label: 'Blog Posts (One title per line)', id: 'rep-blogs', rows: 4 });
-  const guestPostsInput = GDI.createTextarea({ label: 'Guest Posts (Paste Table from Excel)', id: 'rep-guests', rows: 4 });
-  contentSection.querySelector('div').append(blogsInput.wrapper, guestPostsInput.wrapper);
-  content.appendChild(contentSection);
+  const textHint = GDI.createElement('div', { styles: { fontSize: '12px', color: 'var(--gdi-text-secondary)', marginBottom: '8px' }, text: 'Add paragraphs, summaries, or bullet points here. Leave fields blank to skip them.' });
+  textSection.querySelector('div').appendChild(textHint);
 
-  // --- 3. Data Tables ---
-  const tablesSection = GDI.createSection('3️⃣ Data Tables (Paste from Excel/Sheets)', [
+  const t1Row = GDI.createElement('div', { styles: { display: 'flex', gap: '10px', alignItems: 'flex-start' } });
+  const t1Title = GDI.createInputField({ label: 'Section 1 Title', id: 't1-title', defaultValue: 'Monthly Performance Summary' });
+  const t1Content = GDI.createTextarea({ label: 'Section 1 Content', id: 't1-content', rows: 4 });
+  t1Title.wrapper.style.flex = '1'; t1Content.wrapper.style.flex = '3';
+  t1Row.append(t1Title.wrapper, t1Content.wrapper);
+
+  const t2Row = GDI.createElement('div', { styles: { display: 'flex', gap: '10px', alignItems: 'flex-start' } });
+  const t2Title = GDI.createInputField({ label: 'Section 2 Title', id: 't2-title', defaultValue: 'Completed SEO Tasks' });
+  const t2Content = GDI.createTextarea({ label: 'Section 2 Content', id: 't2-content', rows: 3 });
+  t2Title.wrapper.style.flex = '1'; t2Content.wrapper.style.flex = '3';
+  t2Row.append(t2Title.wrapper, t2Content.wrapper);
+
+  textSection.querySelector('div').append(t1Row, t2Row);
+  scrollArea.appendChild(textSection);
+
+  // --- 3. Dynamic Data Tables ---
+  const tablesSection = GDI.createSection('3️⃣ Custom Data Tables (Paste from Excel/Sheets)', [
     GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', gap: '16px' } })
   ]);
 
-  const analyticsInput = GDI.createTextarea({ label: 'Google Analytics - Acquisition Overview', id: 'rep-analytics', rows: 4 });
-  const landingInput = GDI.createTextarea({ label: 'Most Visited Landing Pages (Organic)', id: 'rep-landing', rows: 4 });
+  const tblHint = GDI.createElement('div', { styles: { fontSize: '12px', color: 'var(--gdi-text-secondary)', marginBottom: '8px' }, text: 'Paste ANY table directly from Excel/Sheets. You can also add insights/descriptions that will appear above the table!' });
+  tablesSection.querySelector('div').appendChild(tblHint);
 
-  const kwMonthsRow = GDI.createElement('div', { styles: { display: 'flex', gap: '10px', marginBottom: '8px' } });
-  const kwM1 = GDI.createInputField({ label: 'Current Month Header', id: 'kw-m1', placeholder: 'e.g., Feb 2026' });
-  const kwM2 = GDI.createInputField({ label: 'Prev Month 1 Header', id: 'kw-m2', placeholder: 'e.g., Jan 2026' });
-  const kwM3 = GDI.createInputField({ label: 'Prev Month 2 Header', id: 'kw-m3', placeholder: 'e.g., Dec 2025' });
-  kwM1.wrapper.style.flex = '1'; kwM2.wrapper.style.flex = '1'; kwM3.wrapper.style.flex = '1';
-  kwM1.wrapper.style.marginBottom = '0'; kwM2.wrapper.style.marginBottom = '0'; kwM3.wrapper.style.marginBottom = '0';
-  kwMonthsRow.append(kwM1.wrapper, kwM2.wrapper, kwM3.wrapper);
+  const tbl1Title = GDI.createInputField({ label: 'Table 1 Title', id: 'tbl1-title', defaultValue: 'Keyword Rankings' });
+  const tbl1Desc = GDI.createTextarea({ label: 'Insights & Description (Optional)', id: 'tbl1-desc', rows: 2, placeholder: 'e.g., We saw a 20% growth in core terms...' });
+  const tbl1Content = GDI.createTextarea({ label: 'Table 1 Data', id: 'tbl1-content', rows: 4, placeholder: 'Header 1\tHeader 2\tHeader 3\nData A\tData B\tData C' });
+  tbl1Title.wrapper.style.marginBottom = '4px'; tbl1Desc.wrapper.style.marginBottom = '4px';
 
-  const keywordsInput = GDI.createTextarea({ label: 'Keyword Rankings Data', id: 'rep-keywords', rows: 5 });
+  const tbl2Title = GDI.createInputField({ label: 'Table 2 Title', id: 'tbl2-title', defaultValue: 'Organic Traffic & Conversions' });
+  const tbl2Desc = GDI.createTextarea({ label: 'Insights & Description (Optional)', id: 'tbl2-desc', rows: 2 });
+  const tbl2Content = GDI.createTextarea({ label: 'Table 2 Data', id: 'tbl2-content', rows: 4 });
+  tbl2Title.wrapper.style.marginBottom = '4px'; tbl2Desc.wrapper.style.marginBottom = '4px';
 
-  tablesSection.querySelector('div').append(analyticsInput.wrapper, landingInput.wrapper, kwMonthsRow, keywordsInput.wrapper);
-  content.appendChild(tablesSection);
+  tablesSection.querySelector('div').append(
+    tbl1Title.wrapper, tbl1Desc.wrapper, tbl1Content.wrapper, 
+    GDI.createElement('hr', {styles: {border:'0', borderBottom:'1px solid var(--gdi-border)', margin: '10px 0'}}), 
+    tbl2Title.wrapper, tbl2Desc.wrapper, tbl2Content.wrapper
+  );
+  
+  scrollArea.appendChild(tablesSection);
+  content.appendChild(scrollArea);
 
-  // --- Parser Logic ---
-  const parseTSV = (text, keys) => {
-    if (!text || !text.trim()) return [];
-    const parsedData = [];
-    const lines = text.replace(/\r\n/g, '\n').split('\n');
-    lines.forEach((line, rowIndex) => {
-      if (!line.trim()) return;
-      const values = line.split('\t');
-      const firstCol = (values[0] || '').toLowerCase().trim();
-      if (rowIndex === 0 && (firstCol.includes('keyword') || firstCol.includes('channel') || firstCol.includes('landing') || firstCol.includes('site'))) return; 
-      
-      const obj = {};
-      keys.forEach((key, index) => {
-        let val = values[index] !== undefined ? values[index].trim() : '';
-        if (val.startsWith('"') && val.endsWith('"')) val = val.slice(1, -1).trim();
-        obj[key] = val !== '' ? val : '-';
+  // --- Template Engine Logic ---
+  templateSelect.select.addEventListener('change', (e) => {
+    const val = e.target.value;
+    const templates = {
+      monthly_seo: { t1: 'Monthly Performance Summary', t2: 'Completed SEO Tasks', tb1: 'Keyword Rankings', tb2: 'Organic Traffic & Conversions' },
+      preliminary_audit: { t1: 'Executive Summary', t2: 'Quick Wins & Red Flags', tb1: 'Initial Technical Checks', tb2: 'Basic Keyword Visibility' },
+      full_audit: { t1: 'Comprehensive SEO Overview', t2: 'Technical & On-Page Analysis', tb1: 'Site Architecture & Indexability', tb2: 'Backlink Profile & Authority' },
+      ppc: { t1: 'Campaign Overview', t2: 'Ad Copy & Creative Insights', tb1: 'Cost & Conversions', tb2: 'Top Performing Ads' },
+      social: { t1: 'Audience Growth', t2: 'Engagement Highlights', tb1: 'Platform Metrics', tb2: 'Top Posts' },
+      pr: { t1: 'Outreach Summary', t2: 'Key Responses & Wins', tb1: 'Acquired Backlinks', tb2: 'Prospecting Pipeline' },
+      ecommerce: { t1: 'Revenue Overview', t2: 'Product Insights', tb1: 'Sales by Channel', tb2: 'Top Selling Products' },
+      custom: { t1: 'Section 1 Title', t2: 'Section 2 Title', tb1: 'Table 1 Title', tb2: 'Table 2 Title' }
+    };
+
+    const t = templates[val];
+    if (t) {
+      t1Title.input.value = t.t1;
+      t2Title.input.value = t.t2;
+      tbl1Title.input.value = t.tb1;
+      tbl2Title.input.value = t.tb2;
+
+      // Visual flash effect to show it updated
+      [t1Title.input, t2Title.input, tbl1Title.input, tbl2Title.input].forEach(el => {
+        el.style.background = 'var(--gdi-success-light)';
+        el.style.borderColor = 'var(--gdi-success)';
+        setTimeout(() => {
+          el.style.background = 'var(--gdi-surface)';
+          el.style.borderColor = 'var(--gdi-border)';
+        }, 400);
       });
-      parsedData.push(obj);
-    });
-    return parsedData;
+      GDI.showNotification(`Loaded ${e.target.options[e.target.selectedIndex].text} headers!`, 'success');
+    }
+  });
+
+  // --- Dynamic TSV Parser ---
+  const parseDynamicTSV = (text) => {
+    if (!text || !text.trim()) return null;
+    const lines = text.replace(/\r\n/g, '\n').split('\n').filter(l => l.trim());
+    if (lines.length === 0) return null;
+    
+    // Assume first row is headers
+    const headers = lines[0].split('\t').map(h => h.trim().replace(/^"|"$/g, ''));
+    const rows = [];
+    
+    for (let i = 1; i < lines.length; i++) {
+      const values = lines[i].split('\t').map(v => {
+        let val = v.trim();
+        if (val.startsWith('"') && val.endsWith('"')) val = val.slice(1, -1).trim();
+        return val !== '' ? val : '-';
+      });
+      while (values.length < headers.length) values.push('-');
+      rows.push(values.slice(0, headers.length));
+    }
+    return { headers, rows };
   };
 
-  const actionRow = GDI.createElement('div', { styles: { display: 'flex', gap: '12px', marginTop: '16px' } });
+  const actionRow = GDI.createElement('div', { styles: { display: 'flex', gap: '12px', marginTop: '16px', flexShrink: '0' } });
 
-  const getClientData = () => ({
-    domain: domainInput.input.value.trim(),
-    clientName: clientInput.input.value.trim() || 'Valued Client',
-    themeColor: themeColorInput.input.value,
-    reportDate: reportDateInput.input.value,
-    dateRange: dateRangeInput.input.value.trim(),
-    summaryText: summaryInput.textarea.value.trim(),
-    techSeoText: techSeoInput.textarea.value.trim(),
-    kwHeaders: [kwM1.input.value.trim() || 'Current Month', kwM2.input.value.trim() || 'Prev Month 1', kwM3.input.value.trim() || 'Prev Month 2'],
-    blogs: blogsInput.textarea.value.split('\n').filter(line => line.trim()),
-    guestPostsTable: parseTSV(guestPostsInput.textarea.value, ['site', 'da', 'dr', 'title', 'url', 'anchor', 'landingPage', 'date']),
-    analyticsData: parseTSV(analyticsInput.textarea.value, ['channel', 'users', 'sessions', 'engagedSessions', 'engagementRate', 'avgTime', 'engPerUser', 'eventCount', 'keyEvents']),
-    landingPages: parseTSV(landingInput.textarea.value, ['url', 'users', 'sessions']),
-    keywords: parseTSV(keywordsInput.textarea.value, ['keyword', 'difficulty', 'volume', 'month1', 'month2', 'month3']),
-  });
+  const getClientData = () => {
+    return {
+      domain: domainInput.input.value.trim(),
+      clientName: clientInput.input.value.trim() || 'Valued Client',
+      themeColor: themeColorInput.input.value,
+      reportDate: reportDateInput.input.value,
+      dateRange: dateRangeInput.input.value.trim(),
+      textSections: [
+        { title: t1Title.input.value.trim(), content: t1Content.textarea.value.trim() },
+        { title: t2Title.input.value.trim(), content: t2Content.textarea.value.trim() }
+      ].filter(s => s.title || s.content),
+      tableSections: [
+        { title: tbl1Title.input.value.trim(), description: tbl1Desc.textarea.value.trim(), data: parseDynamicTSV(tbl1Content.textarea.value) },
+        { title: tbl2Title.input.value.trim(), description: tbl2Desc.textarea.value.trim(), data: parseDynamicTSV(tbl2Content.textarea.value) }
+      ].filter(s => s.title || s.data)
+    };
+  };
 
   // BUTTON 1: GENERATE PDF
   const pdfBtn = GDI.createButton('📄 Generate PDF', () => {
@@ -9995,7 +10087,7 @@ function toolReportBuilder() {
     try {
       const res = await fetch(webhook, {
         method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // Ensures GAS handles CORS properly
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(getClientData())
       });
       const result = await res.json();
@@ -10021,26 +10113,37 @@ function toolReportBuilder() {
   actionRow.append(pdfBtn, slidesBtn);
   content.appendChild(actionRow);
 
-  const { close: closeModal } = GDI.createModal('Premium Report Builder', content, { width: '850px' });
+  const { close: closeModal } = GDI.createModal('Universal Report Builder', content, { width: '850px', maxWidth: '95vw' });
 }
 
-// ==================== TOOL: AGENCY REPORT EXPORTER (PDF VERSION) ====================
+// ==================== TOOL: UNIVERSAL REPORT EXPORTER (PDF VERSION) ====================
 
 function toolExportAgencyReport(clientData, agencySettings) {
 
-  const generateTableRows = (dataArray, columns) => {
-    if (!dataArray || dataArray.length === 0) return `<tr><td colspan="${columns.length}" style="text-align:center; padding: 20px; color: #64748B; font-style: italic;">No data provided for this reporting period.</td></tr>`;
-    return dataArray.map(row => `
-      <tr>
-        ${columns.map(col => {
-          let val = row[col] !== undefined && row[col] !== '' ? row[col] : '-';
+  const generateDynamicTable = (tableData) => {
+    if (!tableData || !tableData.headers || tableData.headers.length === 0) return '';
+    
+    let html = '<table><thead><tr>';
+    tableData.headers.forEach(h => { html += `<th>${h}</th>`; });
+    html += '</tr></thead><tbody>';
+    
+    if (tableData.rows.length === 0) {
+      html += `<tr><td colspan="${tableData.headers.length}" style="text-align:center; padding: 20px; color: #64748B; font-style: italic;">No data provided.</td></tr>`;
+    } else {
+      tableData.rows.forEach(row => {
+        html += '<tr>';
+        row.forEach(val => {
           if (val.startsWith('http') || val.startsWith('/')) {
-            return `<td style="word-break: break-all; max-width: 200px;"><a href="${val}" target="_blank" style="color: var(--theme-color); text-decoration: none;">${val.length > 50 ? val.substring(0,47)+'...' : val}</a></td>`;
+            html += `<td style="word-break: break-all; max-width: 200px;"><a href="${val}" target="_blank" style="color: var(--theme-color); text-decoration: none;">${val.length > 50 ? val.substring(0,47)+'...' : val}</a></td>`;
+          } else {
+            html += `<td>${val}</td>`;
           }
-          return `<td>${val}</td>`;
-        }).join('')}
-      </tr>
-    `).join('');
+        });
+        html += '</tr>';
+      });
+    }
+    html += '</tbody></table>';
+    return html;
   };
 
   const hex = clientData.themeColor.replace('#', '');
@@ -10049,12 +10152,43 @@ function toolExportAgencyReport(clientData, agencySettings) {
   const b = parseInt(hex.substring(4, 6), 16);
   const themeLight = `rgba(${r}, ${g}, ${b}, 0.1)`;
 
+  let dynamicContentHTML = '';
+
+  // Generate Text Pages
+  if (clientData.textSections) {
+    clientData.textSections.forEach(sec => {
+      dynamicContentHTML += `
+        <div class="page">
+          <div class="page-header-band"></div>
+          ${sec.title ? `<h2 class="section-title">${sec.title}</h2>` : ''}
+          ${sec.content ? `<div class="summary-box" style="white-space: pre-wrap; background: white;">${sec.content}</div>` : ''}
+          <div class="page-footer"><span>${clientData.clientName} — Report</span><span>${agencySettings.agencyName}</span></div>
+        </div>
+      `;
+    });
+  }
+
+  // Generate Table Pages (Now includes the Insights/Description properly formatted)
+  if (clientData.tableSections) {
+    clientData.tableSections.forEach(tbl => {
+      dynamicContentHTML += `
+        <div class="page">
+          <div class="page-header-band"></div>
+          ${tbl.title ? `<h2 class="section-title">${tbl.title}</h2>` : ''}
+          ${tbl.description ? `<div class="summary-box" style="margin-bottom: 24px; padding: 16px 20px; background: white;"><strong style="color: var(--text-main); font-size: 14px; margin-bottom: 8px; display: block;">💡 Insights & Summary:</strong>${tbl.description}</div>` : ''}
+          ${generateDynamicTable(tbl.data)}
+          <div class="page-footer"><span>${clientData.clientName} — Report</span><span>${agencySettings.agencyName}</span></div>
+        </div>
+      `;
+    });
+  }
+
   const htmlContent = `
     <!DOCTYPE html>
     <html lang="en">
     <head>
       <meta charset="UTF-8">
-      <title>SEO Report - ${clientData.clientName}</title>
+      <title>Report - ${clientData.clientName}</title>
       <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
       <style>
         :root {
@@ -10089,9 +10223,6 @@ function toolExportAgencyReport(clientData, agencySettings) {
         td { padding: 12px 16px; border-bottom: 1px solid var(--border); color: var(--text-main); }
         tr:last-child td { border-bottom: none; }
         tbody tr:nth-child(even) { background: #F8FAFC; }
-        ul.styled-list { list-style: none; padding: 0; margin: 0; }
-        ul.styled-list li { position: relative; padding-left: 24px; margin-bottom: 12px; font-size: 13px; }
-        ul.styled-list li::before { content: "•"; color: var(--theme-color); font-size: 20px; font-weight: bold; position: absolute; left: 0; top: -2px; }
         .page-footer { position: absolute; bottom: 15mm; left: 20mm; right: 20mm; display: flex; justify-content: space-between; font-size: 9px; color: #94A3B8; font-weight: 500; border-top: 1px solid var(--border); padding-top: 10px; }
         @media screen { body { background: #E2E8F0; padding: 40px 0; } .page { box-shadow: 0 10px 30px rgba(0,0,0,0.1); border-radius: 4px; margin-bottom: 40px; } }
       </style>
@@ -10101,7 +10232,7 @@ function toolExportAgencyReport(clientData, agencySettings) {
         <div class="cover-bg-shape"></div>
         <div class="cover-content">
           ${agencySettings.agencyLogoUrl ? `<img src="${agencySettings.agencyLogoUrl}" class="cover-logo" alt="${agencySettings.agencyName}">` : `<h2 style="font-size:24px; margin-bottom:60px;">${agencySettings.agencyName}</h2>`}
-          <div class="cover-subtitle">Search Marketing Performance</div>
+          <div class="cover-subtitle">Performance Report</div>
           <div class="cover-title">${clientData.clientName}</div>
           <div class="cover-domain">${clientData.domain}</div>
           <div class="cover-meta-grid">
@@ -10111,68 +10242,7 @@ function toolExportAgencyReport(clientData, agencySettings) {
         </div>
       </div>
 
-      <div class="page">
-        <div class="page-header-band"></div>
-        <h2 class="section-title">Executive Summary</h2>
-        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 24px;">This report outlines the SEO activities, technical improvements, and organic performance metrics for <strong>${clientData.clientName}</strong> during the period of ${clientData.dateRange}.</p>
-        <h3>Campaign Overview</h3>
-        <div class="summary-box">${clientData.summaryText || 'No summary provided.'}</div>
-        ${clientData.techSeoText ? `<h3>Technical SEO & Optimization</h3><div class="summary-box" style="background: white;">${clientData.techSeoText}</div>` : ''}
-        <div class="page-footer"><span>${clientData.clientName} — SEO Report</span><span>${agencySettings.agencyName}</span></div>
-      </div>
-
-      <div class="page">
-        <div class="page-header-band"></div>
-        <h2 class="section-title">Content & Authority Building</h2>
-        <h3>Published On-Site Content (Blogs)</h3>
-        <ul class="styled-list" style="margin-bottom: 40px;">
-          ${clientData.blogs && clientData.blogs.length > 0 ? clientData.blogs.map(blog => `<li>${blog}</li>`).join('') : '<li>No blog posts recorded this month.</li>'}
-        </ul>
-        <h3 style="margin-top: 40px;">Acquired Backlinks (Guest Posts & Outreach)</h3>
-        ${clientData.guestPostsTable && clientData.guestPostsTable.length > 0 ? `
-          <table>
-            <thead><tr><th>Site</th><th>DA</th><th>DR</th><th>Article Title</th><th>URL</th><th>Anchor Text</th><th>Landing Page</th><th>Date</th></tr></thead>
-            <tbody>${generateTableRows(clientData.guestPostsTable, ['site', 'da', 'dr', 'title', 'url', 'anchor', 'landingPage', 'date'])}</tbody>
-          </table>
-        ` : '<ul class="styled-list"><li>No external placements recorded this month.</li></ul>'}
-        <div class="page-footer"><span>${clientData.clientName} — SEO Report</span><span>${agencySettings.agencyName}</span></div>
-      </div>
-
-      <div class="page">
-        <div class="page-header-band"></div>
-        <h2 class="section-title">Traffic & Engagement (GA4)</h2>
-        <h3>Acquisition Overview by Channel</h3>
-        <table>
-          <thead><tr><th>Channel</th><th>Users</th><th>Sessions</th><th>Eng. Sessions</th><th>Eng. Rate</th><th>Avg. Time</th><th>Eng/User</th><th>Events</th><th>Conversions</th></tr></thead>
-          <tbody>${generateTableRows(clientData.analyticsData, ['channel', 'users', 'sessions', 'engagedSessions', 'engagementRate', 'avgTime', 'engPerUser', 'eventCount', 'keyEvents'])}</tbody>
-        </table>
-        <h3>Top Performing Organic Landing Pages</h3>
-        <table>
-          <thead><tr><th>Landing Page Path</th><th>Total Users</th><th>Sessions</th></tr></thead>
-          <tbody>${generateTableRows(clientData.landingPages, ['url', 'users', 'sessions'])}</tbody>
-        </table>
-        <div class="page-footer"><span>${clientData.clientName} — SEO Report</span><span>${agencySettings.agencyName}</span></div>
-      </div>
-
-      <div class="page">
-        <div class="page-header-band"></div>
-        <h2 class="section-title">Search Visibility & Rankings</h2>
-        <table>
-          <thead>
-            <tr><th style="width: 30%;">Keyword</th><th>Difficulty</th><th>Volume</th><th style="color: var(--theme-color); font-weight: 800;">${clientData.kwHeaders[0]}</th><th>${clientData.kwHeaders[1]}</th><th>${clientData.kwHeaders[2]}</th></tr>
-          </thead>
-          <tbody>${generateTableRows(clientData.keywords, ['keyword', 'difficulty', 'volume', 'month1', 'month2', 'month3'])}</tbody>
-        </table>
-        <div style="margin-top: 60px; padding: 24px; background: var(--theme-light); border-radius: 12px;">
-            <h3 style="margin-top: 0; color: var(--theme-color); border: none; padding: 0;">Strategic Next Steps</h3>
-            <ul class="styled-list">
-              <li><strong>Link Velocity:</strong> Continue acquiring high-DR placements.</li>
-              <li><strong>Content Expansion:</strong> Publish supporting cluster articles.</li>
-              <li><strong>Technical Maintenance:</strong> Ongoing monitoring of Search Console.</li>
-            </ul>
-        </div>
-        <div class="page-footer"><span>${clientData.clientName} — SEO Report</span><span>${agencySettings.agencyName}</span></div>
-      </div>
+      ${dynamicContentHTML}
 
       <script>window.onload = () => { setTimeout(() => { window.print(); }, 800); };</script>
     </body>

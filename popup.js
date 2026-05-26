@@ -642,26 +642,35 @@ function executeToolDirect(action) {
 
 // ==================== CLOUD BACKUP ====================
 function cloudBackupToGoogleSheets() {
-  const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw_P0p-CIe9Nqh-c4TWFR6u6pjMjbVq7v0sTx50TCQj5CL-_4uf1MdeoO3kO_Z-Xk__/exec";
   const btn = document.getElementById('cloudBackupBtn');
   
   if (btn) btn.textContent = "⏳ Backing up...";
 
-  chrome.storage.local.get(null, (allData) => {
-    fetch(WEB_APP_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, 
-      body: JSON.stringify(allData)
-    })
-    .then(response => response.json())
-    .then(result => {
-      showNotification('✅ Full Database backed up to Google Sheets!', 'success');
+  chrome.storage.sync.get({ sheetsWebhookUrl: '' }, (settings) => {
+    const WEB_APP_URL = settings.sheetsWebhookUrl.trim();
+    
+    if (!WEB_APP_URL) {
+      showNotification('❌ Please set your Google Sheets Webhook URL in Settings -> API Integrations.', 'error');
       if (btn) btn.textContent = "☁️ Cloud Backup to Sheets";
-    })
-    .catch(err => {
-      console.error("Backup failed:", err);
-      showNotification('❌ Cloud backup failed.', 'error');
-      if (btn) btn.textContent = "☁️ Cloud Backup to Sheets";
+      return;
+    }
+
+    chrome.storage.local.get(null, (allData) => {
+      fetch(WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, 
+        body: JSON.stringify(allData)
+      })
+      .then(response => response.json())
+      .then(result => {
+        showNotification('✅ Full Database backed up to Google Sheets!', 'success');
+        if (btn) btn.textContent = "☁️ Cloud Backup to Sheets";
+      })
+      .catch(err => {
+        console.error("Backup failed:", err);
+        showNotification('❌ Cloud backup failed.', 'error');
+        if (btn) btn.textContent = "☁️ Cloud Backup to Sheets";
+      });
     });
   });
 }
