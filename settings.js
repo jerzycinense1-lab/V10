@@ -19,14 +19,25 @@ document.addEventListener('DOMContentLoaded', async () => {
 async function loadData() {
   return new Promise((resolve) => {
     chrome.storage.sync.get({
+      // Profile
       userName: 'Jonathan Harris', userEmail: 'jonathn.p.harris@gmail.com',
       userPhone: '9928524796', userLinkedin: 'https://linkedin.com/in/jonathan-harris',
       personas: [],
+      // Payments
       defaultCurrency: 'USD', defaultAmount: '50',
+      // UI & Appearance
       darkMode: false, themePrimary: '#2563EB', themeAccent: '#F59E0B', themePreset: 'royal',
       uiFont: 'sans', uiDensity: 'comfortable', uiOpacity: 100, uiBlur: 12, uiAnimations: 'standard',
-      enableWidget: false, widgetPosition: 'top', widgetScale: '1.0', widgetOpacity: 100, widgetSmartHide: false, widgetAutoExpand: true, widgetRole: 'auto', widgetBlacklist: '',
-      ocrApiKey: 'helloworld', claudeApiKey: '', firecrawlApiKey: '', scraperApiKey: '', sheetsWebhookUrl: '', slidesWebhookUrl: '', customApis: []
+      enableSounds: false, notifDuration: 3500,
+      // Widget
+      enableWidget: false, widgetPosition: 'top', widgetScale: '1.0', widgetOpacity: 100, 
+      widgetSmartHide: false, widgetAutoExpand: true, widgetRole: 'auto', widgetBlacklist: '',
+      // Automation & Defaults
+      defaultAiEngine: 'gemini', defaultScraper: 'scraperapi',
+      globalBlacklist: 'wikipedia.org\namazon.com\nfacebook.com\ntwitter.com\ninstagram.com\nlinkedin.com\nyoutube.com\npinterest.com\nreddit.com\nquora.com',
+      // APIs
+      ocrApiKey: 'helloworld', claudeApiKey: '', firecrawlApiKey: '', scraperApiKey: '', 
+      zenrowsApiKey: '', scrapingbeeApiKey: '', sheetsWebhookUrl: '', slidesWebhookUrl: '', customApis: []
     }, (settings) => {
 
       if (!settings.personas || settings.personas.length === 0) {
@@ -44,8 +55,11 @@ async function loadData() {
       const fields = [
         'defaultCurrency', 'defaultAmount', 'themePrimary', 'themeAccent', 
         'uiFont', 'uiDensity', 'uiAnimations', 'widgetPosition', 'widgetScale', 'widgetRole', 'widgetBlacklist',
-        'ocrApiKey', 'claudeApiKey', 'firecrawlApiKey', 'scraperApiKey', 'sheetsWebhookUrl', 'slidesWebhookUrl' 
+        'defaultAiEngine', 'defaultScraper', 'globalBlacklist',
+        'ocrApiKey', 'claudeApiKey', 'firecrawlApiKey', 'scraperApiKey', 'zenrowsApiKey', 'scrapingbeeApiKey', 
+        'sheetsWebhookUrl', 'slidesWebhookUrl'
       ];
+      
       fields.forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = settings[id];
@@ -58,8 +72,11 @@ async function loadData() {
       document.getElementById('opacityVal').textContent = `${settings.uiOpacity}%`;
       document.getElementById('blurVal').textContent = `${settings.uiBlur}px`;
       document.getElementById('widgetOpacityVal').textContent = `${settings.widgetOpacity}%`;
+      
+      document.getElementById('notifDuration').value = settings.notifDuration;
+      document.getElementById('notifDurationVal').textContent = (settings.notifDuration / 1000) + 's';
 
-      ['darkMode', 'enableWidget', 'widgetAutoExpand', 'widgetSmartHide'].forEach(id => {
+      ['darkMode', 'enableWidget', 'widgetAutoExpand', 'widgetSmartHide', 'enableSounds'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.checked = settings[id];
       });
@@ -131,6 +148,9 @@ function setupEventListeners() {
   });
   document.getElementById('widgetOpacity').addEventListener('input', (e) => {
     document.getElementById('widgetOpacityVal').textContent = `${e.target.value}%`;
+  });
+  document.getElementById('notifDuration').addEventListener('input', (e) => {
+    document.getElementById('notifDurationVal').textContent = (e.target.value / 1000) + 's';
   });
 
   ['uiFont', 'uiDensity', 'uiAnimations', 'darkMode', 'themePrimary', 'themeAccent'].forEach(id => {
@@ -230,6 +250,9 @@ function saveSettings() {
     uiBlur: parseInt(document.getElementById('uiBlur').value, 10),
     uiAnimations: document.getElementById('uiAnimations').value,
     
+    enableSounds: document.getElementById('enableSounds').checked,
+    notifDuration: parseInt(document.getElementById('notifDuration').value, 10),
+    
     enableWidget: document.getElementById('enableWidget').checked,
     widgetPosition: document.getElementById('widgetPosition').value,
     widgetScale: document.getElementById('widgetScale').value,
@@ -239,10 +262,16 @@ function saveSettings() {
     widgetRole: document.getElementById('widgetRole').value,
     widgetBlacklist: document.getElementById('widgetBlacklist').value.trim(),
 
+    defaultAiEngine: document.getElementById('defaultAiEngine').value,
+    defaultScraper: document.getElementById('defaultScraper').value,
+    globalBlacklist: document.getElementById('globalBlacklist').value.trim(),
+
     ocrApiKey: document.getElementById('ocrApiKey').value.trim(),
     claudeApiKey: document.getElementById('claudeApiKey').value.trim(),
     firecrawlApiKey: document.getElementById('firecrawlApiKey').value.trim(),
     scraperApiKey: document.getElementById('scraperApiKey').value.trim(), 
+    zenrowsApiKey: document.getElementById('zenrowsApiKey').value.trim(), 
+    scrapingbeeApiKey: document.getElementById('scrapingbeeApiKey').value.trim(), 
     sheetsWebhookUrl: document.getElementById('sheetsWebhookUrl').value.trim(),
     slidesWebhookUrl: document.getElementById('slidesWebhookUrl').value.trim(),
     customApis: getCustomApisFromDOM()

@@ -56,10 +56,11 @@
 
   <div class="settings-layout">
     <nav class="settings-sidebar">
-      <div class="sidebar-section" style="margin-left: 8px; margin-bottom: 6px;">Categories</div>
+      <div class="sidebar-section" style="margin-left: 8px; margin-bottom: 6px; font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Categories</div>
       <button class="settings-nav-btn active" data-target="panel-profile">👤 Outreach Profile</button>
       <button class="settings-nav-btn" data-target="panel-appearance">🎨 Appearance & UI</button>
       <button class="settings-nav-btn" data-target="panel-widget">🎈 Floating Widget</button>
+      <button class="settings-nav-btn" data-target="panel-automation">🛠️ Automation & Defaults</button>
       <button class="settings-nav-btn" data-target="panel-payments">💰 Payment Defaults</button>
       <button class="settings-nav-btn" data-target="panel-api">🔌 API Integrations</button>
       <button class="settings-nav-btn" data-target="panel-data">💾 Backup & Data</button>
@@ -189,6 +190,23 @@
             </select>
           </div>
         </div>
+
+        <div class="setting-group" style="margin-top: 32px; border-top: 1px solid var(--border); padding-top: 24px;">
+          <h3>🔔 Notifications & Feedback</h3>
+          <div class="setting-field">
+            <label style="display: inline-block; margin-right: 12px; vertical-align: middle;">Enable Sound Effects</label>
+            <label class="switch" style="vertical-align: middle;">
+              <input type="checkbox" id="enableSounds">
+              <span class="slider"></span>
+            </label>
+            <div class="help-text">Play subtle UI chimes on success, error, or completion.</div>
+          </div>
+          <div class="setting-field">
+            <label>Notification Duration (<span id="notifDurationVal">3.5s</span>)</label>
+            <input type="range" id="notifDuration" min="1000" max="10000" step="500" value="3500" style="width:100%; cursor:pointer; accent-color: var(--primary);">
+            <div class="help-text">How long pop-up alerts stay visible on screen.</div>
+          </div>
+        </div>
       </div>
 
       <div id="panel-widget" class="settings-panel">
@@ -256,6 +274,40 @@
         </div>
       </div>
 
+      <div id="panel-automation" class="settings-panel">
+        <div class="setting-group">
+          <h3>🤖 Default Engines</h3>
+          <div class="setting-field">
+            <label>Primary AI Assistant Engine</label>
+            <select id="defaultAiEngine">
+              <option value="gemini">Google Gemini (Default)</option>
+              <option value="groq">Groq (Lightning Fast Fallback)</option>
+              <option value="claude">Anthropic Claude</option>
+            </select>
+            <div class="help-text">Sets the default AI engine used for Meta Tags, Topic Generation, and Alt Text.</div>
+          </div>
+          <div class="setting-field">
+            <label>Primary Scraping Engine</label>
+            <select id="defaultScraper">
+              <option value="scraperapi">ScraperAPI (Most Reliable & Scalable)</option>
+              <option value="zenrows">ZenRows (Premium Anti-Bot Bypass)</option>
+              <option value="scrapingbee">ScrapingBee (Google SERP Native)</option>
+              <option value="firecrawl">Firecrawl (Deep Content Crawl)</option>
+              <option value="local">Local Browser (Ghost Tab - Free Fallback)</option>
+            </select>
+            <div class="help-text">Determines the default engine selected in the Auto Prospect Scraper.</div>
+          </div>
+        </div>
+        <div class="setting-group" style="margin-top: 32px; border-top: 1px solid var(--border); padding-top: 24px;">
+          <h3>🚫 Global Exclusion Rules</h3>
+          <div class="setting-field">
+            <label>Global Prospecting Blacklist (One domain per line)</label>
+            <textarea id="globalBlacklist" rows="6" placeholder="wikipedia.org&#10;amazon.com&#10;facebook.com"></textarea>
+            <div class="help-text">These domains will be automatically filtered out from Link Prospecting and Deep SERP Scraping results.</div>
+          </div>
+        </div>
+      </div>
+
       <div id="panel-payments" class="settings-panel">
         <div class="setting-group">
           <h3>💰 Ledger Currencies & Budget Constraints</h3>
@@ -297,12 +349,21 @@
             <div class="help-text">Guarantees 100% success rate on Google Search without 403 blocks. Get a free key at scraperapi.com.</div>
           </div>
           <div class="setting-field">
+            <label>ZenRows API Key</label>
+            <input type="password" id="zenrowsApiKey" placeholder="zr_...">
+            <div class="help-text">1,000 free API credits. Excellent anti-bot bypass. Get a free key at zenrows.com.</div>
+          </div>
+          <div class="setting-field">
+            <label>ScrapingBee API Key</label>
+            <input type="password" id="scrapingbeeApiKey" placeholder="SGB_...">
+            <div class="help-text">1,000 free API calls. Great for Google Search. Get a free key at scrapingbee.com.</div>
+          </div>
+          <div class="setting-field">
             <label>Google Sheets Backup Webhook (CRM Cloud Sync)</label>
             <input type="password" id="sheetsWebhookUrl" placeholder="https://script.google.com/macros/s/...">
             <div class="help-text">Used to backup your Linktool CRM databases directly to a Google Sheet.</div>
           </div>
-
-<div class="setting-field">
+          <div class="setting-field">
             <label>Google Slides Webhook (Agency Report Builder)</label>
             <input type="password" id="slidesWebhookUrl" placeholder="https://script.google.com/macros/s/...">
             <div class="help-text">Used to automatically generate Google Slides presentations from the Report Builder.</div>
