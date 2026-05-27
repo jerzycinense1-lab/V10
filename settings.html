@@ -59,6 +59,8 @@
       <div class="sidebar-section" style="margin-left: 8px; margin-bottom: 6px; font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Categories</div>
       <button class="settings-nav-btn active" data-target="panel-profile">👤 Outreach Profile</button>
       <button class="settings-nav-btn" data-target="panel-appearance">🎨 Appearance & UI</button>
+      <button class="settings-nav-btn" data-target="panel-modules">🧰 Module Manager</button>
+      <button class="settings-nav-btn" data-target="panel-shortcuts">⌨️ Keyboard Shortcuts</button>
       <button class="settings-nav-btn" data-target="panel-widget">🎈 Floating Widget</button>
       <button class="settings-nav-btn" data-target="panel-automation">🛠️ Automation & Defaults</button>
       <button class="settings-nav-btn" data-target="panel-payments">💰 Payment Defaults</button>
@@ -83,128 +85,79 @@
           <div class="setting-field">
             <label>Color Schemes</label>
             <div class="preset-grid" id="presetGrid">
-              <div class="preset-card active" data-preset="royal">
-                <span>SearchWorks</span>
-                <div class="preset-preview-dots">
-                  <div class="preset-dot" style="background:#2563EB"></div>
-                  <div class="preset-dot" style="background:#F59E0B"></div>
-                </div>
-              </div>
-              <div class="preset-card" data-preset="emerald">
-                <span>Emerald SEO</span>
-                <div class="preset-preview-dots">
-                  <div class="preset-dot" style="background:#10B981"></div>
-                  <div class="preset-dot" style="background:#34D399"></div>
-                </div>
-              </div>
-              <div class="preset-card" data-preset="amber">
-                <span>Sunset Glow</span>
-                <div class="preset-preview-dots">
-                  <div class="preset-dot" style="background:#D97706"></div>
-                  <div class="preset-dot" style="background:#FBBF24"></div>
-                </div>
-              </div>
-              <div class="preset-card" data-preset="amethyst">
-                <span>Premium Amethyst</span>
-                <div class="preset-preview-dots">
-                  <div class="preset-dot" style="background:#8B5CF6"></div>
-                  <div class="preset-dot" style="background:#A78BFA"></div>
-                </div>
-              </div>
-              <div class="preset-card" data-preset="cyber">
-                <span>Cyber Neon</span>
-                <div class="preset-preview-dots">
-                  <div class="preset-dot" style="background:#FF007F"></div>
-                  <div class="preset-dot" style="background:#00FFFF"></div>
-                </div>
-              </div>
-              <div class="preset-card" data-preset="custom">
-                <span>⚙️ Custom</span>
-                <div class="preset-preview-dots">
-                  <div class="preset-dot" style="background:#64748B"></div>
-                  <div class="preset-dot" style="background:#94A3B8"></div>
-                </div>
-              </div>
+              <div class="preset-card active" data-preset="royal"><span>SearchWorks</span><div class="preset-preview-dots"><div class="preset-dot" style="background:#2563EB"></div><div class="preset-dot" style="background:#F59E0B"></div></div></div>
+              <div class="preset-card" data-preset="emerald"><span>Emerald SEO</span><div class="preset-preview-dots"><div class="preset-dot" style="background:#10B981"></div><div class="preset-dot" style="background:#34D399"></div></div></div>
+              <div class="preset-card" data-preset="amber"><span>Sunset Glow</span><div class="preset-preview-dots"><div class="preset-dot" style="background:#D97706"></div><div class="preset-dot" style="background:#FBBF24"></div></div></div>
+              <div class="preset-card" data-preset="amethyst"><span>Amethyst</span><div class="preset-preview-dots"><div class="preset-dot" style="background:#8B5CF6"></div><div class="preset-dot" style="background:#A78BFA"></div></div></div>
+              <div class="preset-card" data-preset="cyber"><span>Cyber Neon</span><div class="preset-preview-dots"><div class="preset-dot" style="background:#FF007F"></div><div class="preset-dot" style="background:#00FFFF"></div></div></div>
+              <div class="preset-card" data-preset="ruby"><span>Ruby Rose</span><div class="preset-preview-dots"><div class="preset-dot" style="background:#E11D48"></div><div class="preset-dot" style="background:#FDA4AF"></div></div></div>
+              <div class="preset-card" data-preset="ocean"><span>Ocean Deep</span><div class="preset-preview-dots"><div class="preset-dot" style="background:#0891B2"></div><div class="preset-dot" style="background:#22D3EE"></div></div></div>
+              <div class="preset-card" data-preset="forest"><span>Forest Pine</span><div class="preset-preview-dots"><div class="preset-dot" style="background:#166534"></div><div class="preset-dot" style="background:#4ADE80"></div></div></div>
+              <div class="preset-card" data-preset="midnight"><span>Midnight</span><div class="preset-preview-dots"><div class="preset-dot" style="background:#312E81"></div><div class="preset-dot" style="background:#818CF8"></div></div></div>
+              <div class="preset-card" data-preset="sunset"><span>Sunset Orange</span><div class="preset-preview-dots"><div class="preset-dot" style="background:#F97316"></div><div class="preset-dot" style="background:#FDE047"></div></div></div>
+              <div class="preset-card" data-preset="custom"><span>⚙️ Custom</span><div class="preset-preview-dots"><div class="preset-dot" style="background:#64748B"></div><div class="preset-dot" style="background:#94A3B8"></div></div></div>
             </div>
           </div>
           
           <div class="setting-field" style="display: flex; gap: 20px;">
-            <div style="flex: 1;">
-              <label>Primary Engine Color</label>
-              <input type="color" id="themePrimary" value="#2563EB" style="height: 44px; padding: 4px; cursor: pointer;">
-            </div>
-            <div style="flex: 1;">
-              <label>Accent Interactive Color</label>
-              <input type="color" id="themeAccent" value="#F59E0B" style="height: 44px; padding: 4px; cursor: pointer;">
-            </div>
+            <div style="flex: 1;"><label>Primary Engine Color</label><input type="color" id="themePrimary" value="#2563EB" style="height: 44px; padding: 4px; cursor: pointer;"></div>
+            <div style="flex: 1;"><label>Accent Interactive Color</label><input type="color" id="themeAccent" value="#F59E0B" style="height: 44px; padding: 4px; cursor: pointer;"></div>
           </div>
           
           <div class="setting-field" style="margin-top: 24px;">
             <label style="display: inline-block; margin-right: 12px; vertical-align: middle;">Global Dark Mode</label>
-            <label class="switch" style="vertical-align: middle;">
-              <input type="checkbox" id="darkMode">
-              <span class="slider"></span>
-            </label>
+            <label class="switch" style="vertical-align: middle;"><input type="checkbox" id="darkMode"><span class="slider"></span></label>
           </div>
         </div>
 
         <div class="setting-group">
           <h3>📐 Typography & Density Scaling</h3>
-          <div class="setting-field">
-            <label>Interface Font Architecture</label>
-            <select id="uiFont">
-              <option value="sans">Modern Sans-Serif Stack (Clean System)</option>
-              <option value="mono">Technical Code Monospace (SF Mono / Fira)</option>
-              <option value="serif">Classic Editorial Serif (Georgia / Times)</option>
-              <option value="rounded">Friendly Soft Rounded (Segoe UI / Pro)</option>
-            </select>
-          </div>
-
-          <div class="setting-field">
-            <label>UI Compaction Scale</label>
-            <select id="uiDensity">
-              <option value="comfortable">Comfortable Spacing (Balanced Desktop)</option>
-              <option value="compact">High-Density Compact (Outreach Sprints / Low Space)</option>
-              <option value="spacious">Spacious Layout (High Readability)</option>
-            </select>
-          </div>
+          <div class="setting-field"><label>Interface Font Architecture</label><select id="uiFont"><option value="sans">Modern Sans-Serif Stack (Clean System)</option><option value="mono">Technical Code Monospace (SF Mono / Fira)</option><option value="serif">Classic Editorial Serif (Georgia / Times)</option><option value="rounded">Friendly Soft Rounded (Segoe UI / Pro)</option></select></div>
+          <div class="setting-field"><label>UI Compaction Scale</label><select id="uiDensity"><option value="comfortable">Comfortable Spacing (Balanced Desktop)</option><option value="compact">High-Density Compact (Outreach Sprints / Low Space)</option><option value="spacious">Spacious Layout (High Readability)</option></select></div>
         </div>
 
         <div class="setting-group">
           <h3>🔮 Glassmorphism & Framerate Tuning</h3>
-          <div class="setting-field">
-            <label>Modal Matte Opacity (<span id="opacityVal">100%</span>)</label>
-            <input type="range" id="uiOpacity" min="30" max="100" value="100" style="width:100%; cursor:pointer; accent-color: var(--primary);">
-          </div>
-          <div class="setting-field">
-            <label>Backdrop Blur Intensity (<span id="blurVal">12px</span>)</label>
-            <input type="range" id="uiBlur" min="0" max="24" value="12" style="width:100%; cursor:pointer; accent-color: var(--primary);">
-            <div class="help-text">Controls background blur behind modal popups. Set to 0px if you notice graphic stutter.</div>
-          </div>
-          <div class="setting-field">
-            <label>Motion Transitions</label>
-            <select id="uiAnimations">
-              <option value="standard">Elastic Springs (Smooth Curves)</option>
-              <option value="fast">Linear Snappy (Accelerated Speed)</option>
-              <option value="none">Zero Motion (Instant Render / Max Performance)</option>
-            </select>
-          </div>
+          <div class="setting-field"><label>Modal Matte Opacity (<span id="opacityVal">100%</span>)</label><input type="range" id="uiOpacity" min="30" max="100" value="100" style="width:100%; cursor:pointer; accent-color: var(--primary);"></div>
+          <div class="setting-field"><label>Backdrop Blur Intensity (<span id="blurVal">12px</span>)</label><input type="range" id="uiBlur" min="0" max="24" value="12" style="width:100%; cursor:pointer; accent-color: var(--primary);"><div class="help-text">Controls background blur behind modal popups. Set to 0px if you notice graphic stutter.</div></div>
+          <div class="setting-field"><label>Motion Transitions</label><select id="uiAnimations"><option value="standard">Elastic Springs (Smooth Curves)</option><option value="fast">Linear Snappy (Accelerated Speed)</option><option value="none">Zero Motion (Instant Render / Max Performance)</option></select></div>
         </div>
 
         <div class="setting-group" style="margin-top: 32px; border-top: 1px solid var(--border); padding-top: 24px;">
           <h3>🔔 Notifications & Feedback</h3>
+          <div class="setting-field"><label style="display: inline-block; margin-right: 12px; vertical-align: middle;">Enable Sound Effects</label><label class="switch" style="vertical-align: middle;"><input type="checkbox" id="enableSounds"><span class="slider"></span></label></div>
+          <div class="setting-field"><label>Notification Duration (<span id="notifDurationVal">3.5s</span>)</label><input type="range" id="notifDuration" min="1000" max="10000" step="500" value="3500" style="width:100%; cursor:pointer; accent-color: var(--primary);"></div>
+        </div>
+      </div>
+
+      <div id="panel-modules" class="settings-panel">
+        <div class="setting-group">
+          <h3>🧰 Module Manager</h3>
+          <div class="help-text" style="margin-top:-10px; margin-bottom:16px;">Uncheck any tools you don't use to hide them from the main menu and keep your workspace clutter-free. Unchecking them prevents them from showing up during Global Search as well.</div>
+          <div id="moduleList" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; max-height: 400px; overflow-y: auto; padding-right: 10px;" class="gdi-scrollbar">
+            </div>
+        </div>
+      </div>
+
+      <div id="panel-shortcuts" class="settings-panel">
+        <div class="setting-group">
+          <h3>⌨️ Keyboard Shortcuts Mapping</h3>
+          <div class="help-text" style="margin-top:-10px; margin-bottom:16px;">Customize the internal hotkeys used while the extension is open. Use single characters (e.g., 's', '/', 'f'). Note: The shortcut to actually open the extension is controlled via your browser at <code>chrome://extensions/shortcuts</code>.</div>
           <div class="setting-field">
-            <label style="display: inline-block; margin-right: 12px; vertical-align: middle;">Enable Sound Effects</label>
-            <label class="switch" style="vertical-align: middle;">
-              <input type="checkbox" id="enableSounds">
-              <span class="slider"></span>
-            </label>
-            <div class="help-text">Play subtle UI chimes on success, error, or completion.</div>
+            <label>Global Search Box Focus</label>
+            <input type="text" id="shortcutSearch" maxlength="1" placeholder="/">
           </div>
           <div class="setting-field">
-            <label>Notification Duration (<span id="notifDurationVal">3.5s</span>)</label>
-            <input type="range" id="notifDuration" min="1000" max="10000" step="500" value="3500" style="width:100%; cursor:pointer; accent-color: var(--primary);">
-            <div class="help-text">How long pop-up alerts stay visible on screen.</div>
+            <label>Open Options & Templates (Requires Ctrl/Cmd)</label>
+            <input type="text" id="shortcutTemplates" maxlength="1" placeholder="t">
+          </div>
+          <div class="setting-field">
+            <label>Open Settings (Requires Ctrl/Cmd)</label>
+            <input type="text" id="shortcutSettings" maxlength="1" placeholder="s">
+          </div>
+          <div class="setting-field">
+            <label>Toggle Dark Mode (Requires Ctrl/Cmd)</label>
+            <input type="text" id="shortcutDarkMode" maxlength="1" placeholder="d">
           </div>
         </div>
       </div>
@@ -212,64 +165,15 @@
       <div id="panel-widget" class="settings-panel">
         <div class="setting-group">
           <h3>🎈 Active Floating Bar Widget</h3>
-          <div class="setting-field">
-            <label style="display: inline-block; margin-right: 12px; vertical-align: middle;">Inject Floating Component</label>
-            <label class="switch" style="vertical-align: middle;">
-              <input type="checkbox" id="enableWidget">
-              <span class="slider"></span>
-            </label>
-            <div class="help-text">Mounts a low-overhead tracking bar with on-page optimization alerts onto your tabs.</div>
-          </div>
-          
+          <div class="setting-field"><label style="display: inline-block; margin-right: 12px; vertical-align: middle;">Inject Floating Component</label><label class="switch" style="vertical-align: middle;"><input type="checkbox" id="enableWidget"><span class="slider"></span></label><div class="help-text">Mounts a low-overhead tracking bar with on-page optimization alerts onto your tabs.</div></div>
           <div id="widgetSettingsGroup" style="display: none;">
-            <div class="setting-field">
-              <label>Screen Dock Node</label>
-              <select id="widgetPosition">
-                <option value="top">Top Header Dock</option>
-                <option value="bottom">Bottom Footer Dock</option>
-              </select>
-            </div>
-            <div class="setting-field">
-              <label>Widget Scale & Size</label>
-              <select id="widgetScale">
-                <option value="0.85">Compact (85%)</option>
-                <option value="1.0">Default (100%)</option>
-                <option value="1.15">Large (115%)</option>
-              </select>
-            </div>
-            <div class="setting-field">
-              <label>Idle Opacity (<span id="widgetOpacityVal">100%</span>)</label>
-              <input type="range" id="widgetOpacity" min="30" max="100" value="100" style="width:100%; cursor:pointer; accent-color: var(--primary);">
-              <div class="help-text">How transparent the widget becomes when you aren't interacting with it. (Hovers to 100%)</div>
-            </div>
-            <div class="setting-field">
-              <label style="display: inline-block; margin-right: 12px; vertical-align: middle;">Smart Auto-Hide on Scroll</label>
-              <label class="switch" style="vertical-align: middle;">
-                <input type="checkbox" id="widgetSmartHide">
-                <span class="slider"></span>
-              </label>
-              <div class="help-text">Hides the widget when scrolling down to save screen space, reappears when scrolling up.</div>
-            </div>
-            <div class="setting-field">
-              <label style="display: inline-block; margin-right: 12px; vertical-align: middle;">Auto-Expand Diagnostics</label>
-              <label class="switch" style="vertical-align: middle;">
-                <input type="checkbox" id="widgetAutoExpand">
-                <span class="slider"></span>
-              </label>
-            </div>
-            <div class="setting-field">
-              <label>Default Execution Profile Mode</label>
-              <select id="widgetRole">
-                <option value="auto">Adaptive Sync (Match Popup Environment)</option>
-                <option value="link-builder">Link Builder (Prospecting Targets Engine)</option>
-                <option value="senior-seo">Senior SEO (DOM/Technical Audit Stack)</option>
-              </select>
-            </div>
-            <div class="setting-field">
-              <label>Excluded Domains Blacklist (One per line)</label>
-              <textarea id="widgetBlacklist" rows="3" placeholder="e.g., mail.google.com&#10;github.com"></textarea>
-              <div class="help-text">The widget will NEVER inject into these domains to prevent interference with complex web apps.</div>
-            </div>
+            <div class="setting-field"><label>Screen Dock Node</label><select id="widgetPosition"><option value="top">Top Header Dock</option><option value="bottom">Bottom Footer Dock</option></select></div>
+            <div class="setting-field"><label>Widget Scale & Size</label><select id="widgetScale"><option value="0.85">Compact (85%)</option><option value="1.0">Default (100%)</option><option value="1.15">Large (115%)</option></select></div>
+            <div class="setting-field"><label>Idle Opacity (<span id="widgetOpacityVal">100%</span>)</label><input type="range" id="widgetOpacity" min="30" max="100" value="100" style="width:100%; cursor:pointer; accent-color: var(--primary);"><div class="help-text">How transparent the widget becomes when you aren't interacting with it. (Hovers to 100%)</div></div>
+            <div class="setting-field"><label style="display: inline-block; margin-right: 12px; vertical-align: middle;">Smart Auto-Hide on Scroll</label><label class="switch" style="vertical-align: middle;"><input type="checkbox" id="widgetSmartHide"><span class="slider"></span></label></div>
+            <div class="setting-field"><label style="display: inline-block; margin-right: 12px; vertical-align: middle;">Auto-Expand Diagnostics</label><label class="switch" style="vertical-align: middle;"><input type="checkbox" id="widgetAutoExpand"><span class="slider"></span></label></div>
+            <div class="setting-field"><label>Default Execution Profile Mode</label><select id="widgetRole"><option value="auto">Adaptive Sync (Match Popup Environment)</option><option value="link-builder">Link Builder (Prospecting Targets Engine)</option><option value="senior-seo">Senior SEO (DOM/Technical Audit Stack)</option></select></div>
+            <div class="setting-field"><label>Excluded Domains Blacklist (One per line)</label><textarea id="widgetBlacklist" rows="3" placeholder="e.g., mail.google.com&#10;github.com"></textarea><div class="help-text">The widget will NEVER inject into these domains.</div></div>
           </div>
         </div>
       </div>
@@ -277,97 +181,34 @@
       <div id="panel-automation" class="settings-panel">
         <div class="setting-group">
           <h3>🤖 Default Engines</h3>
-          <div class="setting-field">
-            <label>Primary AI Assistant Engine</label>
-            <select id="defaultAiEngine">
-              <option value="gemini">Google Gemini (Default)</option>
-              <option value="groq">Groq (Lightning Fast Fallback)</option>
-              <option value="claude">Anthropic Claude</option>
-            </select>
-            <div class="help-text">Sets the default AI engine used for Meta Tags, Topic Generation, and Alt Text.</div>
-          </div>
-          <div class="setting-field">
-            <label>Primary Scraping Engine</label>
-            <select id="defaultScraper">
-              <option value="scraperapi">ScraperAPI (Most Reliable & Scalable)</option>
-              <option value="zenrows">ZenRows (Premium Anti-Bot Bypass)</option>
-              <option value="scrapingbee">ScrapingBee (Google SERP Native)</option>
-              <option value="firecrawl">Firecrawl (Deep Content Crawl)</option>
-              <option value="local">Local Browser (Ghost Tab - Free Fallback)</option>
-            </select>
-            <div class="help-text">Determines the default engine selected in the Auto Prospect Scraper.</div>
-          </div>
+          <div class="setting-field"><label>Primary AI Assistant Engine</label><select id="defaultAiEngine"><option value="gemini">Google Gemini (Default)</option><option value="groq">Groq (Lightning Fast Fallback)</option><option value="claude">Anthropic Claude</option></select></div>
+          <div class="setting-field"><label>Primary Scraping Engine</label><select id="defaultScraper"><option value="scraperapi">ScraperAPI (Most Reliable & Scalable)</option><option value="zenrows">ZenRows (Premium Anti-Bot Bypass)</option><option value="scrapingbee">ScrapingBee (Google SERP Native)</option><option value="firecrawl">Firecrawl (Deep Content Crawl)</option><option value="local">Local Browser (Ghost Tab - Free Fallback)</option></select></div>
         </div>
         <div class="setting-group" style="margin-top: 32px; border-top: 1px solid var(--border); padding-top: 24px;">
           <h3>🚫 Global Exclusion Rules</h3>
-          <div class="setting-field">
-            <label>Global Prospecting Blacklist (One domain per line)</label>
-            <textarea id="globalBlacklist" rows="6" placeholder="wikipedia.org&#10;amazon.com&#10;facebook.com"></textarea>
-            <div class="help-text">These domains will be automatically filtered out from Link Prospecting and Deep SERP Scraping results.</div>
-          </div>
+          <div class="setting-field"><label>Global Prospecting Blacklist (One domain per line)</label><textarea id="globalBlacklist" rows="6" placeholder="wikipedia.org&#10;amazon.com&#10;facebook.com"></textarea></div>
         </div>
       </div>
 
       <div id="panel-payments" class="settings-panel">
         <div class="setting-group">
           <h3>💰 Ledger Currencies & Budget Constraints</h3>
-          <div class="setting-field">
-            <label>Target Currency Node</label>
-            <select id="defaultCurrency">
-              <option value="USD">USD ($)</option>
-              <option value="GBP">GBP (£)</option>
-              <option value="PHP">PHP (₱)</option>
-              <option value="EUR">EUR (€)</option>
-            </select>
-          </div>
-          <div class="setting-field">
-            <label>Standard Pitch Baseline Rate</label>
-            <input type="number" id="defaultAmount" placeholder="50" min="1">
-            <div class="help-text">Base rate assigned to outbound negotiation calculations.</div>
-          </div>
+          <div class="setting-field"><label>Target Currency Node</label><select id="defaultCurrency"><option value="USD">USD ($)</option><option value="GBP">GBP (£)</option><option value="PHP">PHP (₱)</option><option value="EUR">EUR (€)</option></select></div>
+          <div class="setting-field"><label>Standard Pitch Baseline Rate</label><input type="number" id="defaultAmount" placeholder="50" min="1"></div>
         </div>
       </div>
 
      <div id="panel-api" class="settings-panel">
         <div class="setting-group">
           <h3>🔌 API Endpoints Connection Matrix</h3>
-          <div class="setting-field">
-            <label>OCR.space Core Token (Image Text Parsing)</label>
-            <input type="text" id="ocrApiKey" placeholder="helloworld">
-          </div>
-          <div class="setting-field">
-            <label>Anthropic API Matrix Key (Claude Engine)</label>
-            <input type="password" id="claudeApiKey" placeholder="sk-ant-...">
-          </div>
-          <div class="setting-field">
-            <label>Firecrawl API Key</label>
-            <input type="password" id="firecrawlApiKey" placeholder="fc-...">
-          </div>
-          <div class="setting-field">
-            <label>ScraperAPI Key (Best for Google SERPs)</label>
-            <input type="password" id="scraperApiKey" placeholder="sc_...">
-            <div class="help-text">Guarantees 100% success rate on Google Search without 403 blocks. Get a free key at scraperapi.com.</div>
-          </div>
-          <div class="setting-field">
-            <label>ZenRows API Key</label>
-            <input type="password" id="zenrowsApiKey" placeholder="zr_...">
-            <div class="help-text">1,000 free API credits. Excellent anti-bot bypass. Get a free key at zenrows.com.</div>
-          </div>
-          <div class="setting-field">
-            <label>ScrapingBee API Key</label>
-            <input type="password" id="scrapingbeeApiKey" placeholder="SGB_...">
-            <div class="help-text">1,000 free API calls. Great for Google Search. Get a free key at scrapingbee.com.</div>
-          </div>
-          <div class="setting-field">
-            <label>Google Sheets Backup Webhook (CRM Cloud Sync)</label>
-            <input type="password" id="sheetsWebhookUrl" placeholder="https://script.google.com/macros/s/...">
-            <div class="help-text">Used to backup your Linktool CRM databases directly to a Google Sheet.</div>
-          </div>
-          <div class="setting-field">
-            <label>Google Slides Webhook (Agency Report Builder)</label>
-            <input type="password" id="slidesWebhookUrl" placeholder="https://script.google.com/macros/s/...">
-            <div class="help-text">Used to automatically generate Google Slides presentations from the Report Builder.</div>
-          </div>
+          <div class="setting-field"><label>OCR.space Core Token (Image Text Parsing)</label><input type="text" id="ocrApiKey" placeholder="helloworld"></div>
+          <div class="setting-field"><label>Anthropic API Matrix Key (Claude Engine)</label><input type="password" id="claudeApiKey" placeholder="sk-ant-..."></div>
+          <div class="setting-field"><label>Firecrawl API Key</label><input type="password" id="firecrawlApiKey" placeholder="fc-..."></div>
+          <div class="setting-field"><label>ScraperAPI Key (Best for Google SERPs)</label><input type="password" id="scraperApiKey" placeholder="sc_..."><div class="help-text">Guarantees 100% success rate on Google Search without 403 blocks. Get a free key at scraperapi.com.</div></div>
+          <div class="setting-field"><label>ZenRows API Key</label><input type="password" id="zenrowsApiKey" placeholder="zr_..."></div>
+          <div class="setting-field"><label>ScrapingBee API Key</label><input type="password" id="scrapingbeeApiKey" placeholder="SGB_..."></div>
+          <div class="setting-field"><label>Google Sheets Backup Webhook (CRM Cloud Sync)</label><input type="password" id="sheetsWebhookUrl" placeholder="https://script.google.com/macros/s/..."></div>
+          <div class="setting-field"><label>Google Slides Webhook (Agency Report Builder)</label><input type="password" id="slidesWebhookUrl" placeholder="https://script.google.com/macros/s/..."></div>
         </div>
         <div class="setting-group">
           <h3>🧠 Elastic Custom LLM Proxies</h3>

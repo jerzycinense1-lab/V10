@@ -5,8 +5,112 @@ const THEME_PRESETS = {
   emerald: { primary: '#10B981', accent: '#34D399' },
   amber: { primary: '#D97706', accent: '#FBBF24' },
   amethyst: { primary: '#8B5CF6', accent: '#A78BFA' },
-  cyber: { primary: '#FF007F', accent: '#00FFFF' }
+  cyber: { primary: '#FF007F', accent: '#00FFFF' },
+  ruby: { primary: '#E11D48', accent: '#FDA4AF' },
+  ocean: { primary: '#0891B2', accent: '#22D3EE' },
+  forest: { primary: '#166534', accent: '#4ADE80' },
+  midnight: { primary: '#312E81', accent: '#818CF8' },
+  sunset: { primary: '#F97316', accent: '#FDE047' }
 };
+
+// Hardcoded Master Directory of all Tools to display in Module Manager
+const MASTER_TOOLS_DIRECTORY = [
+  {id: 'https://task-tracker.searchworks.ph/', name: '📋 Task Tracker (App)'},
+  {id: 'https://gdi-profiler.searchworks.ph/dashboard', name: '📊 GDI Profiler (App)'},
+  {id: 'https://link-tool.searchworks.ph/dashboard', name: '🔗 Link Tool (App)'},
+  {id: 'https://pbn-buster.searchworks.ph/', name: '🛡️ PBN Buster (App)'},
+  {id: 'auto-prospect-scraper', name: '🤖 Auto Prospect Scraper'},
+  {id: 'guestpost', name: '✍️ Guest Post Pages'},
+  {id: 'blogs', name: '📰 Find Blog Page'},
+  {id: 'link-prospects', name: '🎯 Link Prospect Finder'},
+  {id: 'resource-pages', name: '📚 Resource Page Finder'},
+  {id: 'searchoperators', name: '🔤 Search Operators'},
+  {id: 'bulk-google-domains', name: '🌐 Deep SERP Scraper'},
+  {id: 'metrics', name: '🎯 All Metrics'},
+  {id: 'authority', name: '💪 Authority Score'},
+  {id: 'spamscore', name: '⚠️ Spam Score'},
+  {id: 'domainrating', name: '📊 Domain Rating'},
+  {id: 'traffic', name: '📈 Organic Traffic'},
+  {id: 'advanced-text-compare', name: '✨ 🔍 Advanced Text Compare'},
+  {id: 'email-extract', name: '📧 Email Extractor'},
+  {id: 'social-extract', name: '📱 Social Media Finder'},
+  {id: 'contact-form', name: '📝 Contact Form Auto-Filler'},
+  {id: 'email-outreach', name: '📧 Initial Pitch Templates'},
+  {id: 'nego', name: '💬 Price Negotiation Templates'},
+  {id: 'article-followup', name: '📞 1st Follow-up'},
+  {id: 'second-followup', name: '📞 2nd Follow-up'},
+  {id: 'final-notice', name: '⚠️ Final Notice'},
+  {id: 'declined', name: '🙏 Declined / Ask for Referrals'},
+  {id: 'generate-topics', name: '💡 Pitch Topic Generator'},
+  {id: 'title-generator', name: '📝 SEO Title Generator'},
+  {id: 'html-cleaner', name: '🧹 HTML Cleaner'},
+  {id: 'auto-featured-image', name: '✨ Auto Featured Image'},
+  {id: 'inline-article-images', name: '🖼️ Auto H2 Images'},
+  {id: 'send-article', name: '📤 Submit Article'},
+  {id: 'send-quick-article', name: '⚡ Submit Quick Article'},
+  {id: 'cancel', name: '❌ Withdraw Submission'},
+  {id: 'link-building-checklist', name: '📋 SOP Process Checklist'},
+  {id: 'keyword-rank-tracker', name: '🎯 Keyword Rank Tracker'},
+  {id: 'highlight-dofollow', name: '✅ Highlight Do-Follow'},
+  {id: 'remove-highlights', name: '🗑️ Remove Highlights'},
+  {id: 'advance-payment', name: '💵 Request Advance'},
+  {id: 'payment-paypal', name: '📬 Request Payment'},
+  {id: 'payment-gcash', name: '📱 Request Payment'},
+  {id: 'send-invoice', name: '📄 Send Invoice'},
+  {id: 'bulk-currency', name: '💱 Bulk Currency Converter'},
+  {id: 'currency-copier', name: '💰 Currency Symbol Copier'},
+  {id: 'bulk-url', name: '📂 Bulk URL Opener'},
+  {id: 'urlslug', name: '🔗 URL Slug Generator'},
+  {id: 'whatsapp-link', name: '💬 WhatsApp Link'},
+  {id: 'copy-url', name: '📋 Copy URL'},
+  {id: 'copy-domain', name: '🌐 Copy Domain'},
+  {id: 'scroll', name: '⬇️ Scroll to Bottom'},
+  {id: 'nextpage', name: '➡️ Go to Next Page'},
+  {id: 'core-audits', name: '⚡ 1-Click Core Audits'},
+  {id: 'linkextract', name: '🔗 Advanced Link Extractor'},
+  {id: 'domainextract', name: '🌐 Outbound Domain Extractor'},
+  {id: 'wayback', name: '📜 Wayback Machine'},
+  {id: 'whois', name: '🔎 WHOIS Lookup'},
+  {id: 'pingdom', name: '⚡ Pingdom Speed Test'},
+  {id: 'mobile-usability', name: '📱 Mobile Usability Test'},
+  {id: 'amp', name: '📱 AMP Test'},
+  {id: 'hreflang-generator', name: '🌐 Hreflang Generator'},
+  {id: 'url-optimizer', name: '🔗 URL Optimizer'},
+  {id: 'broken-links', name: '🚨 Broken Link Checker'},
+  {id: 'audit-checklist', name: '📋 Manual Audit Checklist'},
+  {id: 'site-structure', name: '✨ 🏗️ Site Structure Visualizer'},
+  {id: 'report-builder', name: '📄 Client Report Builder'},
+  {id: 'pubdate-checker', name: '📅 Check Publication Date'},
+  
+  {id: 'image-creator', name: '🎨 Design Studio'},
+  {id: 'image-resizer', name: '📐 Image Resizer'},
+  {id: 'image-cropper', name: '✂️ Smart Cropper'},
+  {id: 'image-filters', name: '🪄 Image Filters'},
+  {id: 'image-watermark', name: '©️ Watermark Engine'},
+  {id: 'image-converter', name: '🔄 Image Converter'},
+  {id: 'image-optimizer', name: '⚡ WebP Optimizer'},
+  {id: 'image-exif', name: '🕵️ EXIF Stripper'},
+  {id: 'image-base64', name: '💻 Base64 Encoder'},
+  {id: 'image-analyzer', name: '🔍 On-Page Image Audit'},
+  {id: 'image-sources', name: '📷 Free Image Sources'},
+  
+  {id: 'alt-generator', name: '🤖 AI Alt Text Generator'},
+  {id: 'image-downloader', name: '⬇️ Bulk Image Downloader'},
+  {id: 'image-ocr', name: '👁️ Image OCR Extractor Pro'},
+  {id: 'extract-colors', name: '🎨 Color Theme Extractor'},
+  {id: 'extract-fonts', name: '🔤 Typography Inspector'},
+  {id: 'multi-device', name: '📱 Multi-Device Emulator'},
+  {id: 'social-preview', name: '📱 Social Card Preview'},
+  {id: 'maps-scraper', name: '✨ 🗺️ Google Maps Scraper'},
+  {id: 'citation-finder', name: '📋 Local Citation Finder'},
+  {id: 'local-keyword-finder', name: '📍 Local Keyword Finder'},
+  {id: 'ai-meta-generator', name: '🏷️ AI Meta Generator'},
+  {id: 'password-manager', name: '🔐 Password Vault'},
+  {id: 'database-importer', name: '🗄️ Update Database Memory'},
+  {id: 'cloudBackupBtn', name: '☁️ Cloud Backup to Sheets'},
+  {id: 'full-page-capture', name: '📸 Full Page Screenshot'},
+  {id: 'clear-site-data', name: '🧹 Clear Site Data'}
+];
 
 document.addEventListener('DOMContentLoaded', async () => {
   await loadData();
@@ -29,6 +133,11 @@ async function loadData() {
       darkMode: false, themePrimary: '#2563EB', themeAccent: '#F59E0B', themePreset: 'royal',
       uiFont: 'sans', uiDensity: 'comfortable', uiOpacity: 100, uiBlur: 12, uiAnimations: 'standard',
       enableSounds: false, notifDuration: 3500,
+      
+      // New: Modules & Shortcuts
+      disabledTools: [],
+      customShortcuts: { search: '/', templates: 't', settings: 's', darkMode: 'd' },
+
       // Widget
       enableWidget: false, widgetPosition: 'top', widgetScale: '1.0', widgetOpacity: 100, 
       widgetSmartHide: false, widgetAutoExpand: true, widgetRole: 'auto', widgetBlacklist: '',
@@ -51,6 +160,13 @@ async function loadData() {
       }
 
       renderPersonas(settings.personas);
+      renderModules(settings.disabledTools);
+
+      // Load Custom Shortcuts
+      document.getElementById('shortcutSearch').value = settings.customShortcuts.search;
+      document.getElementById('shortcutTemplates').value = settings.customShortcuts.templates;
+      document.getElementById('shortcutSettings').value = settings.customShortcuts.settings;
+      document.getElementById('shortcutDarkMode').value = settings.customShortcuts.darkMode;
 
       const fields = [
         'defaultCurrency', 'defaultAmount', 'themePrimary', 'themeAccent', 
@@ -231,12 +347,28 @@ function saveSettings() {
     activeP = personas[0];
   }
 
+  // Grab unchecked modules to be hidden
+  const disabledTools = [];
+  document.querySelectorAll('.tool-toggle').forEach(checkbox => {
+      if (!checkbox.checked) disabledTools.push(checkbox.dataset.id);
+  });
+
+  const customShortcuts = {
+      search: document.getElementById('shortcutSearch').value || '/',
+      templates: document.getElementById('shortcutTemplates').value || 't',
+      settings: document.getElementById('shortcutSettings').value || 's',
+      darkMode: document.getElementById('shortcutDarkMode').value || 'd'
+  };
+
   const payload = {
     userName: activeP ? activeP.name : '',
     userEmail: activeP ? activeP.email : '',
     userPhone: activeP ? activeP.phone : '',
     userLinkedin: activeP ? activeP.linkedin : '',
     personas: personas,
+
+    disabledTools: disabledTools,
+    customShortcuts: customShortcuts,
 
     defaultCurrency: document.getElementById('defaultCurrency').value,
     defaultAmount: document.getElementById('defaultAmount').value,
@@ -385,6 +517,22 @@ function applyTheme() {
       backdrop-filter: blur(${blur}px) !important; -webkit-backdrop-filter: blur(${blur}px) !important; 
     }
   `;
+}
+
+function renderModules(disabledTools) {
+    const container = document.getElementById('moduleList');
+    if (!container) return;
+    container.innerHTML = '';
+    
+    MASTER_TOOLS_DIRECTORY.forEach(tool => {
+        const isChecked = !disabledTools.includes(tool.id);
+        container.innerHTML += `
+            <label style="display:flex; align-items:center; gap:8px; padding:10px; background:var(--surface); border:1px solid var(--border); border-radius:8px; cursor:pointer;">
+                <input type="checkbox" class="tool-toggle" data-id="${tool.id}" ${isChecked ? 'checked' : ''} style="width:16px;height:16px;accent-color:var(--primary);">
+                <span style="font-size:12px; font-weight:600; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${tool.name}</span>
+            </label>
+        `;
+    });
 }
 
 function renderPersonas(personas) {

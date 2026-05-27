@@ -562,7 +562,7 @@ function toolEmailExtractor() {
   content.appendChild(GDI.createToolHeader(
     '📧 Email Extractor',
     `Found ${filteredEmails.length} unique email address${filteredEmails.length !== 1 ? 'es' : ''}`,
-    window.DESIGN_TOKENS.colors.infoGradient
+    window.DESIGN_TOKENS.colors.primaryGradient
   ));
   
   // Stats
@@ -1240,7 +1240,7 @@ function toolExtractDomains() {
   
   // Stats
   content.appendChild(createStatGrid([
-    { label: 'Unique Domains', value: sortedDomains.length, icon: '🌐', color: '#E65100' },
+    { label: 'Unique Domains', value: sortedDomains.length, icon: '🌐', color: window.DESIGN_TOKENS.colors.primary },
     { label: 'Total Refs', value: sortedDomains.reduce((s, d) => s + d.count, 0), icon: '🔗' },
     { label: 'Avg Refs/Domain', value: (sortedDomains.reduce((s, d) => s + d.count, 0) / sortedDomains.length || 1).toFixed(1), icon: '📊' },
     { label: 'Top Domain', value: sortedDomains[0]?.count || 0, icon: '🏆' },
@@ -1305,7 +1305,7 @@ function toolExtractDomains() {
             width: '28px',
             height: '28px',
             borderRadius: window.DESIGN_TOKENS.radii.full,
-            background: i < 3 ? '#E65100' : 'var(--gdi-surface-tertiary)',
+            background: i < 3 ? window.DESIGN_TOKENS.colors.primary : 'var(--gdi-surface-tertiary)',
             color: i < 3 ? '#FFFFFF' : 'var(--gdi-text-secondary)',
             display: 'flex',
             alignItems: 'center',
@@ -1349,8 +1349,8 @@ function toolExtractDomains() {
           styles: {
             padding: '4px 12px',
             borderRadius: window.DESIGN_TOKENS.radii.full,
-            background: '#FFF3E0',
-            color: '#E65100',
+            background: 'var(--gdi-primary-light)',
+            color: window.DESIGN_TOKENS.colors.primary,
             fontSize: DT.typography.sizes.sm,
             fontWeight: DT.typography.weights.bold,
             flexShrink: '0',
@@ -1509,7 +1509,7 @@ function toolExtractSocial() {
   
   // Stats
   content.appendChild(createStatGrid([
-    { label: 'Total Links', value: uniqueLinks.length, icon: '🔗', color: '#7B1FA2' },
+    { label: 'Total Links', value: uniqueLinks.length, icon: '🔗', color: window.DESIGN_TOKENS.colors.primary },
     { label: 'Categories', value: Object.keys(byCategory).length, icon: '📂' },
     { label: 'Platforms', value: new Set(uniqueLinks.map(l => l.name)).size, icon: '🏢' },
   ]));
@@ -2256,7 +2256,7 @@ function toolFillContactForm(settings = {}) {
   content.appendChild(GDI.createToolHeader(
     '📝 Smart Outreach Auto-Filler',
     'Auto-detects site niche and fills forms with personalized pitches',
-    'linear-gradient(135deg, #EC4899 0%, #BE185D 100%)'
+    window.DESIGN_TOKENS.colors.primaryGradient
   ));
 
   // --- 1. SMART SITE ANALYSIS ---
@@ -2505,7 +2505,7 @@ function toolSearchOperators() {
   content.appendChild(GDI.createToolHeader(
     '🔎 Advanced Search Operators',
     'Uncover hidden indexation issues, exposed files, and PR opportunities',
-    'linear-gradient(135deg, #10B981 0%, #047857 100%)'
+    window.DESIGN_TOKENS.colors.primaryGradient
   ));
 
   // --- SETTINGS AREA ---
@@ -4555,11 +4555,11 @@ async function toolCheckBrokenLinks() {
       const response = await fetch(link.href, { method: 'HEAD' });
       
       if (response.ok) {
-        link.style.border = '2px solid #22C55E';
-        link.style.backgroundColor = '#DCFCE7';
+        link.style.border = '2px solid var(--gdi-success)';
+        link.style.backgroundColor = 'var(--gdi-success-light)';
       } else {
-        link.style.border = '2px solid #EF4444';
-        link.style.backgroundColor = '#FEE2E2';
+        link.style.border = '2px solid var(--gdi-error)'
+        link.style.backgroundColor = 'var(--gdi-error-light)';
         brokenLinks.push({
           url: link.href,
           text: GDI.cleanText(link.textContent).substring(0, 100) || '[No Anchor Text]',
@@ -4567,8 +4567,8 @@ async function toolCheckBrokenLinks() {
         });
       }
     } catch (e) {
-      link.style.border = '2px solid #F59E0B';
-      link.style.backgroundColor = '#FEF3C7';
+      link.style.border = '2px solid var(--gdi-warning)';
+      link.style.backgroundColor = 'var(--gdi-warning-light)';
       brokenLinks.push({
         url: link.href,
         text: GDI.cleanText(link.textContent).substring(0, 100) || '[No Anchor Text]',
@@ -4644,7 +4644,6 @@ async function toolCheckBrokenLinks() {
 
 // ==================== TOOL: DEEP GOOGLE DOMAIN EXTRACTOR ====================
 
-
 function toolExtractBulkGoogleDomains() {
   const urlParams = new URLSearchParams(window.location.search);
   const originalQuery = urlParams.get('q');
@@ -4677,33 +4676,33 @@ function toolExtractBulkGoogleDomains() {
       top: '20px',
       right: '20px',
       zIndex: '100000',
-      background: GDI.ThemeEngine.token('colors.surface'),
-      border: `1px solid ${GDI.ThemeEngine.token('colors.border')}`,
-      borderRadius: GDI.DESIGN_TOKENS.radii.lg,
+      background: 'var(--gdi-surface)',
+      border: '1px solid var(--gdi-border)',
+      borderRadius: window.DESIGN_TOKENS.radii.lg,
       padding: '20px',
       minWidth: '320px',
-      boxShadow: GDI.ThemeEngine.isDark() ? GDI.DESIGN_TOKENS.shadows.dark['2xl'] : GDI.DESIGN_TOKENS.shadows['2xl'],
-      fontFamily: GDI.DESIGN_TOKENS.typography.fontFamily,
-      borderLeft: `4px solid ${GDI.ThemeEngine.token('colors.primary')}`,
+      boxShadow: '0 25px 50px -12px rgba(0,0,0,0.3)',
+      fontFamily: window.DESIGN_TOKENS.typography.fontFamily,
+      borderLeft: '4px solid var(--gdi-primary)',
     },
   });
   
   statusDiv.innerHTML = `
-    <div style="font-weight: ${GDI.DESIGN_TOKENS.typography.weights.bold}; margin-bottom: 8px; font-size: ${GDI.DESIGN_TOKENS.typography.sizes.md}; color: ${GDI.ThemeEngine.token('colors.textPrimary')};">
+    <div style="font-weight: bold; margin-bottom: 8px; font-size: 14px; color: var(--gdi-text-primary);">
       🌐 Deep Domain & URL Extractor
     </div>
-    <div id="dde-status" style="font-size: ${GDI.DESIGN_TOKENS.typography.sizes.base}; color: ${GDI.ThemeEngine.token('colors.textSecondary')}; margin-bottom: 12px;">
+    <div id="dde-status" style="font-size: 13px; color: var(--gdi-text-secondary); margin-bottom: 12px;">
       Starting extraction...
     </div>
-    <div style="background: ${GDI.ThemeEngine.token('colors.surfaceTertiary')}; border-radius: 4px; height: 6px; overflow: hidden; margin-bottom: 8px;">
-      <div id="dde-progress" style="height: 100%; width: 0%; background: ${GDI.ThemeEngine.token('colors.primaryGradient')}; border-radius: 4px; transition: width 0.3s;"></div>
+    <div style="background: var(--gdi-surface-tertiary); border-radius: 4px; height: 6px; overflow: hidden; margin-bottom: 8px;">
+      <div id="dde-progress" style="height: 100%; width: 0%; background: var(--gdi-primary-gradient); border-radius: 4px; transition: width 0.3s;"></div>
     </div>
-    <div style="display: flex; justify-content: space-between; font-size: ${GDI.DESIGN_TOKENS.typography.sizes.sm}; color: ${GDI.ThemeEngine.token('colors.textMuted')}; margin-bottom: 12px;">
+    <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--gdi-text-muted); margin-bottom: 12px;">
       <span>Domains: <strong id="dde-count">0</strong></span>
       <span>URLs: <strong id="dde-url-count">0</strong></span>
       <span>Pages: <strong id="dde-pages">0</strong></span>
     </div>
-    <button id="dde-cancel" style="width: 100%; padding: 8px; background: ${GDI.ThemeEngine.token('colors.error')}; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: ${GDI.DESIGN_TOKENS.typography.weights.bold}; font-size: ${GDI.DESIGN_TOKENS.typography.sizes.sm};">Cancel Extraction</button>
+    <button id="dde-cancel" style="width: 100%; padding: 8px; background: var(--gdi-error); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 12px;">Cancel Extraction</button>
   `;
   
   statusDiv.classList.add('gdi-pointer-auto');
@@ -4827,7 +4826,7 @@ function toolExtractBulkGoogleDomains() {
     
     const sortedDomains = Array.from(extractedDomains).sort();
     const sortedUrls = Array.from(extractedUrls).sort();
-    let viewMode = 'urls'; // Default to URLs since it's more useful!
+    let viewMode = 'urls'; 
     
     // Create the container for the modal
     const content = GDI.createElement('div', {
@@ -4838,7 +4837,7 @@ function toolExtractBulkGoogleDomains() {
     content.appendChild(GDI.createToolHeader(
       '🌐 Deep Google Extraction',
       `Successfully extracted ${sortedUrls.length} URLs across ${sortedDomains.length} domains`,
-      window.DESIGN_TOKENS.colors.primaryGradient
+      'var(--gdi-primary-gradient)'
     ));
 
     // View Toggles
@@ -4886,15 +4885,15 @@ function toolExtractBulkGoogleDomains() {
 
     // Textarea to display the data
     const resultList = GDI.createElement('textarea', {
-      attrs: { readonly: true, wrap: 'off' }, // wrap: 'off' is great for keeping URLs on one line
+      attrs: { readonly: true, wrap: 'off' }, 
       styles: {
         flex: '1', width: '100%', padding: '16px',
-        borderRadius: GDI.DESIGN_TOKENS.radii.md,
-        border: `1px solid ${GDI.ThemeEngine.token('colors.border')}`,
-        fontFamily: GDI.DESIGN_TOKENS.typography.fontMono,
+        borderRadius: window.DESIGN_TOKENS.radii.md,
+        border: '1px solid var(--gdi-border)',
+        fontFamily: window.DESIGN_TOKENS.typography.fontMono,
         fontSize: '12px', resize: 'none', outline: 'none',
-        background: GDI.ThemeEngine.token('colors.surfaceSecondary'),
-        color: GDI.ThemeEngine.token('colors.textPrimary'),
+        background: 'var(--gdi-surface-secondary)',
+        color: 'var(--gdi-text-primary)',
         whiteSpace: 'pre'
       },
       text: sortedUrls.join('\n')
@@ -4906,13 +4905,13 @@ function toolExtractBulkGoogleDomains() {
     function switchView(mode) {
       viewMode = mode;
       
-      btnUrls.style.background = mode === 'urls' ? GDI.ThemeEngine.token('colors.primaryGradient') : GDI.ThemeEngine.token('colors.surfaceTertiary');
-      btnUrls.style.color = mode === 'urls' ? '#FFFFFF' : GDI.ThemeEngine.token('colors.textPrimary');
-      btnUrls.style.border = mode === 'urls' ? 'none' : `1px solid ${GDI.ThemeEngine.token('colors.border')}`;
+      btnUrls.style.background = mode === 'urls' ? 'var(--gdi-primary-gradient)' : 'var(--gdi-surface-tertiary)';
+      btnUrls.style.color = mode === 'urls' ? '#FFFFFF' : 'var(--gdi-text-primary)';
+      btnUrls.style.border = mode === 'urls' ? 'none' : '1px solid var(--gdi-border)';
 
-      btnDomains.style.background = mode === 'domains' ? GDI.ThemeEngine.token('colors.primaryGradient') : GDI.ThemeEngine.token('colors.surfaceTertiary');
-      btnDomains.style.color = mode === 'domains' ? '#FFFFFF' : GDI.ThemeEngine.token('colors.textPrimary');
-      btnDomains.style.border = mode === 'domains' ? 'none' : `1px solid ${GDI.ThemeEngine.token('colors.border')}`;
+      btnDomains.style.background = mode === 'domains' ? 'var(--gdi-primary-gradient)' : 'var(--gdi-surface-tertiary)';
+      btnDomains.style.color = mode === 'domains' ? '#FFFFFF' : 'var(--gdi-text-primary)';
+      btnDomains.style.border = mode === 'domains' ? 'none' : '1px solid var(--gdi-border)';
       
       resultList.value = (mode === 'urls' ? sortedUrls : sortedDomains).join('\n');
     }
@@ -5353,7 +5352,7 @@ function toolGenerateTitles() {
   content.appendChild(GDI.createToolHeader(
     '📝 SEO Title Generator',
     'Generate click-optimized Meta Titles with live length validation',
-    'linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%)'
+    window.DESIGN_TOKENS.colors.primaryGradient
   ));
 
   // --- SETTINGS AREA ---
@@ -6171,7 +6170,7 @@ function toolGenerateAltText() {
   content.appendChild(GDI.createToolHeader(
     '🖼️ AI Alt Text Generator',
     'Analyze, generate, and inject SEO-optimized alt attributes using Gemini AI',
-    'linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%)'
+    window.DESIGN_TOKENS.colors.primaryGradient
   ));
 
   const { wrapper: kwWrapper, input: kwInput } = GDI.createInputField({
@@ -6567,7 +6566,7 @@ function toolGenerateAITopics() {
     },
     {
       name: '🔮 Future & Trends',
-      color: '#8B5CF6',
+      color: window.DESIGN_TOKENS.colors.primary,
       icon: '🔮',
       topics: [
         { text: `The Future of ${cap(kw1)}: Predictions for ${year+1} and Beyond`, type: 'trends', difficulty: 'intermediate' },
@@ -6758,7 +6757,7 @@ function toolFindLinkProspects() {
   content.appendChild(GDI.createToolHeader(
     '🎯 Advanced Link Prospect Finder',
     'Discover high-quality guest posts, resource pages, and link insertion opportunities.',
-    'linear-gradient(135deg, #EC4899 0%, #BE185D 100%)'
+    window.DESIGN_TOKENS.colors.primaryGradient
   ));
 
   // --- SETTINGS AREA ---
@@ -7180,7 +7179,7 @@ function toolFindLocalKeywords() {
   content.appendChild(GDI.createToolHeader(
     '📍 Local Keyword Multiplier',
     'Multiply services x locations to generate high-intent local SEO campaigns',
-    'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)'
+    window.DESIGN_TOKENS.colors.primaryGradient
   ));
   
   // --- INPUT PANELS (Top) ---
@@ -9107,7 +9106,7 @@ async function toolClearSiteData() {
   content.appendChild(GDI.createToolHeader(
     '🧹 Advanced Site Data Cleaner',
     'Analyze and selectively remove stored data for this website',
-    'linear-gradient(135deg, #EF4444 0%, #B91C1C 100%)'
+    window.DESIGN_TOKENS.colors.errorGradient
   ));
 
   // ─── LIVE DATA GATHERING ───
@@ -9499,7 +9498,7 @@ function toolMultiDeviceTester() {
   content.appendChild(GDI.createToolHeader(
     '📱 Multi-Device Emulator',
     'Test responsive design across different breakpoints simultaneously.',
-    'linear-gradient(135deg, #3B82F6 0%, #8B5CF6 100%)'
+    window.DESIGN_TOKENS.colors.primaryGradient
   ));
 
   const url = window.location.href;
@@ -9632,7 +9631,7 @@ function toolBulkCurrencyConverter() {
   content.appendChild(GDI.createToolHeader(
     '💱 Bulk Currency Converter',
     'Paste a list of numbers to convert them instantly',
-    'linear-gradient(135deg, #10B981 0%, #047857 100%)'
+    window.DESIGN_TOKENS.colors.primaryGradient
   ));
 
   const currencies = [
@@ -10575,7 +10574,7 @@ function toolHtmlCleaner() {
   content.appendChild(GDI.createToolHeader(
     '🧹 HTML Cleaner & Live Preview',
     'Sanitize, format, and preview raw HTML code instantly.',
-    'linear-gradient(135deg, #10B981 0%, #047857 100%)'
+    window.DESIGN_TOKENS.colors.primaryGradient
   ));
 
   // --- ⚙️ OPTIONS TOOLBAR ---

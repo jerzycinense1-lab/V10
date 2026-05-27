@@ -1,8 +1,7 @@
 /**
- * SEO Tools Pro - Unified Utility Library v4.0
+ * SEO Tools Pro - Unified Utility Library v4.2
  * 🎨 Design System: Glassmorphism + Modern Minimal + Dark Mode
  * 🛡️ Security: Shadow DOM Isolation, XSS-safe DOM construction, CSP-friendly
- * ♿ Accessibility: WCAG 2.1 AA, ARIA live regions, focus trapping
  * ⚡ Performance: Virtual scrolling, Intersection Observer, event delegation
  */
 
@@ -11,7 +10,9 @@
     ? module.exports = factory() 
     : typeof define === 'function' && define.amd 
       ? define(factory) 
-      : (global = typeof globalThis !== 'undefined' ? globalThis : global || self, global.GDI = global.GDI || factory());
+      // THE FIX: We use Object.assign to forcibly inject the new methods into GDI 
+      // even if an older version of utils.js is still trapped in the browser tab's memory!
+      : (global = typeof globalThis !== 'undefined' ? globalThis : global || self, global.GDI = Object.assign(global.GDI || {}, factory()));
 })(this, function() {
   'use strict';
 
@@ -30,7 +31,7 @@
       border: '#E2E8F0', borderLight: '#F1F5F9', overlay: 'rgba(15, 23, 42, 0.65)',
       dark: {
         primary: '#3B82F6', primaryLight: '#60A5FA', primaryDark: '#2563EB',
-        primaryGradient: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
+        primaryGradient: 'linear-gradient(135deg, #0F172A 0%, #1D4ED8 100%)',
         surface: '#0F172A', surfaceSecondary: '#1E293B', surfaceTertiary: '#334155',
         textPrimary: '#F1F5F9', textSecondary: '#CBD5E1', textMuted: '#64748B',
         border: '#334155', borderLight: '#1E293B', overlay: 'rgba(0, 0, 0, 0.75)',
@@ -183,9 +184,40 @@
     style.id = 'gdi-design-system';
     style.textContent = `
       /* CSS Resets for Shadow DOM */
-      :host { all: initial; pointer-events: none; }
-      * { box-sizing: border-box; font-family: ${DESIGN_TOKENS.typography.fontFamily}; color: var(--gdi-text-primary) !important; }
-      span, p, div, label, h1, h2, h3, h4, h5, h6, input, textarea, select { color: var(--gdi-text-primary); }
+      :host {
+        all: initial;
+        pointer-events: none;
+        font-family: ${DESIGN_TOKENS.typography.fontFamily} !important;
+        font-size: 13px !important;
+        line-height: 1.5 !important;
+        text-align: left !important;
+        color: var(--gdi-text-primary) !important;
+        text-transform: none !important;
+        letter-spacing: normal !important;
+        font-weight: 400 !important;
+      }
+      *, *::before, *::after {
+        box-sizing: border-box;
+      }
+      input, textarea, select, button {
+        font-family: inherit;
+        color: inherit;
+        margin: 0;
+      }
+      h1, h2, h3, h4, h5, h6, p, ul, ol, li, figure {
+        margin: 0;
+        padding: 0;
+      }
+      ul, ol {
+        list-style: none;
+      }
+      a {
+        text-decoration: none;
+      }
+      table {
+        border-collapse: collapse;
+        border-spacing: 0;
+      }
       .gdi-modal-overlay, [data-notif-id], .gdi-pointer-auto { pointer-events: auto; }
       
       :host {
@@ -259,7 +291,7 @@
       .gdi-focus-ring:focus-visible { outline: 2px solid var(--gdi-primary); outline-offset: 2px; border-radius: 2px; }
       
       /* --- Selection --- */
-      .gdi-selection ::selection { background: ${DESIGN_TOKENS.colors.primaryLight}40; color: var(--gdi-text-primary); }
+      .gdi-selection ::selection { background: color-mix(in srgb, var(--gdi-primary) 40%, transparent); color: var(--gdi-text-primary); }
       
       /* --- Glass Effect --- */
       .gdi-glass { background: var(--gdi-surface); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--gdi-border); }
@@ -450,11 +482,12 @@
     }
     
     const id = ++notificationState.idCounter;
+    
     const gradientMap = {
-      success: ThemeEngine.token('colors.successGradient'),
-      error: ThemeEngine.token('colors.errorGradient'),
-      warning: ThemeEngine.token('colors.warningGradient'),
-      info: ThemeEngine.token('colors.infoGradient')
+      success: 'var(--gdi-success-gradient)',
+      error: 'var(--gdi-error-gradient)',
+      warning: 'var(--gdi-warning-gradient)',
+      info: 'var(--gdi-info-gradient)'
     };
     const iconMap = { success: '✓', error: '✕', warning: '⚠', info: 'ℹ' };
     
@@ -549,7 +582,7 @@
       onClose = null, closeOnOverlay = true, closeOnEscape = true,
       width = '560px', maxWidth = '95vw', maxHeight = '85vh',
       showCloseButton = true, className = '',
-          renderTo = null               
+      renderTo = null               
     } = options;
     
     const id = ++modalState.idCounter;
@@ -560,7 +593,7 @@
       attrs: { role: 'dialog', ariaModal: 'true', ariaLabelledBy: `gdi-modal-title-${id}`, className: `gdi-modal-overlay ${className}` },
       styles: {
         position: 'fixed', inset: '0', zIndex: zIndex.toString(),
-        background: ThemeEngine.token('colors.overlay'),
+        background: 'var(--gdi-overlay)',
         backdropFilter: 'blur(8px)', display: 'flex',
         alignItems: 'center', justifyContent: 'center',
         padding: '20px', opacity: '0',
@@ -576,7 +609,7 @@
         width: width, maxWidth: maxWidth, maxHeight: maxHeight,
         display: 'flex', flexDirection: 'column', overflow: 'hidden',
         boxShadow: ThemeEngine.isDark() ? DESIGN_TOKENS.shadows.dark['2xl'] : DESIGN_TOKENS.shadows['2xl'],
-        border: `1px solid ${'var(--gdi-border)'}`,
+        border: `1px solid var(--gdi-border)`,
         transform: 'translateY(20px) scale(0.96)', opacity: '0',
         transition: `all ${DESIGN_TOKENS.transitions.spring}`
       }
@@ -585,9 +618,9 @@
     const header = createElement('div', {
       styles: {
         padding: '18px 24px',
-        borderBottom: `1px solid ${'var(--gdi-border)'}`,
+        borderBottom: `1px solid var(--gdi-border)`,
         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-        background: `linear-gradient(135deg, ${'var(--gdi-surface-secondary)'}, ${'var(--gdi-surface-tertiary)'})`,
+        background: `linear-gradient(135deg, var(--gdi-surface-secondary), var(--gdi-surface-tertiary))`,
         flexShrink: '0'
       }
     });
@@ -596,10 +629,10 @@
     const iconBox = createElement('div', {
       styles: {
         width: '40px', height: '40px', borderRadius: DESIGN_TOKENS.radii.lg,
-        background: ThemeEngine.token('colors.primaryGradient'),
+        background: 'var(--gdi-primary-gradient)',
         color: '#FFFFFF', display: 'flex', alignItems: 'center',
         justifyContent: 'center', fontSize: '20px',
-        boxShadow: `0 4px 12px ${ThemeEngine.token('colors.primary')}40`
+        boxShadow: `0 4px 12px color-mix(in srgb, var(--gdi-primary) 30%, transparent)`
       },
       text: options.icon || '🛠️'
     });
@@ -634,8 +667,8 @@
         attrs: { ariaLabel: 'Close modal', type: 'button' },
         styles: {
           width: '34px', height: '34px', borderRadius: DESIGN_TOKENS.radii.lg,
-          border: 'none', background: ThemeEngine.token('colors.errorLight'),
-          color: ThemeEngine.token('colors.error'), fontSize: '18px',
+          border: 'none', background: 'var(--gdi-error-light)',
+          color: 'var(--gdi-error)', fontSize: '18px',
           cursor: 'pointer', display: 'flex', alignItems: 'center',
           justifyContent: 'center', transition: `all ${DESIGN_TOKENS.transitions.fast}`,
           flexShrink: '0'
@@ -643,12 +676,12 @@
         text: '×',
       });
       closeBtn.addEventListener('mouseenter', () => {
-        closeBtn.style.background = ThemeEngine.token('colors.error');
+        closeBtn.style.background = 'var(--gdi-error)';
         closeBtn.style.color = '#FFFFFF';
       });
       closeBtn.addEventListener('mouseleave', () => {
-        closeBtn.style.background = ThemeEngine.token('colors.errorLight');
-        closeBtn.style.color = ThemeEngine.token('colors.error');
+        closeBtn.style.background = 'var(--gdi-error-light)';
+        closeBtn.style.color = 'var(--gdi-error)';
       });
     }
     
@@ -669,7 +702,12 @@
     modal.appendChild(header);
     modal.appendChild(body);
     overlay.appendChild(modal);
-    ShadowEngine.root.appendChild(overlay);
+    
+    if (renderTo) {
+      renderTo.appendChild(overlay);
+    } else {
+      ShadowEngine.root.appendChild(overlay);
+    }
     
     function getFocusable() {
       return Array.from(modal.querySelectorAll(
@@ -775,14 +813,14 @@
     
     const errorMsg = createElement('div', {
       styles: {
-        color: ThemeEngine.token('colors.error'), fontSize: DESIGN_TOKENS.typography.sizes.sm,
+        color: 'var(--gdi-error)', fontSize: DESIGN_TOKENS.typography.sizes.sm,
         marginTop: '4px', display: 'none', fontWeight: DESIGN_TOKENS.typography.weights.medium
       }
     });
     
     function validate() {
       if (!input.validity.valid) {
-        input.style.borderColor = ThemeEngine.token('colors.error');
+        input.style.borderColor = 'var(--gdi-error)';
         errorMsg.textContent = validationMessage || input.validationMessage || 'Please check this field';
         errorMsg.style.display = 'block';
         return false;
@@ -794,8 +832,8 @@
     }
     
     input.addEventListener('focus', () => {
-      input.style.borderColor = ThemeEngine.token('colors.primary');
-      input.style.boxShadow = `0 0 0 3px ${ThemeEngine.token('colors.primary')}15`;
+      input.style.borderColor = 'var(--gdi-primary)';
+      input.style.boxShadow = `0 0 0 3px color-mix(in srgb, var(--gdi-primary) 15%, transparent)`;
       input.style.background = 'var(--gdi-surface-secondary)';
     });
     
@@ -804,7 +842,7 @@
       input.style.boxShadow = 'none';
       if (required || pattern) validate();
       else if (!input.value.trim() && required) {
-        input.style.borderColor = ThemeEngine.token('colors.error');
+        input.style.borderColor = 'var(--gdi-error)';
       } else {
         input.style.borderColor = 'var(--gdi-border)';
       }
@@ -865,20 +903,20 @@
       if (maxLength) {
         charCount.textContent = `${textarea.value.length}/${maxLength}`;
         charCount.style.color = textarea.value.length > maxLength * 0.9 
-          ? ThemeEngine.token('colors.warning') 
+          ? 'var(--gdi-warning)' 
           : 'var(--gdi-text-muted)';
       }
     }
     
     textarea.addEventListener('focus', () => {
-      textarea.style.borderColor = ThemeEngine.token('colors.primary');
-      textarea.style.boxShadow = `0 0 0 3px ${ThemeEngine.token('colors.primary')}15`;
+      textarea.style.borderColor = 'var(--gdi-primary)';
+      textarea.style.boxShadow = `0 0 0 3px color-mix(in srgb, var(--gdi-primary) 15%, transparent)`;
     });
     
     textarea.addEventListener('blur', () => {
       textarea.style.boxShadow = 'none';
       if (required && !textarea.value.trim()) {
-        textarea.style.borderColor = ThemeEngine.token('colors.error');
+        textarea.style.borderColor = 'var(--gdi-error)';
       } else {
         textarea.style.borderColor = 'var(--gdi-border)';
       }
@@ -936,8 +974,8 @@
     });
     
     select.addEventListener('focus', () => {
-      select.style.borderColor = ThemeEngine.token('colors.primary');
-      select.style.boxShadow = `0 0 0 3px ${ThemeEngine.token('colors.primary')}15`;
+      select.style.borderColor = 'var(--gdi-primary)';
+      select.style.boxShadow = `0 0 0 3px color-mix(in srgb, var(--gdi-primary) 15%, transparent)`;
     });
     select.addEventListener('blur', () => {
       select.style.borderColor = 'var(--gdi-border)';
@@ -953,10 +991,10 @@
     const { variant = 'primary', fullWidth = true, size = 'md', disabled = false, loading = false } = options;
     
     const variantStyles = {
-      primary: { background: ThemeEngine.token('colors.primaryGradient'), color: '#FFFFFF', boxShadow: `0 4px 12px ${ThemeEngine.token('colors.primary')}40` },
-      secondary: { background: 'var(--gdi-surface-tertiary)', color: 'var(--gdi-text-primary)', border: `1px solid ${'var(--gdi-border)'}` },
-      danger: { background: ThemeEngine.token('colors.errorGradient'), color: '#FFFFFF', boxShadow: `0 4px 12px ${ThemeEngine.token('colors.error')}40` },
-      success: { background: ThemeEngine.token('colors.successGradient'), color: '#FFFFFF', boxShadow: `0 4px 12px ${ThemeEngine.token('colors.success')}40` },
+      primary: { background: 'var(--gdi-primary-gradient)', color: '#FFFFFF', boxShadow: `0 4px 12px color-mix(in srgb, var(--gdi-primary) 30%, transparent)` },
+      secondary: { background: 'var(--gdi-surface-tertiary)', color: 'var(--gdi-text-primary)', border: `1px solid var(--gdi-border)` },
+      danger: { background: 'var(--gdi-error-gradient)', color: '#FFFFFF', boxShadow: `0 4px 12px color-mix(in srgb, var(--gdi-error) 30%, transparent)` },
+      success: { background: 'var(--gdi-success-gradient)', color: '#FFFFFF', boxShadow: `0 4px 12px color-mix(in srgb, var(--gdi-success) 30%, transparent)` },
       ghost: { background: 'transparent', color: 'var(--gdi-text-secondary)', border: 'none' }
     };
     
@@ -971,7 +1009,7 @@
       styles: {
         ...variantStyles[variant] || variantStyles.primary,
         ...sizeStyles[size] || sizeStyles.md,
-        width: fullWidth ? '100%' : 'auto', border: 'none',
+        width: fullWidth ? '100%' : 'auto', border: variantStyles[variant]?.border || 'none',
         borderRadius: DESIGN_TOKENS.radii.lg, cursor: (disabled || loading) ? 'not-allowed' : 'pointer',
         fontWeight: DESIGN_TOKENS.typography.weights.bold,
         fontFamily: DESIGN_TOKENS.typography.fontFamily,
@@ -1033,11 +1071,11 @@
 
   function createBadge(text, variant = 'primary') {
     const variantStyles = {
-      primary: { bg: `${ThemeEngine.token('colors.primary')}15`, color: ThemeEngine.token('colors.primary') },
-      success: { bg: ThemeEngine.token('colors.successLight'), color: ThemeEngine.token('colors.success') },
-      warning: { bg: ThemeEngine.token('colors.warningLight'), color: ThemeEngine.token('colors.warning') },
-      error: { bg: ThemeEngine.token('colors.errorLight'), color: ThemeEngine.token('colors.error') },
-      info: { bg: ThemeEngine.token('colors.infoLight'), color: ThemeEngine.token('colors.info') }
+      primary: { bg: `var(--gdi-primary-light)`, color: 'var(--gdi-primary)' },
+      success: { bg: 'var(--gdi-success-light)', color: 'var(--gdi-success)' },
+      warning: { bg: 'var(--gdi-warning-light)', color: 'var(--gdi-warning)' },
+      error: { bg: 'var(--gdi-error-light)', color: 'var(--gdi-error)' },
+      info: { bg: 'var(--gdi-info-light)', color: 'var(--gdi-info)' }
     };
     
     return createElement('span', {
@@ -1055,7 +1093,7 @@
   }
 
   function createProgressBar(value = 0, color = null, height = 8) {
-    const actualColor = color || ThemeEngine.token('colors.primary');
+    const actualColor = color || 'var(--gdi-primary)';
     const container = createElement('div', {
       styles: {
         width: '100%', height: `${height}px`,
@@ -1079,7 +1117,7 @@
   }
 
   function createScoreRing(score = 0, size = 100) {
-    const color = score >= 80 ? ThemeEngine.token('colors.success') : score >= 60 ? ThemeEngine.token('colors.warning') : ThemeEngine.token('colors.error');
+    const color = score >= 80 ? 'var(--gdi-success)' : score >= 60 ? 'var(--gdi-warning)' : 'var(--gdi-error)';
     const radius = (size / 2) - 8;
     const circumference = 2 * Math.PI * radius;
     const offset = circumference - (Math.min(Math.max(score, 0), 100) / 100) * circumference;
@@ -1147,10 +1185,10 @@
     
     // Attach setScore directly to the DOM node
     container.setScore = (s) => {
-      const newColor = s >= 80 ? ThemeEngine.token('colors.success') : s >= 60 ? ThemeEngine.token('colors.warning') : ThemeEngine.token('colors.error');
+      const newColor = s >= 80 ? 'var(--gdi-success)' : s >= 60 ? 'var(--gdi-warning)' : 'var(--gdi-error)';
       const newOffset = circumference - (Math.min(Math.max(s, 0), 100) / 100) * circumference;
       fgCircle.setAttribute('stroke-dashoffset', newOffset);
-      fgCircle.setAttribute('stroke', newColor);
+      fgCircle.style.stroke = newColor;
       scoreText.textContent = s.toString();
       scoreText.style.color = newColor;
     };
@@ -1159,12 +1197,12 @@
   }
 
   function createStatCard(config = {}) {
-    const { label, value, icon = '📊', color = ThemeEngine.token('colors.primary'), trend = null } = config;
+    const { label, value, icon = '📊', color = 'var(--gdi-primary)', trend = null } = config;
     
     const card = createElement('div', {
       styles: {
         background: 'var(--gdi-surface)',
-        border: `1px solid ${'var(--gdi-border)'}`,
+        border: `1px solid var(--gdi-border)`,
         borderRadius: DESIGN_TOKENS.radii.xl, padding: '16px',
         boxShadow: ThemeEngine.isDark() ? DESIGN_TOKENS.shadows.dark.xs : DESIGN_TOKENS.shadows.xs,
         transition: `all ${DESIGN_TOKENS.transitions.fast}`
@@ -1210,7 +1248,7 @@
       const trendEl = createElement('span', {
         styles: {
           fontSize: DESIGN_TOKENS.typography.sizes.sm,
-          color: trend >= 0 ? ThemeEngine.token('colors.success') : ThemeEngine.token('colors.error'),
+          color: trend >= 0 ? 'var(--gdi-success)' : 'var(--gdi-error)',
           fontWeight: DESIGN_TOKENS.typography.weights.semibold
         },
         text: `${trend >= 0 ? '↑' : '↓'} ${Math.abs(trend)}%`
@@ -1231,7 +1269,7 @@
     const container = createElement('div', {
       styles: {
         maxHeight: `${maxHeight}px`, overflowY: 'auto',
-        border: `1px solid ${'var(--gdi-border)'}`,
+        border: `1px solid var(--gdi-border)`,
         borderRadius: DESIGN_TOKENS.radii.lg,
         position: 'relative'
       },
@@ -1260,7 +1298,7 @@
           padding: '12px 14px', textAlign: 'left',
           fontWeight: DESIGN_TOKENS.typography.weights.semibold,
           color: 'var(--gdi-text-primary)',
-          borderBottom: `2px solid ${'var(--gdi-border)'}`,
+          borderBottom: `2px solid var(--gdi-border)`,
           fontSize: DESIGN_TOKENS.typography.sizes.xs,
           textTransform: 'uppercase', letterSpacing: '0.5px',
           width: col.width || 'auto'
@@ -1288,7 +1326,7 @@
       rows.forEach((row, index) => {
         const tr = createElement('tr', {
           styles: {
-            borderBottom: `1px solid ${'var(--gdi-border-light)'}`,
+            borderBottom: `1px solid var(--gdi-border-light)`,
             transition: `background ${DESIGN_TOKENS.transitions.fast}`
           },
           attrs: { 'data-row-index': index }
@@ -1300,7 +1338,7 @@
               padding: '10px 14px',
               color: 'var(--gdi-text-secondary)',
               fontSize: DESIGN_TOKENS.typography.sizes.base,
-              borderBottom: `1px solid ${'var(--gdi-border-light)'}`
+              borderBottom: `1px solid var(--gdi-border-light)`
             },
             text: String(row[col.key] ?? '')
           });
@@ -1329,7 +1367,7 @@
               position: 'absolute', top: `${i * rowHeight}px`,
               height: `${rowHeight}px`, width: '100%',
               display: 'table', tableLayout: 'fixed',
-              borderBottom: `1px solid ${'var(--gdi-border-light)'}`,
+              borderBottom: `1px solid var(--gdi-border-light)`,
               background: 'var(--gdi-surface)',
               transition: `background ${DESIGN_TOKENS.transitions.fast}`
             },
@@ -1342,7 +1380,7 @@
                 padding: '10px 14px',
                 color: 'var(--gdi-text-secondary)',
                 fontSize: DESIGN_TOKENS.typography.sizes.base,
-                borderBottom: `1px solid ${'var(--gdi-border-light)'}`,
+                borderBottom: `1px solid var(--gdi-border-light)`,
                 width: col.width || 'auto'
               },
               text: String(row[col.key] ?? '')
@@ -1369,12 +1407,12 @@
         const fragment = document.createDocumentFragment();
         rows.forEach((row, index) => {
           const tr = createElement('tr', {
-            styles: { borderBottom: `1px solid ${'var(--gdi-border-light)'}`, transition: `background ${DESIGN_TOKENS.transitions.fast}` },
+            styles: { borderBottom: `1px solid var(--gdi-border-light)`, transition: `background ${DESIGN_TOKENS.transitions.fast}` },
             attrs: { 'data-row-index': index }
           });
           columns.forEach(col => {
             const td = createElement('td', {
-              styles: { padding: '10px 14px', color: 'var(--gdi-text-secondary)', fontSize: DESIGN_TOKENS.typography.sizes.base, borderBottom: `1px solid ${'var(--gdi-border-light)'}` },
+              styles: { padding: '10px 14px', color: 'var(--gdi-text-secondary)', fontSize: DESIGN_TOKENS.typography.sizes.base, borderBottom: `1px solid var(--gdi-border-light)` },
               text: String(row[col.key] ?? '')
             });
             tr.appendChild(td);
@@ -1412,7 +1450,7 @@
     const track = createElement('span', {
       styles: {
         position: 'relative', width: '44px', height: '24px',
-        background: checked ? ThemeEngine.token('colors.primary') : 'var(--gdi-border)',
+        background: checked ? 'var(--gdi-primary)' : 'var(--gdi-border)',
         borderRadius: DESIGN_TOKENS.radii.full,
         transition: `background ${DESIGN_TOKENS.transitions.fast}`,
         flexShrink: '0'
@@ -1441,7 +1479,7 @@
     
     input.addEventListener('change', (e) => {
       const isChecked = e.target.checked;
-      track.style.background = isChecked ? ThemeEngine.token('colors.primary') : 'var(--gdi-border)';
+      track.style.background = isChecked ? 'var(--gdi-primary)' : 'var(--gdi-border)';
       thumb.style.transform = isChecked ? 'translateX(20px)' : 'translateX(0)';
       if (typeof onChange === 'function') onChange(isChecked);
     });
@@ -1462,7 +1500,7 @@
       styles: {
         width, height,
         borderRadius: circle ? '50%' : DESIGN_TOKENS.radii.md,
-        background: `linear-gradient(90deg, ${'var(--gdi-surface-secondary)'} 25%, ${'var(--gdi-surface-tertiary)'} 50%, ${'var(--gdi-surface-secondary)'} 75%)`,
+        background: `linear-gradient(90deg, var(--gdi-surface-secondary) 25%, var(--gdi-surface-tertiary) 50%, var(--gdi-surface-secondary) 75%)`,
         backgroundSize: '200% 100%',
         animation: 'gdi-shimmer 1.5s infinite',
         display: 'inline-block'
@@ -1538,6 +1576,68 @@
     };
   }
 
+  // ==================== LAYOUT COMPONENTS ====================
+
+  function createToolHeader(title, subtitle, gradient = null) {
+    const bg = gradient || 'var(--gdi-primary-gradient)';
+    return createElement('div', {
+      styles: {
+        background: bg,
+        color: '#FFFFFF',
+        padding: '24px',
+        borderRadius: DESIGN_TOKENS.radii.xl,
+        marginBottom: '24px',
+        boxShadow: `0 8px 24px color-mix(in srgb, var(--gdi-primary) 30%, transparent)`,
+      },
+      children: [
+        createElement('h3', {
+          styles: { margin: '0 0 8px', fontSize: DESIGN_TOKENS.typography.sizes.xl, fontWeight: DESIGN_TOKENS.typography.weights.bold },
+          text: title,
+        }),
+        createElement('p', {
+          styles: { margin: '0', opacity: '0.9', fontSize: DESIGN_TOKENS.typography.sizes.base },
+          text: subtitle,
+        }),
+      ],
+    });
+  }
+
+  function createSection(title, content, options = {}) {
+    const { padding = '20px', marginBottom = '16px' } = options;
+    
+    const section = createElement('div', {
+      styles: {
+        background: 'var(--gdi-surface)',
+        border: `1px solid var(--gdi-border)`,
+        borderRadius: DESIGN_TOKENS.radii.xl,
+        padding: padding,
+        marginBottom: marginBottom,
+        boxShadow: DESIGN_TOKENS.shadows.xs,
+      },
+    });
+    
+    if (title) {
+      const heading = createElement('h4', {
+        styles: {
+          margin: '0 0 14px',
+          fontSize: DESIGN_TOKENS.typography.sizes.md,
+          fontWeight: DESIGN_TOKENS.typography.weights.bold,
+          color: 'var(--gdi-text-primary)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+        },
+        text: title,
+      });
+      section.appendChild(heading);
+    }
+    
+    const contentArray = Array.isArray(content) ? content : [content];
+    contentArray.forEach(child => section.appendChild(child));
+    
+    return section;
+  }
+
   // ==================== EXPORT ====================
 
   return {
@@ -1570,6 +1670,10 @@
     createScoreRing,
     createStatCard,
     createDataTable,
-    createSkeleton
+    createSkeleton,
+
+    // Layout
+    createToolHeader,
+    createSection
   };
 });

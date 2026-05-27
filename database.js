@@ -1,4 +1,4 @@
-// ==================== LINKTOOL INTELLIGENCE SUITE v2.1 ====================
+// ==================== LINKTOOL INTELLIGENCE SUITE v2.2 ====================
 
 (function() {
   'use strict';
@@ -1596,9 +1596,108 @@
     }
   };
 
+  // ==================== AUTO-SCRAPER LOGIC ====================
+  async function autoScrapeEmails() {
+    const targets = State.approvedEntries.filter(e => !e.emails || e.emails === 'No email found' || e.emails === 'No email');
+    if (targets.length === 0) {
+      Toast.show('All approved sites already have emails!', 'info');
+      return;
+    }
+
+    if (!confirm(`Ready to scan ${targets.length} sites for emails?\n\nThis will check their Home, Contact, and About pages automatically. It may take a few minutes.`)) return;
+
+    const btn = document.getElementById('btnAutoScrapeEmails');
+    if (!btn) return;
+    const origText = btn.innerHTML;
+    btn.innerHTML = `⏳ Scanning 0/${targets.length}...`;
+    btn.disabled = true;
+
+    let foundCount = 0;
+
+    const scrapeEmailsFromUrl = async (url) => {
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 6000); // 6s timeout per page
+        const res = await fetch(url, { 
+          signal: controller.signal, 
+          headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' } 
+        });
+        clearTimeout(timeoutId);
+        if (!res.ok) return [];
+        const text = await res.text();
+        const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+        return text.match(emailRegex) || [];
+      } catch (e) {
+        return [];
+      }
+    };
+
+    const invalidDomains = ['example.com', 'test.com', 'domain.com', 'sentry.io', 'wixpress.com', 'wix.com', 'google.com'];
+    const invalidExtensions = ['.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp'];
+
+    for (let i = 0; i < targets.length; i++) {
+      btn.innerHTML = `⏳ Scanning ${i+1}/${targets.length}...`;
+      const entry = targets[i];
+      
+      try {
+        let emails = [];
+        // 1. Check Homepage
+        emails.push(...(await scrapeEmailsFromUrl(`https://${entry.domain}`)));
+        
+        // 2. If nothing, check /contact
+        if (emails.length === 0) {
+           emails.push(...(await scrapeEmailsFromUrl(`https://${entry.domain}/contact`)));
+        }
+        // 3. Check /about
+        if (emails.length === 0) {
+           emails.push(...(await scrapeEmailsFromUrl(`https://${entry.domain}/about`)));
+        }
+
+        if (emails.length > 0) {
+          const cleanEmails = [...new Set(emails.map(e => e.toLowerCase()))].filter(email => {
+            const domainPart = email.split('@')[1];
+            if (!domainPart) return false;
+            // Filter dummy domains
+            if (invalidDomains.some(d => domainPart.includes(d))) return false;
+            // Filter image extensions that matched regex
+            if (invalidExtensions.some(ext => email.endsWith(ext))) return false;
+            // Filter bad parsing artifacts
+            if (email.startsWith('u003e') || email.startsWith('u003c')) return false;
+            return true;
+          }).slice(0, 3); // Max 3 emails per domain
+
+          if (cleanEmails.length > 0) {
+            entry.emails = cleanEmails.join(', ');
+            foundCount++;
+          }
+        }
+      } catch (err) {
+        console.warn(`Failed on ${entry.domain}`);
+      }
+    }
+
+    // Save to storage
+    chrome.storage.local.get(['approvedSites'], (res) => {
+      const list = res.approvedSites || [];
+      list.forEach(savedItem => {
+        const updatedItem = targets.find(t => t.domain === savedItem.domain);
+        if (updatedItem && updatedItem.emails !== 'No email found' && updatedItem.emails !== 'No email') {
+          savedItem.emails = updatedItem.emails;
+        }
+      });
+      
+      chrome.storage.local.set({ approvedSites: list }, () => {
+        btn.innerHTML = origText;
+        btn.disabled = false;
+        DataLoader.loadApproved();
+        Toast.show(`✅ Scan complete! Found emails for ${foundCount} sites.`, 'success');
+      });
+    });
+  }
+
   // ==================== INITIALIZATION ====================
   function initialize() {
-    console.log('🗄️ Initializing Linktool Intelligence Suite v2.1');
+    console.log('🗄️ Initializing Linktool Intelligence Suite v2.2');
 
     DataLoader.loadAll();
 
@@ -1719,7 +1818,7 @@
     document.getElementById('btnBulkClear')?.addEventListener('click', deselectAllRows);
     document.getElementById('btnBulkExport')?.addEventListener('click', exportSelected);
 
-    // Export buttons
+    // Export & Action buttons
     document.getElementById('btnExportAll')?.addEventListener('click', () => exportCSV(State.activeTab));
     document.getElementById('btnExportCSV')?.addEventListener('click', () => exportCSV('db'));
     document.getElementById('btnExportApproved')?.addEventListener('click', () => exportCSV('approved'));
@@ -1731,6 +1830,9 @@
       document.getElementById('textInputDB')?.focus();
       document.getElementById('textInputDB')?.scrollIntoView({ behavior: 'smooth' });
     });
+    
+    // Auto-Scrape Emails Listener
+    document.getElementById('btnAutoScrapeEmails')?.addEventListener('click', autoScrapeEmails);
 
     // Storage change listener
     if (typeof chrome !== 'undefined' && chrome.storage) {
@@ -1741,7 +1843,7 @@
       });
     }
 
-    console.log('✅ Linktool Intelligence Suite v2.1 ready');
+    console.log('✅ Linktool Intelligence Suite v2.2 ready');
   }
 
   // ==================== IMPORT FUNCTIONS ====================

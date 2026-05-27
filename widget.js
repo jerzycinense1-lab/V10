@@ -680,8 +680,24 @@
         --gdi-background: #0F172A;
       }
       
-      *, *::before, *::after { box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-      span, p, div, label, h1, h2, h3, h4, h5, h6, input, textarea, select { color: var(--gdi-text-primary); }
+      :host {
+        all: initial;
+        pointer-events: none;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        font-size: 13px !important;
+        line-height: 1.5 !important;
+        text-align: left !important;
+        color: var(--gdi-text-primary) !important;
+        text-transform: none !important;
+        letter-spacing: normal !important;
+        font-weight: 400 !important;
+      }
+      *, *::before, *::after { box-sizing: border-box; }
+      input, textarea, select, button { font-family: inherit; color: inherit; margin: 0; }
+      h1, h2, h3, h4, h5, h6, p, ul, ol, li, figure { margin: 0; padding: 0; }
+      ul, ol { list-style: none; }
+      a { text-decoration: none; }
+      table { border-collapse: collapse; border-spacing: 0; }
       .gdi-modal-overlay, .gdi-pointer-auto { pointer-events: auto; }
       .gdi-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
       .gdi-scrollbar::-webkit-scrollbar-track { background: transparent; }
@@ -690,6 +706,7 @@
     `;
     shadow.appendChild(gdiCSS);
 
+    // ─── Widget CSS ───
     // ─── Widget CSS ───
     const widgetCSS = document.createElement('style');
     widgetCSS.textContent = `
@@ -720,7 +737,19 @@
         box-sizing: border-box;
         color: var(--gdi-text-primary);
         transition: all var(--w-transition);
+        
+        /* The Fix: Allow horizontal scrolling on smaller screens */
+        overflow-x: auto;
+        white-space: nowrap;
+        gap: 16px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none; /* Firefox */
       }
+      
+      .dock-container::-webkit-scrollbar { display: none; } /* Chrome/Safari */
+      
+      /* Ensure groups don't shrink inside the scrollable container */
+      .left-section, .stat-group, .btn-group { flex-shrink: 0; }
       
       .dock-container.minimized {
         position: fixed;
@@ -732,6 +761,7 @@
         box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
         padding: 6px 12px;
         height: auto;
+        overflow-x: visible;
       }
       
       .dock-wrapper.scroll-hidden {
@@ -765,13 +795,8 @@
         overflow-y: auto;
       }
       
-      .status-pill::-webkit-scrollbar {
-        width: 2px;
-      }
-      .status-pill::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.3);
-        border-radius: 2px;
-      }
+      .status-pill::-webkit-scrollbar { width: 2px; }
+      .status-pill::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.3); border-radius: 2px; }
 
       .deja-fresh { background: var(--gdi-success); }
       .deja-known { background: var(--gdi-warning); color: #0F172A; }
@@ -779,9 +804,8 @@
       .deja-pbn { background: #000; color: #fff; }
       .deja-approved { background: var(--gdi-primary); }
       .deja-outreached { background: var(--gdi-info); }
-      .deja-closed { background: linear-gradient(135deg, #8B5CF6, #6D28D9); color: white; }
+      .deja-closed { background: var(--gdi-primary-gradient); color: white; }
       
-      /* --- INDEXABILITY SCORE INDICATOR --- */
       .index-score {
         padding: 4px 10px;
         border-radius: 12px;
@@ -796,7 +820,6 @@
       .index-score.warning { background: var(--gdi-warning-light); color: var(--gdi-warning); }
       .index-score.poor { background: var(--gdi-error-light); color: var(--gdi-error); }
       
-      /* --- SENIOR SEO BANNERS --- */
       .seo-banner-container { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
       .seo-fatal { background: var(--gdi-error); color: #FFFFFF; box-shadow: 0 0 0 2px rgba(239,68,68,0.3); animation: gdi-pulse 2s infinite; }
       .seo-warn { background: var(--gdi-warning-light); color: var(--gdi-warning); border: 1px solid var(--gdi-warning); }
@@ -818,15 +841,9 @@
         border: 1px solid color-mix(in srgb, var(--gdi-primary) 30%, transparent);
       }
       
-      .stat-group { display: flex; align-items: center; gap: 16px; margin: 0 auto; flex-wrap: wrap; }
+      .stat-group { display: flex; align-items: center; gap: 16px; margin: 0 auto; flex-wrap: nowrap; }
       .stat { display: flex; align-items: center; gap: 6px; }
-      .lbl {
-        font-size: 10px;
-        font-weight: 700;
-        color: var(--gdi-text-muted);
-        text-transform: uppercase;
-        letter-spacing: 0.3px;
-      }
+      .lbl { font-size: 10px; font-weight: 700; color: var(--gdi-text-muted); text-transform: uppercase; letter-spacing: 0.3px; }
       .sep { width: 1px; height: 16px; background: var(--gdi-border); }
       
       .btn-group { display: flex; gap: 8px; align-items: center; }
@@ -855,27 +872,23 @@
       .badge-fail { color: var(--gdi-error); }
       .badge-warn { color: var(--gdi-warning); }
 
-      @keyframes gdi-pulse {
-        0%, 100% { opacity: 1; }
-        50% { opacity: 0.7; }
+      @keyframes gdi-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+      .loading-spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--gdi-border); border-radius: 50%; border-top-color: var(--gdi-primary); animation: gdi-spin 0.8s linear infinite; }
+      @keyframes gdi-spin { to { transform: rotate(360deg); } }
+      
+      /* ==================== WIDGET RESPONSIVENESS ==================== */
+      @media (max-width: 1024px) {
+        /* Hide complex SEO stats on tablets to prioritize action buttons */
+        .stat-group { display: none; }
       }
       
-      .loading-spinner {
-        display: inline-block;
-        width: 12px;
-        height: 12px;
-        border: 2px solid var(--gdi-border);
-        border-radius: 50%;
-        border-top-color: var(--gdi-primary);
-        animation: gdi-spin 0.8s linear infinite;
-      }
-      
-      @keyframes gdi-spin {
-        to { transform: rotate(360deg); }
+      @media (max-width: 768px) {
+        .dock-container { padding: 8px 12px; gap: 12px; }
+        .domain-lbl, .role-badge { display: none; } /* Save space */
+        .icon-btn { padding: 6px 8px; font-size: 11px; }
       }
     `;
     shadow.appendChild(widgetCSS);
-
     // ─── LOAD DATABASE & BUILD DOCK ───
     chrome.storage.local.get(['widgetMinimized', 'linktoolDB', 'pbnBlacklist', 'approvedSites', 'outreachedSites', 'closedDeals'], (prefs) => {
       const db = prefs.linktoolDB || {};
@@ -1423,7 +1436,7 @@
         });
 
         const content = GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', height: '80vh', overflow: 'hidden' } });
-        content.appendChild(GDI.createToolHeader('📊 Full Page SEO Report', 'Comprehensive on-page diagnosis & architecture', 'linear-gradient(135deg, #6366F1 0%, #4F46E5 100%)'));
+        content.appendChild(GDI.createToolHeader('📊 Full Page SEO Report', 'Comprehensive on-page diagnosis & architecture', window.DESIGN_TOKENS.colors.primaryGradient));
 
         const idxResult = window._gdiLastIndexabilityResult;
         const topRow = GDI.createElement('div', { styles: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--gdi-border)', marginBottom: '16px', padding: '0 8px', flexShrink: '0' } });

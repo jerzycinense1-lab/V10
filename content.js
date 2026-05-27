@@ -7,19 +7,18 @@
   window._gdiContentRouterInitialized = true;
 
   function initializeRouter() {
-    // Apply saved theme if available
+    
+    // ─── LIVE THEME LISTENER ───
     try {
-      chrome.storage.sync.get({ 
-        themePrimary: '#2563EB', 
-        themeAccent: '#F59E0B', 
-        darkMode: false 
-      }, (settings) => {
-        if (window.GDI && window.GDI.ThemeEngine) {
-          if (settings.themePrimary) {
-            window.GDI.ThemeEngine.applyCustomColors(settings.themePrimary, settings.themeAccent);
+      chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === 'sync' && window.GDI && window.GDI.ThemeEngine) {
+          if (changes.darkMode !== undefined) {
+            window.GDI.ThemeEngine.set(changes.darkMode.newValue ? 'dark' : 'light', false);
           }
-          if (settings.darkMode !== undefined) {
-            window.GDI.ThemeEngine.set(settings.darkMode ? 'dark' : 'light', false);
+          if (changes.themePrimary || changes.themeAccent) {
+             chrome.storage.sync.get(['themePrimary', 'themeAccent'], (res) => {
+                window.GDI.ThemeEngine.applyCustomColors(res.themePrimary, res.themeAccent);
+             });
           }
         }
       });
@@ -38,16 +37,28 @@
       
       // Check if advanced tools are needed but missing
       const advancedTools = [
-        'advanced-text-compare', 'image-toolkit', 'maps-scraper', 'inline-article-images',
-        'site-structure', 'keyword-rank-tracker', 'image-ocr', 'auto-featured-image', 'html-cleaner', 'auto-prospect-scraper'
+        'advanced-text-compare', 'image-toolkit', 'maps-scraper', 'site-structure', 
+        'keyword-rank-tracker', 'image-ocr', 'auto-featured-image', 'inline-article-images', 'html-cleaner', 'auto-prospect-scraper',
+        'image-creator', 'image-resizer', 'image-cropper', 'image-filters',
+        'image-watermark', 'image-converter', 'image-optimizer', 'image-exif',
+        'image-base64', 'image-analyzer', 'image-sources'
       ];
       
-      if (advancedTools.includes(action) && !SEOTools.advancedImageToolkit) {
+      if (advancedTools.includes(action) && !SEOTools.toolImageCreator) { // Check for a separated tool
         sendResponse({ success: false, requireAdvanced: true });
         return true;
       }
       
       try {
+        if (window.GDI && window.GDI.ThemeEngine) {
+          if (settings.themePrimary) {
+            window.GDI.ThemeEngine.applyCustomColors(settings.themePrimary, settings.themeAccent);
+          }
+          if (settings.darkMode !== undefined) {
+            window.GDI.ThemeEngine.set(settings.darkMode ? 'dark' : 'light', false);
+          }
+        }
+
         if (action.startsWith('custom-')) {
           if (SEOTools.toolCustomTemplate) {
             SEOTools.toolCustomTemplate(action, settings, templates);
@@ -128,7 +139,6 @@
           
           'advanced-text-compare': () => { SEOTools.advancedSEOCompare(contextInfo); return 'Advanced Text Compare opened!'; },
           'bulk-currency': () => { SEOTools.toolBulkCurrencyConverter(); return 'Currency converter opened!'; },
-          'image-toolkit': () => { SEOTools.advancedImageToolkit(); return 'Image Toolkit opened!'; },
           'maps-scraper': () => { SEOTools.scrapeGoogleMaps(); return 'Google Maps Scraper opened!'; },
           'keyword-rank-tracker': () => { SEOTools.keywordRankTracker(); return 'Keyword Rank Tracker opened!'; },
           'site-structure': () => { SEOTools.visualizeSiteStructure(); return 'Site Structure Visualizer opened!'; },
@@ -137,12 +147,25 @@
           'clear-site-data': () => { SEOTools.toolClearSiteData(); return 'Clearing site data...'; },
           'multi-device': () => { SEOTools.toolMultiDeviceTester(); return 'Opening device emulators...'; },
           'generate-topics': () => { SEOTools.toolGenerateAITopics(); return 'Opening AI Topic Generator...'; },
-          'image-ocr': () => { SEOTools.toolImageOCR(contextInfo); return 'OCR Tool opened!'; },
-          'auto-featured-image': () => { SEOTools.toolAutoFeaturedImage(); return 'Auto Featured Image opened!'; },
-          'inline-article-images': () => { SEOTools.toolInlineArticleImages(); return 'Inline images opened!'; },
           'html-cleaner': () => { SEOTools.toolHtmlCleaner(); return 'HTML Cleaner opened!'; },
           'auto-prospect-scraper': () => { SEOTools.toolAutoProspectScraper(); return 'Auto Prospector opened!'; },
           'ai-meta-generator': () => { SEOTools.toolGenerateAIMeta(); return 'AI meta generated!'; },
+          
+          // Separated Image Tools
+          'image-creator': () => { SEOTools.toolImageCreator(); return 'Design Studio opened!'; },
+          'image-resizer': () => { SEOTools.toolImageResizer(); return 'Image Resizer opened!'; },
+          'image-cropper': () => { SEOTools.toolImageCropper(); return 'Smart Cropper opened!'; },
+          'image-filters': () => { SEOTools.toolImageFilters(); return 'Image Filters opened!'; },
+          'image-watermark': () => { SEOTools.toolImageWatermark(); return 'Watermark Engine opened!'; },
+          'image-converter': () => { SEOTools.toolImageConverter(); return 'Image Converter opened!'; },
+          'image-optimizer': () => { SEOTools.toolImageOptimizer(); return 'WebP Optimizer opened!'; },
+          'image-exif': () => { SEOTools.toolExifStripper(); return 'EXIF Stripper opened!'; },
+          'image-base64': () => { SEOTools.toolBase64Encoder(); return 'Base64 Encoder opened!'; },
+          'image-sources': () => { SEOTools.toolFreeImageSources(); return 'Free Image Sources opened!'; },
+          'image-analyzer': () => { SEOTools.toolImageAnalyzer(); return 'Image Analyzer opened!'; },
+          'image-ocr': () => { SEOTools.toolImageOCR(contextInfo); return 'OCR Tool opened!'; },
+          'auto-featured-image': () => { SEOTools.toolAutoFeaturedImage(); return 'Auto Featured Image opened!'; },
+          'inline-article-images': () => { SEOTools.toolInlineArticleImages(); return 'Inline images opened!'; },
           'alt-generator': () => { SEOTools.toolGenerateAltText(); return 'Alt text generated!'; },
           'title-generator': () => { SEOTools.toolGenerateTitles(); return 'Titles generated!'; },
           

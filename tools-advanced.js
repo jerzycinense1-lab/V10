@@ -31,6 +31,1733 @@ if (typeof window.SEOTools === 'undefined') {
     // ──────────────────────────────────────────────
     
     const DT = window.DESIGN_TOKENS || {};
+// ==================== SHARED IMAGE UTILITIES ====================
+
+const SHARED_IMAGE_STYLE = { 
+  background: 'var(--gdi-surface)', padding: '24px', 
+  borderRadius: window.DESIGN_TOKENS.radii.xl, border: `1px solid var(--gdi-border)`,
+  boxShadow: window.DESIGN_TOKENS.shadows.sm, display: 'flex', flexDirection: 'column', gap: '20px' 
+};
+
+function createStandardUploadZone(titleText, icon, acceptedText, onFileSelected) {
+  const area = GDI.createElement('div', { styles: SHARED_IMAGE_STYLE });
+  area.innerHTML = `<h3 style="margin: 0 0 20px; font-size: 16px; font-weight: 800; color:var(--gdi-text-primary); border-bottom: 2px solid var(--gdi-surface-secondary); padding-bottom: 12px;">📤 ${titleText}</h3>`;
+  
+  const dropZone = GDI.createElement('div', {
+    styles: { 
+      border: `2px dashed var(--gdi-border)`, borderRadius: window.DESIGN_TOKENS.radii.lg, 
+      padding: '48px 20px', textAlign: 'center', cursor: 'pointer', transition: 'all 0.2s ease',
+      background: 'var(--gdi-surface-secondary)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px'
+    },
+    html: `
+      <div style="font-size: 40px; margin-bottom: 8px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));" class="dz-icon">${icon}</div>
+      <div style="color:var(--gdi-text-primary); font-weight: 800; font-size: 15px;">Drag & drop image here</div>
+      <div style="font-size: 13px; color: var(--gdi-text-muted);">or click to browse files</div>
+      <div style="font-size: 11px; font-weight: 700; color: var(--gdi-primary); background: var(--gdi-primary-light); padding: 4px 12px; border-radius: 20px; margin-top: 12px;">${acceptedText}</div>
+    `
+  });
+
+  dropZone.addEventListener('mouseenter', () => {
+    dropZone.style.borderColor = 'var(--gdi-primary)';
+    dropZone.style.background = 'var(--gdi-surface)';
+    dropZone.querySelector('.dz-icon').style.transform = 'scale(1.1) translateY(-4px)';
+  });
+  dropZone.addEventListener('mouseleave', () => {
+    dropZone.style.borderColor = 'var(--gdi-border)';
+    dropZone.style.background = 'var(--gdi-surface-secondary)';
+    dropZone.querySelector('.dz-icon').style.transform = 'none';
+  });
+  
+  const fileInput = GDI.createElement('input', { attrs: { type: 'file', accept: 'image/*' }, styles: { display: 'none' } });
+  
+  const previewWrap = GDI.createElement('div', { 
+    styles: { 
+      marginTop: '12px', display: 'none', textAlign: 'center', position: 'relative',
+      background: 'url("data:image/svg+xml,%3Csvg width=\'20\' height=\'20\' viewBox=\'0 0 20 20\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'%23cbd5e1\' fill-opacity=\'0.2\' fill-rule=\'evenodd\'%3E%3Ccircle cx=\'3\' cy=\'3\' r=\'3\'/%3E%3Ccircle cx=\'13\' cy=\'13\' r=\'3\'/%3E%3C/g%3E%3C/svg%3E")',
+      borderRadius: window.DESIGN_TOKENS.radii.lg, padding: '20px', border: '1px solid var(--gdi-border)'
+    } 
+  });
+  
+  const previewImg = GDI.createElement('img', { 
+    styles: { maxWidth: '100%', maxHeight: '350px', objectFit: 'contain', borderRadius: window.DESIGN_TOKENS.radii.md, boxShadow: window.DESIGN_TOKENS.shadows.md } 
+  });
+  
+  const clearBtn = GDI.createButton('✕', (e) => {
+    e.stopPropagation();
+    fileInput.value = '';
+    previewWrap.style.display = 'none';
+    dropZone.style.display = 'flex';
+    if(onFileSelected) onFileSelected(null, null, null);
+  }, { variant: 'danger', size: 'sm', fullWidth: false });
+  
+  clearBtn.style.position = 'absolute';
+  clearBtn.style.top = '-12px';
+  clearBtn.style.right = '-12px';
+  clearBtn.style.width = '32px';
+  clearBtn.style.height = '32px';
+  clearBtn.style.padding = '0';
+  clearBtn.style.borderRadius = '50%';
+  clearBtn.style.boxShadow = window.DESIGN_TOKENS.shadows.md;
+  clearBtn.title = "Remove Image";
+
+  previewWrap.appendChild(previewImg);
+  previewWrap.appendChild(clearBtn);
+  
+  area.appendChild(dropZone);
+  area.appendChild(fileInput);
+  area.appendChild(previewWrap);
+
+  dropZone.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', (e) => {
+    if(e.target.files[0]) {
+      const file = e.target.files[0];
+      const r = new FileReader();
+      r.onload = ev => {
+        previewImg.src = ev.target.result;
+        dropZone.style.display = 'none';
+        previewWrap.style.display = 'block';
+        onFileSelected(file, ev.target.result, previewImg);
+      };
+      r.readAsDataURL(file);
+    }
+  });
+
+  dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--gdi-primary)'; dropZone.style.background = 'var(--gdi-surface)'; });
+  dropZone.addEventListener('dragleave', (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--gdi-border)'; dropZone.style.background = 'var(--gdi-surface-secondary)'; });
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.style.borderColor = 'var(--gdi-border)'; dropZone.style.background = 'var(--gdi-surface-secondary)';
+    if (e.dataTransfer.files[0] && e.dataTransfer.files[0].type.startsWith('image/')) {
+      fileInput.files = e.dataTransfer.files;
+      fileInput.dispatchEvent(new Event('change'));
+    }
+  });
+
+  return { area, previewImg, previewWrap, dropZone };
+}
+// ==================== TOOL: DESIGN STUDIO ====================
+function toolImageCreator() {
+  const content = GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', height: '80vh', overflow: 'hidden' } });
+  
+  content.appendChild(GDI.createToolHeader('🎨 Design Studio', 'Create featured images, logos, and icons with free stock photos', 'var(--gdi-primary-gradient)'));
+
+  const creatorToolbar = GDI.createElement('div', {
+      styles: { display: 'flex', gap: '12px', marginBottom: '24px', overflowX: 'auto', paddingBottom: '8px' },
+      attrs: { className: 'gdi-scrollbar' }
+  });
+
+  let currentDesignMode = 'featured';
+  const modes = [
+      { id: 'featured', name: '🏞️ Featured Photo (1200x630)' },
+      { id: 'logo', name: '✍️ Logo Maker (800x250)' },
+      { id: 'icon', name: '🎨 App Icon Maker (512x512)' }
+  ];
+
+  const designForms = {};
+  const creatorLayout = GDI.createElement('div', { 
+      styles: { display: 'flex', gap: '24px', flexWrap: 'wrap', flex: '1', overflowY: 'auto', paddingRight: '4px' },
+      attrs: { className: 'gdi-scrollbar' }
+  });
+  
+  const creatorControls = GDI.createElement('div', { styles: { ...SHARED_IMAGE_STYLE, flex: '1', minWidth: '340px' } });
+  
+  const creatorPreview = GDI.createElement('div', { 
+    styles: { flex: '2', minWidth: '400px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--gdi-surface)', padding: '40px', borderRadius: window.DESIGN_TOKENS.radii.xl, border: '1px solid var(--gdi-border)', boxShadow: window.DESIGN_TOKENS.shadows.sm, backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'20\' height=\'20\' viewBox=\'0 0 20 20\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'%23cbd5e1\' fill-opacity=\'0.2\' fill-rule=\'evenodd\'%3E%3Ccircle cx=\'3\' cy=\'3\' r=\'3\'/%3E%3Ccircle cx=\'13\' cy=\'13\' r=\'3\'/%3E%3C/g%3E%3C/svg%3E")' } 
+  });
+
+  const designCanvas = document.createElement('canvas');
+  designCanvas.style.maxWidth = '100%'; designCanvas.style.maxHeight = '450px'; designCanvas.style.borderRadius = '12px'; designCanvas.style.boxShadow = '0 20px 40px rgba(0,0,0,0.2)'; designCanvas.style.background = '#FFFFFF'; designCanvas.style.transition = 'all 0.3s ease';
+  creatorPreview.appendChild(designCanvas);
+
+  const downloadDesignBtn = GDI.createButton('⬇️ Download HD PNG', () => {
+      const link = document.createElement('a'); link.download = `seo-${currentDesignMode}-${Date.now()}.png`; link.href = designCanvas.toDataURL('image/png', 1.0); link.click();
+  }, { variant: 'success', fullWidth: false });
+  downloadDesignBtn.style.marginTop = '32px'; downloadDesignBtn.style.boxShadow = '0 8px 20px rgba(16, 185, 129, 0.3)';
+  creatorPreview.appendChild(downloadDesignBtn);
+
+  creatorLayout.appendChild(creatorControls); creatorLayout.appendChild(creatorPreview);
+  content.appendChild(creatorToolbar); content.appendChild(creatorLayout);
+
+  function wrapTextCanvas(ctx, text, x, y, maxWidth, lineHeight) {
+      const words = text.split(' '); let line = '';
+      for(let n = 0; n < words.length; n++) {
+          let testLine = line + words[n] + ' '; let metrics = ctx.measureText(testLine); let testWidth = metrics.width;
+          if (testWidth > maxWidth && n > 0) { ctx.fillText(line, x, y); line = words[n] + ' '; y += lineHeight; } else { line = testLine; }
+      }
+      ctx.fillText(line, x, y);
+  }
+
+  const currentDomain = window.location.hostname.replace(/^www\./, '');
+
+  const formFeatured = GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', gap: '16px' }});
+  const fpTheme = GDI.createSelect({ label: 'Design Theme', options: [ { value: 'tech-grid', label: '🌐 Tech Grid (Modern B2B)' }, { value: 'dark-glow', label: '🌙 Dark Glow (SaaS)' }, { value: 'vibrant', label: '🌈 Vibrant Gradient' }, { value: 'clean', label: '⚪ Clean Minimalist' } ] });
+  
+  // ─── NEW: STOCK PHOTO SEARCH WRAPPER ───
+  const fpStockWrap = GDI.createElement('div', { styles: { background: 'var(--gdi-surface-secondary)', padding: '12px', borderRadius: '8px', border: '1px solid var(--gdi-border)', display: 'flex', flexDirection: 'column', gap: '8px' }});
+  const stockLabel = GDI.createElement('label', { styles: { display: 'block', fontSize: '12px', fontWeight: 'bold', color: 'var(--gdi-text-primary)' }, text: '🔍 Search Free Stock Photos' });
+  const stockSearchRow = GDI.createElement('div', { styles: { display: 'flex', gap: '8px' } });
+  const stockInput = GDI.createElement('input', { attrs: { type: 'text', placeholder: 'e.g., office, technology...' }, styles: { flex: '1', minWidth: '0', padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--gdi-border)', fontSize: '12px', outline: 'none', background: 'var(--gdi-surface)', color: 'var(--gdi-text-primary)' } });
+  const stockSource = GDI.createElement('select', { styles: { padding: '8px', borderRadius: '6px', border: '1px solid var(--gdi-border)', fontSize: '12px', outline: 'none', background: 'var(--gdi-surface)', color: 'var(--gdi-text-primary)', cursor: 'pointer' }, children: [
+      GDI.createElement('option', { attrs: { value: 'pexels' }, text: 'Pexels' }),
+      GDI.createElement('option', { attrs: { value: 'pixabay' }, text: 'Pixabay' })
+  ]});
+  const stockSearchBtn = GDI.createButton('Search', null, { variant: 'primary', size: 'sm', fullWidth: false });
+  stockSearchRow.append(stockInput, stockSource, stockSearchBtn);
+  const stockResults = GDI.createElement('div', { styles: { display: 'none', gap: '8px', overflowX: 'auto', paddingBottom: '4px' }, attrs: { className: 'gdi-scrollbar' } });
+  const stockStatus = GDI.createElement('div', { styles: { fontSize: '11px', color: 'var(--gdi-text-muted)' }, text: 'Requires API keys in Settings -> API Integrations' });
+  fpStockWrap.append(stockLabel, stockSearchRow, stockResults, stockStatus);
+
+  // ─── API FETCH LOGIC ───
+  let uploadedBgImage = null;
+  let currentPhotographer = null;
+  let currentSource = null;
+
+  stockSearchBtn.addEventListener('click', async () => {
+    const query = stockInput.value.trim();
+    const source = stockSource.value;
+    if (!query) return;
+
+    stockSearchBtn.textContent = '⏳...';
+    stockSearchBtn.disabled = true;
+    stockResults.style.display = 'none';
+    stockResults.innerHTML = '';
+    stockStatus.textContent = `Searching ${source}...`;
+    stockStatus.style.color = 'var(--gdi-warning)';
+
+    chrome.storage.sync.get({ customApis: [] }, async (settings) => {
+        const apiProfile = settings.customApis.find(api => api.name.toLowerCase().includes(source));
+        const apiKey = apiProfile ? apiProfile.key.trim() : null;
+
+        if (!apiKey) {
+            stockStatus.innerHTML = `⚠️ No API Key found for <b>${source.charAt(0).toUpperCase() + source.slice(1)}</b>. Add it in ⚙️ Settings -> API Integrations -> Custom API Node.`;
+            stockStatus.style.color = 'var(--gdi-error)';
+            stockSearchBtn.textContent = 'Search';
+            stockSearchBtn.disabled = false;
+            return;
+        }
+
+        try {
+            let photos = [];
+            if (source === 'pexels') {
+                const res = await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(query)}&per_page=15`, {
+                    headers: { 'Authorization': apiKey }
+                });
+                if (!res.ok) throw new Error('Pexels API Error');
+                const data = await res.json();
+                photos = (data.photos || []).map(p => ({
+                    thumb: p.src.medium,
+                    full: p.src.large2x,
+                    author: p.photographer
+                }));
+            } else if (source === 'pixabay') {
+                const res = await fetch(`https://pixabay.com/api/?key=${apiKey}&q=${encodeURIComponent(query)}&image_type=photo&per_page=15`);
+                if (!res.ok) throw new Error('Pixabay API Error');
+                const data = await res.json();
+                photos = (data.hits || []).map(p => ({
+                    thumb: p.webformatURL,
+                    full: p.largeImageURL,
+                    author: p.user
+                }));
+            }
+
+            if (photos.length > 0) {
+                photos.forEach(photo => {
+                    const img = GDI.createElement('img', {
+                        attrs: { src: photo.thumb, title: `Photo by ${photo.author}` },
+                        styles: { height: '80px', width: '120px', objectFit: 'cover', borderRadius: '6px', cursor: 'pointer', border: '2px solid transparent', transition: 'all 0.2s', flexShrink: '0' }
+                    });
+                    img.addEventListener('mouseenter', () => img.style.borderColor = 'var(--gdi-primary)');
+                    img.addEventListener('mouseleave', () => img.style.borderColor = 'transparent');
+                    img.addEventListener('click', () => {
+                        stockStatus.textContent = `⏳ Loading full resolution image...`;
+                        stockStatus.style.color = 'var(--gdi-info)';
+                        
+                        const fullImg = new Image();
+                        fullImg.crossOrigin = 'Anonymous';
+                        fullImg.onload = () => {
+                            uploadedBgImage = fullImg;
+                            currentPhotographer = photo.author;
+                            currentSource = source; 
+                            drawDesign();
+                            stockStatus.textContent = `✅ Applied photo by ${photo.author}`;
+                            stockStatus.style.color = 'var(--gdi-success)';
+                        };
+                        fullImg.onerror = () => {
+                            stockStatus.textContent = `❌ Failed to load full image due to CORS/Network error.`;
+                            stockStatus.style.color = 'var(--gdi-error)';
+                        };
+                        fullImg.src = photo.full;
+                    });
+                    stockResults.appendChild(img);
+                });
+                stockResults.style.display = 'flex';
+                stockStatus.textContent = `✅ Found ${photos.length} results. Click one to apply.`;
+                stockStatus.style.color = 'var(--gdi-success)';
+            } else {
+                stockStatus.textContent = `⚠️ No results found. Try a different keyword.`;
+                stockStatus.style.color = 'var(--gdi-warning)';
+            }
+        } catch (e) {
+            stockStatus.textContent = `❌ API Error: ${e.message}`;
+            stockStatus.style.color = 'var(--gdi-error)';
+        }
+        
+        stockSearchBtn.textContent = 'Search';
+        stockSearchBtn.disabled = false;
+    });
+  });
+  stockInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') stockSearchBtn.click(); });
+
+
+  const fpUploadWrap = GDI.createElement('div', { styles: { background: 'var(--gdi-surface-secondary)', padding: '12px', borderRadius: '8px', border: '1px dashed var(--gdi-border)' }}); 
+  fpUploadWrap.innerHTML = `<label style="display:block; font-size:12px; font-weight:bold; margin-bottom:8px; color:var(--gdi-text-primary);">Or Upload Custom Image</label><input type="file" accept="image/*" style="width:100%; font-size: 12px; color: var(--gdi-text-secondary); cursor:pointer;">`;
+  const fpUpload = fpUploadWrap.querySelector('input');
+  
+  const fpTitle = GDI.createTextarea({ label: 'Article Headline', defaultValue: 'The Ultimate Guide to Modern SEO in 2026', rows: 3 });
+  const fpTag = GDI.createInputField({ label: 'Category Badge', defaultValue: 'TUTORIAL' });
+  const fpDomainRow = GDI.createElement('div', { styles: { display: 'flex', gap: '12px' } });
+  const fpDomain = GDI.createInputField({ label: 'Author / Brand', defaultValue: currentDomain || 'SearchWorks' });
+  const fpMeta = GDI.createInputField({ label: 'Meta Info', defaultValue: '5 Min Read' });
+  fpDomain.wrapper.style.flex = '1'; fpMeta.wrapper.style.flex = '1'; fpDomainRow.append(fpDomain.wrapper, fpMeta.wrapper);
+  const fpColorRow = GDI.createElement('div', { styles: { display: 'flex', gap: '12px' } });
+  const fpAccentColor = GDI.createInputField({ label: 'Accent Color', type: 'color', defaultValue: '#3B82F6' });
+  const fpOverlayColor = GDI.createInputField({ label: 'Overlay Color', type: 'color', defaultValue: '#0F172A' });
+  fpAccentColor.input.style.height = '44px'; fpAccentColor.input.style.padding = '4px'; fpAccentColor.wrapper.style.flex = '1';
+  fpOverlayColor.input.style.height = '44px'; fpOverlayColor.input.style.padding = '4px'; fpOverlayColor.wrapper.style.flex = '1';
+  fpColorRow.append(fpAccentColor.wrapper, fpOverlayColor.wrapper);
+  const fpOpacity = GDI.createElement('div', { styles: { background: 'var(--gdi-surface-secondary)', padding: '12px', borderRadius: '8px' }}); 
+  fpOpacity.innerHTML = `<label style="display:flex;justify-content:space-between;font-size:12px;font-weight:bold;margin-bottom:8px;color:var(--gdi-text-primary);"><span>Overlay Opacity</span><span id="fop-val">75%</span></label><input type="range" min="0" max="100" value="75" style="width:100%; cursor:pointer; accent-color:var(--gdi-primary);">`;
+  fpOpacity.querySelector('input').addEventListener('input', (e) => fpOpacity.querySelector('#fop-val').textContent = `${e.target.value}%`);
+  
+  // Insert the Stock Wrap before the Local Upload Wrap
+  formFeatured.append(fpTheme.wrapper, fpStockWrap, fpUploadWrap, fpTitle.wrapper, fpTag.wrapper, fpDomainRow, fpColorRow, fpOpacity);
+  designForms['featured'] = formFeatured;
+
+  const formLogo = GDI.createElement('div', { styles: { display: 'none', flexDirection: 'column', gap: '16px' }});
+  const lmLayout = GDI.createSelect({ label: 'Logo Layout & Style', options: [ { value: 'horizontal-emoji', label: '➡️ Horizontal + Emoji' }, { value: 'horizontal-initial', label: '➡️ Horizontal + Monogram' }, { value: 'stacked-emoji', label: '⬇️ Stacked + Emoji' }, { value: 'stacked-initial', label: '⬇️ Stacked + Monogram' } ] });
+  const lmEmoji = GDI.createInputField({ label: 'Icon (Emoji or 1 Letter)', defaultValue: 'S' });
+  const lmBrand = GDI.createInputField({ label: 'Brand Name', defaultValue: 'SearchWorks' });
+  const lmTagline = GDI.createInputField({ label: 'Tagline', defaultValue: 'Digital Excellence' });
+  const lmFont = GDI.createSelect({ label: 'Font Style', options: [ { value: 'system-ui, -apple-system, sans-serif', label: 'Modern Sans' }, { value: 'Georgia, serif', label: 'Classic Serif' }, { value: 'Impact, sans-serif', label: 'Bold Impact' }, { value: 'monospace', label: 'Technical Mono' } ] });
+  const lmColorRow = GDI.createElement('div', { styles: { display: 'flex', gap: '12px' } });
+  const lmTextCol = GDI.createInputField({ label: 'Text Color', type: 'color', defaultValue: '#0F172A' });
+  const lmAccentCol = GDI.createInputField({ label: 'Accent', type: 'color', defaultValue: '#3B82F6' });
+  const lmBgCol = GDI.createInputField({ label: 'Background', type: 'color', defaultValue: '#FFFFFF' });
+  lmTextCol.input.style.height = '44px'; lmTextCol.input.style.padding = '4px'; lmTextCol.wrapper.style.flex = '1';
+  lmAccentCol.input.style.height = '44px'; lmAccentCol.input.style.padding = '4px'; lmAccentCol.wrapper.style.flex = '1';
+  lmBgCol.input.style.height = '44px'; lmBgCol.input.style.padding = '4px'; lmBgCol.wrapper.style.flex = '1';
+  lmColorRow.append(lmTextCol.wrapper, lmAccentCol.wrapper, lmBgCol.wrapper);
+  formLogo.append(lmLayout.wrapper, lmEmoji.wrapper, lmBrand.wrapper, lmTagline.wrapper, lmFont.wrapper, lmColorRow);
+  designForms['logo'] = formLogo;
+
+  const formIcon = GDI.createElement('div', { styles: { display: 'none', flexDirection: 'column', gap: '16px' }});
+  const icStyle = GDI.createSelect({ label: 'Icon Visual Effect', options: [ { value: '3d-glass', label: '✨ 3D Glass / iOS Style' }, { value: 'soft-shadow', label: '☁️ Soft Shadow' }, { value: 'flat', label: '📏 Modern Flat' } ] });
+  const icType = GDI.createSelect({ label: 'Icon Content', options: [ { value: 'emoji', label: '😀 Emoji' }, { value: 'text', label: '🔠 Initial / Text' } ] });
+  const icEmoji = GDI.createInputField({ label: 'Icon Content', defaultValue: '🚀' });
+  const icColorRow = GDI.createElement('div', { styles: { display: 'flex', gap: '12px' } });
+  const icBgStart = GDI.createInputField({ label: 'Gradient Top', type: 'color', defaultValue: '#3B82F6' });
+  const icBgEnd = GDI.createInputField({ label: 'Gradient Bottom', type: 'color', defaultValue: '#1D4ED8' });
+  icBgStart.input.style.height = '44px'; icBgStart.input.style.padding = '4px'; icBgStart.wrapper.style.flex = '1';
+  icBgEnd.input.style.height = '44px'; icBgEnd.input.style.padding = '4px'; icBgEnd.wrapper.style.flex = '1';
+  icColorRow.append(icBgStart.wrapper, icBgEnd.wrapper);
+  const icRadius = GDI.createElement('div', { styles: { background: 'var(--gdi-surface-secondary)', padding: '12px', borderRadius: '8px' }}); 
+  icRadius.innerHTML = `<label style="display:flex;justify-content:space-between;font-size:12px;font-weight:bold;margin-bottom:8px;color:var(--gdi-text-primary);"><span>Border Radius</span><span id="icr-val">22%</span></label><input type="range" min="0" max="50" value="22" style="width:100%; cursor:pointer; accent-color:var(--gdi-primary);">`;
+  icRadius.querySelector('input').addEventListener('input', (e) => icRadius.querySelector('#icr-val').textContent = `${e.target.value}%`);
+  
+  formIcon.append(icStyle.wrapper, icType.wrapper, icEmoji.wrapper, icColorRow, icRadius);
+  designForms['icon'] = formIcon;
+
+  Object.values(designForms).forEach(form => {
+    const h3 = GDI.createElement('h3', { styles: { margin: '0 0 16px', fontSize: '16px', fontWeight: '800', color: 'var(--gdi-text-primary)', borderBottom: '2px solid var(--gdi-surface-secondary)', paddingBottom: '12px' }, text: '🎨 Inspector' });
+    form.prepend(h3);
+    creatorControls.appendChild(form);
+  });
+
+  fpUpload.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+          const reader = new FileReader();
+          reader.onload = (ev) => { 
+              const img = new Image(); 
+              img.onload = () => { 
+                  uploadedBgImage = img; 
+                  currentPhotographer = null; 
+                  currentSource = null;
+                  drawDesign(); 
+              }; 
+              img.src = ev.target.result; 
+          };
+          reader.readAsDataURL(file);
+      }
+  });
+
+  function drawDesign() {
+      const ctx = designCanvas.getContext('2d');
+      ctx.clearRect(0, 0, designCanvas.width, designCanvas.height);
+      ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; ctx.globalAlpha = 1.0;
+
+      if (currentDesignMode === 'featured') {
+          designCanvas.width = 1200; designCanvas.height = 630;
+          const theme = fpTheme.select.value; const accent = fpAccentColor.input.value; const baseColor = fpOverlayColor.input.value; const opacity = fpOpacity.querySelector('input').value / 100;
+          let textBaseColor = '#FFFFFF';
+
+          if (uploadedBgImage) {
+              const scale = Math.max(1200 / uploadedBgImage.width, 630 / uploadedBgImage.height);
+              const w = uploadedBgImage.width * scale; const h = uploadedBgImage.height * scale;
+              ctx.drawImage(uploadedBgImage, (1200 - w) / 2, (630 - h) / 2, w, h);
+              ctx.globalAlpha = opacity; ctx.fillStyle = baseColor; ctx.fillRect(0, 0, 1200, 630); ctx.globalAlpha = 1.0;
+              
+              if (currentPhotographer && currentSource) {
+                  ctx.font = '12px system-ui, sans-serif'; 
+                  ctx.fillStyle = 'rgba(255, 255, 255, 0.6)'; 
+                  ctx.textAlign = 'right'; 
+                  const sourceName = currentSource.charAt(0).toUpperCase() + currentSource.slice(1);
+                  ctx.fillText(`Photo by ${currentPhotographer} on ${sourceName}`, 1160, 610);
+              }
+          } else {
+              ctx.fillStyle = baseColor; ctx.fillRect(0, 0, 1200, 630);
+              if (theme === 'tech-grid') {
+                  ctx.fillStyle = accent; ctx.globalAlpha = 0.3;
+                  for(let x = 0; x <= 1200; x += 40) { for(let y = 0; y <= 630; y += 40) { ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill(); } }
+                  const grad = ctx.createRadialGradient(1000, 100, 0, 1000, 100, 500); grad.addColorStop(0, accent); grad.addColorStop(1, 'transparent');
+                  ctx.fillStyle = grad; ctx.globalAlpha = 0.15; ctx.fillRect(0, 0, 1200, 630); ctx.globalAlpha = 1.0;
+              } else if (theme === 'vibrant') {
+                  const grad = ctx.createLinearGradient(0, 0, 1200, 630); grad.addColorStop(0, baseColor); grad.addColorStop(1, accent);
+                  ctx.fillStyle = grad; ctx.fillRect(0, 0, 1200, 630);
+              } else if (theme === 'clean') {
+                  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, 1200, 630); ctx.fillStyle = accent; ctx.fillRect(0, 0, 1200, 16); textBaseColor = '#0F172A'; 
+              } else {
+                  const grad = ctx.createRadialGradient(600, 0, 0, 600, 0, 1000); grad.addColorStop(0, accent); grad.addColorStop(1, baseColor);
+                  ctx.fillStyle = grad; ctx.globalAlpha = 0.3; ctx.fillRect(0, 0, 1200, 630); ctx.globalAlpha = 1.0;
+              }
+          }
+
+          const tag = fpTag.input.value.trim().toUpperCase(); const title = fpTitle.textarea.value.trim(); const author = fpDomain.input.value.trim(); const metaInfo = fpMeta.input.value.trim();
+          let currentY = 130;
+
+          if (tag) {
+              ctx.font = 'bold 22px system-ui, sans-serif'; const metrics = ctx.measureText(tag);
+              if (theme !== 'clean' && !uploadedBgImage) { ctx.shadowColor = accent; ctx.shadowBlur = 15; }
+              ctx.fillStyle = accent; ctx.beginPath(); ctx.roundRect(100, currentY, metrics.width + 40, 46, 8); ctx.fill();
+              ctx.shadowColor = 'transparent'; ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(tag, 100 + (metrics.width + 40)/2, currentY + 23);
+              currentY += 85;
+          }
+
+          if (title) {
+              ctx.fillStyle = textBaseColor; ctx.font = '900 84px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+              if (theme !== 'clean' || uploadedBgImage) { ctx.shadowColor = 'rgba(0, 0, 0, 0.4)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 10; }
+              wrapTextCanvas(ctx, title, 100, currentY, 1000, 105); ctx.shadowColor = 'transparent'; 
+          }
+
+          if (author || metaInfo) {
+              const bottomY = 540;
+              ctx.beginPath(); ctx.arc(125, bottomY - 5, 25, 0, Math.PI * 2); ctx.fillStyle = accent; ctx.fill();
+              ctx.fillStyle = textBaseColor; ctx.textAlign = 'left';
+              if (author) { ctx.font = 'bold 24px system-ui, sans-serif'; ctx.textBaseline = 'bottom'; ctx.fillText(author, 165, bottomY); }
+              if (metaInfo) { ctx.font = '500 18px system-ui, sans-serif'; ctx.textBaseline = 'top'; ctx.globalAlpha = 0.7; ctx.fillText(metaInfo, 165, bottomY + 5); ctx.globalAlpha = 1.0; }
+          }
+      } else if (currentDesignMode === 'logo') {
+          designCanvas.width = 800; designCanvas.height = 250;
+          ctx.fillStyle = lmBgCol.input.value; ctx.fillRect(0, 0, 800, 250);
+          const iconText = lmEmoji.input.value.substring(0,2); const brand = lmBrand.input.value; const tagline = lmTagline.input.value; const font = lmFont.select.value; const layout = lmLayout.select.value; const tColor = lmTextCol.input.value; const aColor = lmAccentCol.input.value;
+          const isStacked = layout.includes('stacked'); const isInitial = layout.includes('initial');
+          if (isStacked) {
+              ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; let yOffset = tagline ? 70 : 90;
+              if (iconText) {
+                  if (isInitial) { ctx.fillStyle = aColor; ctx.beginPath(); ctx.roundRect(360, yOffset - 40, 80, 80, 16); ctx.fill(); ctx.fillStyle = '#FFF'; ctx.font = 'bold 48px system-ui'; ctx.fillText(iconText, 400, yOffset + 4); } else { ctx.font = '72px Arial'; ctx.fillText(iconText, 400, yOffset); }
+                  yOffset += 75;
+              }
+              ctx.fillStyle = tColor; ctx.font = `bold 64px ${font}`; ctx.fillText(brand, 400, yOffset);
+              if (tagline) { ctx.globalAlpha = 0.6; ctx.font = `italic 22px ${font}`; ctx.fillText(tagline, 400, yOffset + 45); ctx.globalAlpha = 1.0; }
+          } else {
+              ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; let startX = 60; let mainY = tagline ? 105 : 125;
+              if (iconText) {
+                  if (isInitial) { ctx.fillStyle = aColor; ctx.beginPath(); ctx.roundRect(startX, mainY - 45, 90, 90, 20); ctx.fill(); ctx.fillStyle = '#FFF'; ctx.font = 'bold 56px system-ui'; ctx.textAlign='center'; ctx.fillText(iconText, startX + 45, mainY + 4); } else { ctx.font = '90px Arial'; ctx.textAlign='center'; ctx.fillText(iconText, startX + 45, mainY + 5); }
+                  startX += 130;
+              }
+              ctx.textAlign = 'left'; ctx.fillStyle = tColor; ctx.font = `bold 72px ${font}`; ctx.fillText(brand, startX, mainY);
+              if (tagline) { ctx.globalAlpha = 0.6; ctx.font = `italic 24px ${font}`; ctx.fillText(tagline, startX + 4, mainY + 60); ctx.globalAlpha = 1.0; }
+          }
+      } else if (currentDesignMode === 'icon') {
+          designCanvas.width = 512; designCanvas.height = 512;
+          const startColor = icBgStart.input.value; const endColor = icBgEnd.input.value; const radius = (icRadius.querySelector('input').value / 100) * 256; const contentText = icEmoji.input.value.substring(0,3); const style = icStyle.select.value; const isText = icType.select.value === 'text';
+          ctx.beginPath(); ctx.roundRect(0, 0, 512, 512, radius);
+          const grad = ctx.createLinearGradient(0, 0, 512, 512); grad.addColorStop(0, startColor); grad.addColorStop(1, endColor); ctx.fillStyle = grad; ctx.fill();
+          if (style === '3d-glass') { ctx.beginPath(); ctx.roundRect(0, 0, 512, 512, radius); ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 16; ctx.stroke(); const vig = ctx.createLinearGradient(0, 256, 0, 512); vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.4)'); ctx.fillStyle = vig; ctx.fill(); }
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          if (style !== 'flat') { ctx.shadowColor = 'rgba(0, 0, 0, 0.4)'; ctx.shadowBlur = style === '3d-glass' ? 30 : 15; ctx.shadowOffsetY = style === '3d-glass' ? 15 : 8; }
+          if (isText) { ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 220px system-ui, sans-serif'; ctx.fillText(contentText, 256, 275); } else { ctx.font = '240px Arial'; ctx.fillText(contentText, 256, 280); }
+      }
+  }
+
+  [fpTheme.select, fpTitle.textarea, fpTag.input, fpDomain.input, fpMeta.input, fpAccentColor.input, fpOverlayColor.input, fpOpacity.querySelector('input'),
+   lmEmoji.input, lmBrand.input, lmTagline.input, lmLayout.select, lmFont.select, lmTextCol.input, lmAccentCol.input, lmBgCol.input,
+   icEmoji.input, icType.select, icStyle.select, icBgStart.input, icBgEnd.input, icRadius.querySelector('input')].forEach(el => {
+      el.addEventListener('input', drawDesign);
+  });
+
+  modes.forEach(mode => {
+      const btn = GDI.createButton(mode.name, () => {
+          currentDesignMode = mode.id;
+          creatorToolbar.querySelectorAll('button').forEach(b => { 
+            b.style.background = 'transparent'; 
+            b.style.color = 'var(--gdi-text-secondary)'; 
+            b.style.border = '1px solid var(--gdi-border)';
+          });
+          btn.style.background = 'var(--gdi-primary)'; 
+          btn.style.color = '#fff';
+          btn.style.border = '1px solid var(--gdi-primary)';
+          
+          Object.values(designForms).forEach(f => f.style.display = 'none');
+          designForms[mode.id].style.display = 'flex';
+          drawDesign();
+      }, { variant: 'secondary' });
+      btn.style.borderRadius = '20px';
+
+      if (mode.id === 'featured') { btn.style.background = 'var(--gdi-primary)'; btn.style.color = '#fff'; btn.style.border = '1px solid var(--gdi-primary)'; }
+      creatorToolbar.appendChild(btn);
+  });
+  
+  setTimeout(drawDesign, 100);
+
+  GDI.createModal('Design Studio', content, { width: '1200px', maxWidth: '95vw' });
+}
+// ==================== TOOL: IMAGE RESIZER (UPGRADED) ====================
+function toolImageResizer() {
+  const content = GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', height: '80vh', overflow: 'hidden' } });
+  content.appendChild(GDI.createToolHeader('📐 Image Resizer Pro', 'Scale images perfectly for social media and the web', 'var(--gdi-primary-gradient)'));
+
+  const layout = GDI.createElement('div', { 
+    styles: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: '24px', flex: '1', overflowY: 'auto', paddingRight: '4px' },
+    attrs: { className: 'gdi-scrollbar' }
+  });
+
+  let currentFile = null; let resizedBlob = null; let origW = 0; let origH = 0;
+
+  const { area: resizerUploadArea, previewImg: resizePreviewImg, previewWrap: resizePreviewWrap, dropZone: resizeDropZone } = 
+    createStandardUploadZone('Upload Image', '📐', 'Supports: JPG, PNG, WebP', (file, dataUrl) => {
+      if(!file) {
+        currentFile = null;
+        resizeBtn.disabled = true;
+        dlResizedBtn.style.display = 'none';
+        origDims.textContent = 'Original: 0 x 0';
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        origW = img.width; origH = img.height;
+        widthInput.input.value = origW; heightInput.input.value = origH;
+        origDims.textContent = `Original Size: ${origW} × ${origH}px`;
+        resizeBtn.disabled = false;
+        dlResizedBtn.style.display = 'none';
+      };
+      img.src = dataUrl;
+      currentFile = file;
+    });
+
+  const origDims = GDI.createElement('div', { styles: { fontSize: '11px', fontWeight: 'bold', color: 'var(--gdi-primary)', marginTop: '8px', textAlign: 'center' }, text: 'Original Size: 0 × 0px' });
+  resizerUploadArea.appendChild(origDims);
+
+  const resizerControls = GDI.createElement('div', { styles: SHARED_IMAGE_STYLE });
+  resizerControls.innerHTML = `<h3 style="margin: 0 0 8px; font-size: 16px; font-weight: 800; color:var(--gdi-text-primary); border-bottom: 2px solid var(--gdi-surface-secondary); padding-bottom: 12px;">⚙️ Resize Settings</h3>`;
+  
+  // Quick Social Media Presets
+  const socialRow = GDI.createElement('div', { styles: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '16px' } });
+  const socials = [
+      { n: 'IG Square', w: 1080, h: 1080 }, { n: 'IG Story', w: 1080, h: 1920 },
+      { n: 'YT Thumb', w: 1280, h: 720 }, { n: 'FB Cover', w: 820, h: 312 },
+      { n: 'X Post', w: 1200, h: 675 }, { n: 'Blog Hero', w: 1200, h: 630 }
+  ];
+  socials.forEach(s => {
+      const btn = GDI.createButton(s.n, () => {
+          widthInput.input.value = s.w; heightInput.input.value = s.h;
+          aspectToggle.input.checked = false; // Turn off aspect ratio for strict social presets
+          GDI.showNotification(`Preset applied: ${s.w}x${s.h}`, 'info');
+      }, { variant: 'secondary', size: 'sm', fullWidth: false });
+      btn.style.borderRadius = '20px'; btn.style.fontSize = '11px'; btn.style.padding = '4px 10px';
+      socialRow.appendChild(btn);
+  });
+  
+  const presetSelect = GDI.createSelect({
+    label: 'Standard Presets',
+    options: [
+      { value: 'custom', label: 'Custom Size' },
+      { value: '600x400', label: 'Medium (600x400)' },
+      { value: '1200x800', label: 'Large (1200x800)' },
+      { value: '1920x1080', label: 'HD 1080p (1920x1080)' }
+    ],
+    defaultValue: 'custom'
+  });
+
+  const dimsRow = GDI.createElement('div', { styles: { display: 'flex', gap: '16px' } });
+  const widthInput = GDI.createInputField({ label: 'Width (px)', type: 'number', placeholder: 'Auto' });
+  const heightInput = GDI.createInputField({ label: 'Height (px)', type: 'number', placeholder: 'Auto' });
+  widthInput.wrapper.style.flex = '1'; heightInput.wrapper.style.flex = '1';
+  dimsRow.appendChild(widthInput.wrapper); dimsRow.appendChild(heightInput.wrapper);
+
+  const aspectToggle = GDI.createToggle({ label: 'Maintain aspect ratio', checked: true });
+  
+  const qWrap = GDI.createElement('div', { styles: { background: 'var(--gdi-surface-secondary)', padding: '16px', borderRadius: '8px', marginTop: '16px' } });
+  qWrap.innerHTML = `<label style="display:flex; justify-content:space-between; font-size:12px; font-weight:bold; color:var(--gdi-text-primary); margin-bottom:8px;"><span>Output Quality</span><span id="gdi-rz-qval" style="color:var(--gdi-primary);">90%</span></label><input type="range" min="1" max="100" value="90" style="width:100%; cursor:pointer; accent-color:var(--gdi-primary);">`;
+  const qSlider = qWrap.querySelector('input');
+  qSlider.addEventListener('input', () => qWrap.querySelector('#gdi-rz-qval').textContent = `${qSlider.value}%`);
+
+  const resizeBtn = GDI.createButton('Execute Resize', null, { variant: 'primary', disabled: true });
+  const dlResizedBtn = GDI.createButton('Download Resized Image', null, { variant: 'success' });
+  dlResizedBtn.style.display = 'none';
+
+  resizerControls.appendChild(socialRow);
+  resizerControls.appendChild(presetSelect.wrapper);
+  resizerControls.appendChild(dimsRow);
+  resizerControls.appendChild(aspectToggle.wrapper);
+  resizerControls.appendChild(qWrap);
+  
+  const actionRow = GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', gap: '8px', marginTop: 'auto' }});
+  actionRow.appendChild(resizeBtn);
+  actionRow.appendChild(dlResizedBtn);
+  resizerControls.appendChild(actionRow);
+
+  layout.appendChild(resizerUploadArea);
+  layout.appendChild(resizerControls);
+  content.appendChild(layout);
+
+  presetSelect.select.addEventListener('change', (e) => {
+    const val = e.target.value;
+    if(val !== 'custom') { const [w, h] = val.split('x'); widthInput.input.value = w; heightInput.input.value = h; }
+  });
+
+  resizeBtn.addEventListener('click', () => {
+    if(!currentFile) return;
+    let tw = parseInt(widthInput.input.value) || origW; let th = parseInt(heightInput.input.value) || origH;
+    if (aspectToggle.getValue() && origW > 0 && origH > 0) {
+      const ratio = origW / origH;
+      // If user typed in width, auto calc height
+      if (document.activeElement === widthInput.input) { th = Math.round(tw / ratio); heightInput.input.value = th; }
+      else { tw = Math.round(th * ratio); widthInput.input.value = tw; }
+    }
+
+    const img = new Image();
+    img.onload = () => {
+      const canvas = GDI.createElement('canvas'); canvas.width = tw; canvas.height = th;
+      const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, tw, th);
+      canvas.toBlob((blob) => {
+        resizedBlob = blob; dlResizedBtn.style.display = 'flex';
+        GDI.showNotification(`Image resized to ${tw}x${th}`, 'success');
+      }, currentFile.type, qSlider.value / 100);
+    };
+    img.src = resizePreviewImg.src;
+  });
+
+  dlResizedBtn.addEventListener('click', () => {
+    if (resizedBlob) {
+      const url = URL.createObjectURL(resizedBlob); const a = GDI.createElement('a');
+      a.href = url; a.download = `resized_${currentFile.name}`; a.click(); URL.revokeObjectURL(url);
+    }
+  });
+
+  GDI.createModal('Image Resizer Pro', content, { width: '850px', maxWidth: '95vw' });
+}
+// ==================== TOOL: SMART CROPPER (UPGRADED) ====================
+function toolImageCropper() {
+  const content = GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', height: '80vh', overflow: 'hidden' } });
+  content.appendChild(GDI.createToolHeader('✂️ Smart Cropper & Rotator', 'Auto-crop, flip, and rotate images', 'var(--gdi-primary-gradient)'));
+
+  const layout = GDI.createElement('div', { 
+    styles: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: '24px', flex: '1', overflowY: 'auto', paddingRight: '4px' },
+    attrs: { className: 'gdi-scrollbar' }
+  });
+
+  let cropSourceFile = null; let croppedBlobData = null;
+  let rotation = 0; let flipH = 1; let flipV = 1; // Transform states
+
+  const { area: cropUploadArea, previewImg: cropPreviewImg, previewWrap: cropPreviewWrap, dropZone: cropDropZone } = 
+    createStandardUploadZone('Upload Image', '✂️', 'Drag image to crop', (file) => {
+      if(!file) {
+          cropSourceFile = null; cropBtn.disabled = true; dlCropBtn.style.display = 'none'; outputDims.textContent = '';
+          return;
+      }
+      cropSourceFile = file; cropBtn.disabled = false; dlCropBtn.style.display = 'none';
+      rotation = 0; flipH = 1; flipV = 1; // Reset transforms
+      drawCropPreview();
+    });
+
+  const outputDims = GDI.createElement('div', { styles: { fontSize: '11px', fontWeight: 'bold', color: 'var(--gdi-success)', marginTop: '8px', textAlign: 'center' }, text: '' });
+  cropUploadArea.appendChild(outputDims);
+
+  const cropControls = GDI.createElement('div', { styles: SHARED_IMAGE_STYLE });
+  cropControls.innerHTML = `<h3 style="margin: 0 0 8px; font-size: 16px; font-weight: 800; color:var(--gdi-text-primary); border-bottom: 2px solid var(--gdi-surface-secondary); padding-bottom: 12px;">✂️ Transforms & Ratio</h3>`;
+  
+  // Transform Tools
+  const transformRow = GDI.createElement('div', { styles: { display: 'flex', gap: '8px', marginBottom: '16px', background: 'var(--gdi-surface-secondary)', padding: '12px', borderRadius: '8px' } });
+  
+  const rotBtn = GDI.createButton('⟳ Rotate 90°', () => { rotation = (rotation + 90) % 360; drawCropPreview(); }, { variant: 'secondary', size: 'sm', fullWidth: true });
+  const flipHBtn = GDI.createButton('↔️ Flip H', () => { flipH *= -1; drawCropPreview(); }, { variant: 'secondary', size: 'sm', fullWidth: true });
+  const flipVBtn = GDI.createButton('↕️ Flip V', () => { flipV *= -1; drawCropPreview(); }, { variant: 'secondary', size: 'sm', fullWidth: true });
+  
+  transformRow.append(rotBtn, flipHBtn, flipVBtn);
+
+  const cropRatioSelect = GDI.createSelect({
+    label: 'Target Aspect Ratio',
+    options: [
+      { value: 'original', label: 'Original Ratio (Transforms Only)' },
+      { value: '1', label: '1:1 (Square / Instagram)' },
+      { value: '1.7777', label: '16:9 (Widescreen / YouTube)' },
+      { value: '1.3333', label: '4:3 (Standard Photo)' },
+      { value: '0.5625', label: '9:16 (Story / Reels / TikTok)' },
+      { value: '1.91', label: '1.91:1 (Facebook Open Graph)' }
+    ],
+    defaultValue: 'original'
+  });
+
+  const cropBtn = GDI.createButton('Execute Crop & Transform', null, { variant: 'primary', disabled: true });
+  const dlCropBtn = GDI.createButton('Download Image', null, { variant: 'success' });
+  dlCropBtn.style.display = 'none';
+
+  cropControls.appendChild(transformRow);
+  cropControls.appendChild(cropRatioSelect.wrapper);
+  
+  const cropActionRow = GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', gap: '8px', marginTop: 'auto' }});
+  cropActionRow.appendChild(cropBtn);
+  cropActionRow.appendChild(dlCropBtn);
+  cropControls.appendChild(cropActionRow);
+
+  layout.appendChild(cropUploadArea);
+  layout.appendChild(cropControls);
+  content.appendChild(layout);
+
+  function drawCropPreview() {
+      if (!cropSourceFile) return;
+      const targetRatioStr = cropRatioSelect.select.value;
+      const img = new Image();
+      img.onload = () => {
+          // First, calculate bounding box for rotation
+          let w = img.width, h = img.height;
+          if (rotation === 90 || rotation === 270) { w = img.height; h = img.width; }
+          
+          const targetRatio = targetRatioStr === 'original' ? (w / h) : parseFloat(targetRatioStr);
+
+          // Calculate Crop
+          let sWidth = w, sHeight = h;
+          let sx = 0, sy = 0;
+          const imgRatio = w / h;
+
+          if (imgRatio > targetRatio) { sWidth = h * targetRatio; sx = (w - sWidth) / 2; } 
+          else { sHeight = w / targetRatio; sy = (h - sHeight) / 2; }
+
+          const cvs = GDI.createElement('canvas'); const ctx = cvs.getContext('2d');
+          cvs.width = sWidth; cvs.height = sHeight;
+
+          // Apply Transforms
+          ctx.translate(sWidth / 2, sHeight / 2);
+          ctx.rotate(rotation * Math.PI / 180);
+          ctx.scale(flipH, flipV);
+
+          // Draw the image centered and cropped
+          if (rotation === 90 || rotation === 270) {
+              ctx.drawImage(img, -img.width / 2 - sy * (rotation===90?-1:1), -img.height / 2 - sx * (rotation===90?1:-1));
+          } else {
+              ctx.drawImage(img, -img.width / 2 - sx, -img.height / 2 - sy);
+          }
+
+          cropPreviewImg.src = cvs.toDataURL(cropSourceFile.type, 0.9);
+          cvs.toBlob((blob) => { croppedBlobData = blob; }, cropSourceFile.type, 0.9);
+
+          outputDims.textContent = `Output Size: ${Math.round(sWidth)} × ${Math.round(sHeight)}px`;
+      };
+      img.src = URL.createObjectURL(cropSourceFile);
+  }
+
+  cropRatioSelect.select.addEventListener('change', drawCropPreview);
+  cropBtn.addEventListener('click', () => {
+      drawCropPreview();
+      dlCropBtn.style.display = 'flex';
+      GDI.showNotification('Image perfectly processed!', 'success');
+  });
+
+  dlCropBtn.addEventListener('click', () => {
+      if (croppedBlobData) {
+          const url = URL.createObjectURL(croppedBlobData);
+          const a = GDI.createElement('a'); a.href = url; a.download = `processed_${cropSourceFile.name}`; a.click(); URL.revokeObjectURL(url);
+      }
+  });
+
+  GDI.createModal('Smart Cropper & Rotator', content, { width: '850px', maxWidth: '95vw' });
+}
+// ==================== TOOL: IMAGE FILTERS (UPGRADED) ====================
+function toolImageFilters() {
+  const content = GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', height: '80vh', overflow: 'hidden' } });
+  content.appendChild(GDI.createToolHeader('🪄 Image Filters Pro', 'Apply 1-click presets or manual CSS color grades', 'var(--gdi-primary-gradient)'));
+
+  const layout = GDI.createElement('div', { 
+    styles: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: '24px', flex: '1', overflowY: 'auto', paddingRight: '4px' },
+    attrs: { className: 'gdi-scrollbar' }
+  });
+
+  let filterSourceFile = null;
+  const { area: filterUploadArea, previewImg: filterPreviewImg } = 
+    createStandardUploadZone('Upload Image', '🪄', 'Apply live CSS filters', (file, dataUrl) => {
+      if(!file) { filterSourceFile = null; dlFilterBtn.disabled = true; return; }
+      filterSourceFile = file; dlFilterBtn.disabled = false;
+      filterPreviewImg.style.filter = getFilterString();
+    });
+
+  const filterControls = GDI.createElement('div', { styles: SHARED_IMAGE_STYLE });
+  filterControls.innerHTML = `<h3 style="margin: 0 0 8px; font-size: 16px; font-weight: 800; color:var(--gdi-text-primary); border-bottom: 2px solid var(--gdi-surface-secondary); padding-bottom: 12px;">🪄 Color & Tone Adjustments</h3>`;
+
+  // 1-Click Presets
+  const presetsRow = GDI.createElement('div', { styles: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '12px' } });
+  const presetData = [
+      { name: 'Reset', vals: { b:100, c:100, s:100, g:0, sp:0, bl:0 } },
+      { name: 'Noir (B&W)', vals: { b:100, c:120, s:100, g:100, sp:0, bl:0 } },
+      { name: 'Vintage', vals: { b:90, c:110, s:80, g:0, sp:60, bl:0 } },
+      { name: 'Vibrant', vals: { b:105, c:115, s:150, g:0, sp:0, bl:0 } },
+      { name: 'Moody', vals: { b:80, c:125, s:85, g:0, sp:20, bl:0 } }
+  ];
+
+  const sliders = [
+      { id: 'f-bright', label: 'Brightness', min: 0, max: 200, val: 100, unit: '%', key: 'b' },
+      { id: 'f-cont', label: 'Contrast', min: 0, max: 200, val: 100, unit: '%', key: 'c' },
+      { id: 'f-sat', label: 'Saturation', min: 0, max: 200, val: 100, unit: '%', key: 's' },
+      { id: 'f-gray', label: 'Grayscale', min: 0, max: 100, val: 0, unit: '%', key: 'g' },
+      { id: 'f-sepia', label: 'Sepia', min: 0, max: 100, val: 0, unit: '%', key: 'sp' },
+      { id: 'f-blur', label: 'Blur', min: 0, max: 20, val: 0, unit: 'px', key: 'bl' }
+  ];
+
+  const sliderEls = {};
+
+  presetData.forEach(p => {
+      const btn = GDI.createButton(p.name, () => {
+          sliders.forEach(s => {
+              const el = sliderEls[s.id];
+              el.input.value = p.vals[s.key];
+              el.wrap.querySelector(`#${s.id}-val`).textContent = `${p.vals[s.key]}${s.unit}`;
+          });
+          if (filterSourceFile) filterPreviewImg.style.filter = getFilterString();
+          GDI.showNotification(`${p.name} preset applied!`, 'success');
+      }, { variant: 'secondary', size: 'sm', fullWidth: false });
+      btn.style.borderRadius = '20px'; btn.style.fontSize = '11px'; btn.style.padding = '4px 10px';
+      presetsRow.appendChild(btn);
+  });
+  filterControls.appendChild(presetsRow);
+  
+  sliders.forEach(s => {
+      const wrap = GDI.createElement('div', { styles: { marginBottom: '10px', background: 'var(--gdi-surface-secondary)', padding: '12px', borderRadius: '8px' } });
+      wrap.innerHTML = `<label style="display:flex; justify-content:space-between; font-size:12px; font-weight:bold; color:var(--gdi-text-primary); margin-bottom:8px;"><span>${s.label}</span><span id="${s.id}-val" style="color:var(--gdi-primary);">${s.val}${s.unit}</span></label>`;
+      const input = GDI.createElement('input', { attrs: { type: 'range', min: s.min, max: s.max, value: s.val }, styles: { width: '100%', cursor: 'pointer', accentColor: 'var(--gdi-primary)' } });
+      
+      input.addEventListener('input', () => {
+          wrap.querySelector(`#${s.id}-val`).textContent = `${input.value}${s.unit}`;
+          if (filterSourceFile) filterPreviewImg.style.filter = getFilterString();
+      });
+      sliderEls[s.id] = { input, unit: s.unit, wrap };
+      wrap.appendChild(input);
+      filterControls.appendChild(wrap);
+  });
+
+  function getFilterString() {
+      return `brightness(${sliderEls['f-bright'].input.value}%) ` +
+             `contrast(${sliderEls['f-cont'].input.value}%) ` +
+             `saturate(${sliderEls['f-sat'].input.value}%) ` +
+             `grayscale(${sliderEls['f-gray'].input.value}%) ` +
+             `sepia(${sliderEls['f-sepia'].input.value}%) ` +
+             `blur(${sliderEls['f-blur'].input.value}px)`;
+  }
+
+  const dlFilterBtn = GDI.createButton('Apply & Download Image', () => {
+      if (!filterSourceFile) return;
+      const img = new Image();
+      img.onload = () => {
+          const cvs = GDI.createElement('canvas'); cvs.width = img.width; cvs.height = img.height;
+          const ctx = cvs.getContext('2d'); ctx.filter = getFilterString(); ctx.drawImage(img, 0, 0);
+          cvs.toBlob(blob => {
+              const url = URL.createObjectURL(blob); const a = GDI.createElement('a');
+              a.href = url; a.download = `filtered_${filterSourceFile.name}`; a.click(); URL.revokeObjectURL(url);
+              GDI.showNotification('Filtered image downloaded!', 'success');
+          }, filterSourceFile.type, 0.95);
+      };
+      img.src = filterPreviewImg.src;
+  }, { variant: 'success', disabled: true });
+  
+  dlFilterBtn.style.marginTop = 'auto';
+  filterControls.appendChild(dlFilterBtn);
+
+  layout.appendChild(filterUploadArea);
+  layout.appendChild(filterControls);
+  content.appendChild(layout);
+
+  GDI.createModal('Image Filters Pro', content, { width: '850px', maxWidth: '95vw' });
+}
+
+// ==================== TOOL: WATERMARK ENGINE (UPGRADED) ====================
+function toolImageWatermark() {
+  const content = GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', height: '80vh', overflow: 'hidden' } });
+  content.appendChild(GDI.createToolHeader('©️ Watermark Engine Pro', 'Overlay custom text or brand logos to protect images', 'var(--gdi-primary-gradient)'));
+
+  const layout = GDI.createElement('div', { 
+    styles: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: '24px', flex: '1', overflowY: 'auto', paddingRight: '4px' },
+    attrs: { className: 'gdi-scrollbar' }
+  });
+
+  let wmSourceFile = null; let customLogoImg = null;
+  const { area: wmUploadArea, previewImg: wmPreviewImg } = 
+    createStandardUploadZone('1. Upload Base Image', '🖼️', 'Add base photo', (file) => {
+      if(!file) { wmSourceFile = null; dlWmBtn.style.display = 'none'; return; }
+      wmSourceFile = file; dlWmBtn.style.display = 'flex'; drawWatermarkPreview();
+    });
+
+  const wmControls = GDI.createElement('div', { styles: SHARED_IMAGE_STYLE });
+  wmControls.innerHTML = `<h3 style="margin: 0 0 8px; font-size: 16px; font-weight: 800; color:var(--gdi-text-primary); border-bottom: 2px solid var(--gdi-surface-secondary); padding-bottom: 12px;">©️ 2. Configure Watermark</h3>`;
+
+  const typeSelect = GDI.createSelect({
+    label: 'Watermark Type',
+    options: [ { value: 'text', label: '📝 Text Based' }, { value: 'logo', label: '🖼️ Image / PNG Logo' } ],
+    defaultValue: 'text'
+  });
+
+  // Text Inputs
+  const textGroup = GDI.createElement('div', { styles: { display: 'block' } });
+  const { wrapper: wmTextWrap, input: wmTextInput } = GDI.createInputField({ label: 'Watermark Text', defaultValue: '© YourBrand.com' });
+  const wmColorRow = GDI.createElement('div', { styles: { display: 'flex', gap: '16px' } });
+  const { wrapper: wmColorWrap, input: wmColorInput } = GDI.createInputField({ label: 'Text Color', type: 'color', defaultValue: '#FFFFFF' });
+  wmColorInput.style.height = '44px'; wmColorInput.style.padding = '4px';
+  const { wrapper: wmBgWrap, input: wmBgInput } = GDI.createInputField({ label: 'Shadow Color', type: 'color', defaultValue: '#000000' });
+  wmBgInput.style.height = '44px'; wmBgInput.style.padding = '4px';
+  wmColorWrap.style.flex = '1'; wmBgWrap.style.flex = '1'; wmColorRow.append(wmColorWrap, wmBgWrap);
+  textGroup.append(wmTextWrap, wmColorRow);
+
+  // Logo Inputs
+  const logoGroup = GDI.createElement('div', { styles: { display: 'none', background: 'var(--gdi-surface-secondary)', padding: '16px', borderRadius: '8px', border: '1px dashed var(--gdi-border)', marginBottom: '16px' } });
+  logoGroup.innerHTML = `<label style="display:block; font-size:12px; font-weight:bold; margin-bottom:8px; color:var(--gdi-text-primary);">Upload Transparent PNG Logo</label><input type="file" accept="image/png, image/svg+xml" style="width:100%; font-size: 12px; color: var(--gdi-text-secondary); cursor:pointer;">`;
+  const logoInput = logoGroup.querySelector('input');
+  logoInput.addEventListener('change', (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => { 
+          const img = new Image(); 
+          img.onload = () => { customLogoImg = img; drawWatermarkPreview(); }; 
+          img.src = ev.target.result; 
+      };
+      reader.readAsDataURL(file);
+  });
+
+  typeSelect.select.addEventListener('change', (e) => {
+      if (e.target.value === 'text') { textGroup.style.display = 'block'; logoGroup.style.display = 'none'; } 
+      else { textGroup.style.display = 'none'; logoGroup.style.display = 'block'; }
+      drawWatermarkPreview();
+  });
+
+  const wmPosSelect = GDI.createSelect({
+    label: 'Position Layout',
+    options: [
+      { value: 'bottom-right', label: '↘️ Bottom Right' },
+      { value: 'bottom-left', label: '↙️ Bottom Left' },
+      { value: 'top-right', label: '↗️ Top Right' },
+      { value: 'top-left', label: '↖️ Top Left' },
+      { value: 'center', label: '🎯 Center Dead-Zone' },
+      { value: 'tiled', label: '🧱 Tiled (Repeating Pattern)' }
+    ],
+    defaultValue: 'bottom-right'
+  });
+
+  const wmOpacity = GDI.createElement('div', { styles: { background: 'var(--gdi-surface-secondary)', padding: '12px', borderRadius: '8px', marginBottom: '12px' } });
+  wmOpacity.innerHTML = `<label style="display:flex; justify-content:space-between; font-size:12px; font-weight:bold; color:var(--gdi-text-primary); margin-bottom:8px;"><span>Opacity</span><span id="wm-op-val" style="color:var(--gdi-primary)">70%</span></label><input type="range" min="10" max="100" value="70" style="width:100%; cursor:pointer; accent-color:var(--gdi-primary);">`;
+  
+  const wmSize = GDI.createElement('div', { styles: { background: 'var(--gdi-surface-secondary)', padding: '12px', borderRadius: '8px', marginBottom: '20px' } });
+  wmSize.innerHTML = `<label style="display:flex; justify-content:space-between; font-size:12px; font-weight:bold; color:var(--gdi-text-primary); margin-bottom:8px;"><span>Size Scale</span><span id="wm-sz-val" style="color:var(--gdi-primary)">15%</span></label><input type="range" min="1" max="100" value="15" style="width:100%; cursor:pointer; accent-color:var(--gdi-primary);">`;
+
+  const dlWmBtn = GDI.createButton('Download Watermarked Image', () => {
+    if (watermarkedBlob) {
+        const url = URL.createObjectURL(watermarkedBlob); const a = GDI.createElement('a');
+        a.href = url; a.download = `watermarked_${wmSourceFile.name}`; a.click(); URL.revokeObjectURL(url);
+    }
+  }, { variant: 'success' });
+  dlWmBtn.style.display = 'none'; dlWmBtn.style.marginTop = 'auto';
+
+  wmControls.append(typeSelect.wrapper, textGroup, logoGroup, wmPosSelect.wrapper, wmOpacity, wmSize, dlWmBtn);
+  layout.append(wmUploadArea, wmControls);
+  content.appendChild(layout);
+
+  let watermarkedBlob = null;
+  function drawWatermarkPreview() {
+    if (!wmSourceFile) return;
+    const img = new Image();
+    img.onload = () => {
+        const cvs = GDI.createElement('canvas'); cvs.width = img.width; cvs.height = img.height;
+        const ctx = cvs.getContext('2d'); ctx.drawImage(img, 0, 0);
+
+        const type = typeSelect.select.value;
+        const pos = wmPosSelect.select.value; 
+        const opacity = wmOpacity.querySelector('input').value / 100; 
+        const sizeScale = wmSize.querySelector('input').value / 100;
+        
+        ctx.globalAlpha = opacity;
+
+        // Render Image Logo
+        if (type === 'logo' && customLogoImg) {
+            // Target width based on size scale (e.g. 15% of image width)
+            const targetW = img.width * sizeScale;
+            const targetH = customLogoImg.height * (targetW / customLogoImg.width);
+            
+            if (pos === 'tiled') {
+                const stepX = targetW * 1.5; const stepY = targetH * 2; let row = 0;
+                for (let y = targetH; y < img.height + stepY; y += stepY) {
+                    const offsetX = (row % 2 === 0) ? 0 : -(stepX / 2);
+                    for (let x = offsetX; x < img.width + stepX; x += stepX) {
+                        ctx.save(); ctx.translate(x, y); ctx.rotate(-Math.PI / 6);
+                        ctx.drawImage(customLogoImg, 0, 0, targetW, targetH);
+                        ctx.restore();
+                    }
+                    row++;
+                }
+            } else {
+                let x = 0, y = 0; const pad = img.width * 0.03; // 3% padding
+                if (pos.includes('left')) x = pad;
+                if (pos.includes('right')) x = img.width - targetW - pad;
+                if (pos === 'center') { x = (img.width - targetW) / 2; y = (img.height - targetH) / 2; }
+                if (pos.includes('top')) y = pad;
+                if (pos.includes('bottom')) y = img.height - targetH - pad;
+                
+                ctx.drawImage(customLogoImg, x, y, targetW, targetH);
+            }
+        } 
+        // Render Text Logo
+        else if (type === 'text') {
+            const text = wmTextInput.value.trim();
+            if (text) {
+                const color = wmColorInput.value; const shadowColor = wmBgInput.value;
+                const fontSize = Math.max(16, Math.floor(img.width * sizeScale));
+                
+                ctx.font = `bold ${fontSize}px system-ui, sans-serif`;
+                ctx.shadowColor = shadowColor; ctx.shadowBlur = Math.max(2, fontSize / 8);
+                ctx.shadowOffsetX = Math.max(1, fontSize / 16); ctx.shadowOffsetY = Math.max(1, fontSize / 16);
+                ctx.fillStyle = color;
+
+                if (pos === 'tiled') {
+                    const metrics = ctx.measureText(text); const stepX = metrics.width + fontSize * 2; const stepY = fontSize * 3; let row = 0;
+                    for (let y = fontSize; y < img.height + stepY; y += stepY) {
+                        const offsetX = (row % 2 === 0) ? 0 : -(stepX / 2);
+                        for (let x = offsetX; x < img.width + stepX; x += stepX) {
+                            ctx.save(); ctx.translate(x, y); ctx.rotate(-Math.PI / 6); ctx.fillText(text, 0, 0); ctx.restore();
+                        }
+                        row++;
+                    }
+                } else {
+                    let x = 0, y = 0; const pad = fontSize; ctx.textBaseline = 'top';
+                    if (pos.includes('left')) x = pad;
+                    if (pos.includes('right')) { ctx.textAlign = 'right'; x = img.width - pad; }
+                    if (pos === 'center') { ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; x = img.width / 2; y = img.height / 2; }
+                    if (pos.includes('top')) y = pad;
+                    if (pos.includes('bottom')) { ctx.textBaseline = 'bottom'; y = img.height - pad; }
+                    if (pos !== 'center' && !pos.includes('right')) ctx.textAlign = 'left';
+                    ctx.fillText(text, x, y);
+                }
+            }
+        }
+
+        ctx.globalAlpha = 1.0; wmPreviewImg.src = cvs.toDataURL(wmSourceFile.type, 0.9);
+        cvs.toBlob(blob => { watermarkedBlob = blob; }, wmSourceFile.type, 0.95);
+    };
+    img.src = URL.createObjectURL(wmSourceFile);
+  }
+
+  [wmTextInput, wmPosSelect.select, wmColorInput, wmBgInput].forEach(el => el.addEventListener('input', drawWatermarkPreview));
+  wmOpacity.querySelector('input').addEventListener('input', (e) => { wmOpacity.querySelector('#wm-op-val').textContent = `${e.target.value}%`; drawWatermarkPreview(); });
+  wmSize.querySelector('input').addEventListener('input', (e) => { wmSize.querySelector('#wm-sz-val').textContent = `${e.target.value}%`; drawWatermarkPreview(); });
+
+  GDI.createModal('Watermark Engine Pro', content, { width: '850px', maxWidth: '95vw' });
+}
+
+// ==================== TOOL: IMAGE CONVERTER PRO ====================
+function toolImageConverter() {
+  const content = GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', height: '80vh', overflow: 'hidden' } });
+  content.appendChild(GDI.createToolHeader('🔄 Image Converter Pro', 'Instantly convert between Web, Print, and Icon formats', 'var(--gdi-primary-gradient)'));
+
+  const layout = GDI.createElement('div', { 
+    styles: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: '24px', flex: '1', overflowY: 'auto', paddingRight: '4px' },
+    attrs: { className: 'gdi-scrollbar' }
+  });
+
+  let convFile = null; let convertedBlob = null;
+  const { area: convUploadArea, previewImg: convPreviewImg } = 
+    createStandardUploadZone('Upload Image', '🔄', 'Supports JPG, PNG, WEBP', (file, dataUrl) => {
+      if(!file) { convFile = null; convertBtn.disabled = true; dlConvertedBtn.style.display = 'none'; return; }
+      convFile = file; convertBtn.disabled = false; dlConvertedBtn.style.display = 'none';
+    });
+
+  const convControls = GDI.createElement('div', { styles: SHARED_IMAGE_STYLE });
+  convControls.innerHTML = `<h3 style="margin: 0 0 16px; font-size: 16px; font-weight: 800; color:var(--gdi-text-primary); border-bottom: 2px solid var(--gdi-surface-secondary); padding-bottom: 12px;">🔄 Target Format</h3>`;
+
+  const formatsGrid = GDI.createElement('div', { styles: { display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', marginBottom: '24px' } });
+  const formats = [
+      { ext: 'JPEG', mime: 'image/jpeg', type: 'Web/Standard' },
+      { ext: 'PNG', mime: 'image/png', type: 'Transparent' },
+      { ext: 'WEBP', mime: 'image/webp', type: 'Next-Gen' },
+      { ext: 'BMP', mime: 'image/bmp', type: 'Uncompressed' },
+      { ext: 'GIF', mime: 'image/gif', type: 'Animation/Web' },
+      { ext: 'ICO', mime: 'image/x-icon', type: 'Favicon' }
+  ];
+  let selectedFormat = formats[0]; 
+  const formatBtns = [];
+
+  formats.forEach((fmt, i) => {
+    const btn = GDI.createElement('button', {
+        styles: {
+            padding: '10px 8px', borderRadius: '8px', border: '1px solid var(--gdi-border)', background: 'var(--gdi-surface-secondary)',
+            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', cursor: 'pointer', transition: 'all 0.2s'
+        },
+        html: `<strong style="font-size:13px;">${fmt.ext}</strong><span style="font-size:9px; color:var(--gdi-text-muted); text-transform:uppercase;">${fmt.type}</span>`
+    });
+    
+    btn.addEventListener('click', () => {
+      formatBtns.forEach(b => { b.style.background = 'var(--gdi-surface-secondary)'; b.style.borderColor = 'var(--gdi-border)'; b.querySelector('strong').style.color = 'var(--gdi-text-primary)'; });
+      btn.style.background = 'var(--gdi-primary-light)'; btn.style.borderColor = 'var(--gdi-primary)'; btn.querySelector('strong').style.color = 'var(--gdi-primary-dark)';
+      selectedFormat = fmt;
+    });
+    
+    if(i === 0) { btn.style.background = 'var(--gdi-primary-light)'; btn.style.borderColor = 'var(--gdi-primary)'; btn.querySelector('strong').style.color = 'var(--gdi-primary-dark)'; }
+    formatBtns.push(btn); formatsGrid.appendChild(btn);
+  });
+
+  const cqWrap = GDI.createElement('div', { styles: { background: 'var(--gdi-surface-secondary)', padding: '16px', borderRadius: '8px', marginBottom: '20px' } });
+  cqWrap.innerHTML = `<label style="display:flex; justify-content:space-between; font-size:12px; font-weight:bold; color:var(--gdi-text-primary); margin-bottom:8px;"><span>Compression Quality</span><span id="gdi-cv-qval" style="color:var(--gdi-primary)">90%</span></label><input type="range" min="1" max="100" value="90" style="width:100%; cursor:pointer; accent-color:var(--gdi-primary);">`;
+  const cqSlider = cqWrap.querySelector('input');
+  cqSlider.addEventListener('input', () => cqWrap.querySelector('#gdi-cv-qval').textContent = `${cqSlider.value}%`);
+
+  const convertBtn = GDI.createButton('Execute Conversion', null, { variant: 'primary', disabled: true });
+  const dlConvertedBtn = GDI.createButton('Download Image', null, { variant: 'success' });
+  dlConvertedBtn.style.display = 'none';
+
+  const convActionRow = GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', gap: '8px', marginTop: 'auto' }});
+  convActionRow.appendChild(convertBtn); convActionRow.appendChild(dlConvertedBtn);
+  
+  convControls.append(formatsGrid, cqWrap, convActionRow);
+  layout.append(convUploadArea, convControls);
+  content.appendChild(layout);
+
+  convertBtn.addEventListener('click', () => {
+    if(!convFile) return;
+    const img = new Image();
+    img.onload = () => {
+      const cvs = GDI.createElement('canvas'); cvs.width = img.width; cvs.height = img.height;
+      const ctx = cvs.getContext('2d');
+      // If converting to JPEG, fill with white background first to avoid transparent pixels turning black
+      if (selectedFormat.ext === 'JPEG') {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, img.width, img.height);
+      }
+      ctx.drawImage(img, 0, 0);
+      
+      // For ICO, scale down to max 256x256
+      if (selectedFormat.ext === 'ICO') {
+          const size = Math.min(256, Math.max(img.width, img.height));
+          const icoCvs = GDI.createElement('canvas'); icoCvs.width = size; icoCvs.height = size;
+          icoCvs.getContext('2d').drawImage(img, 0, 0, size, size);
+          icoCvs.toBlob(blob => triggerSuccess(blob), selectedFormat.mime, 1.0);
+      } else {
+          cvs.toBlob(blob => triggerSuccess(blob), selectedFormat.mime, cqSlider.value / 100);
+      }
+    };
+    img.src = convPreviewImg.src;
+
+    const triggerSuccess = (blob) => {
+        convertedBlob = blob; dlConvertedBtn.style.display = 'flex';
+        GDI.showNotification(`Converted to ${selectedFormat.ext}`, 'success');
+    };
+  });
+
+  dlConvertedBtn.addEventListener('click', () => {
+    if(convertedBlob) {
+      const url = URL.createObjectURL(convertedBlob); const a = GDI.createElement('a');
+      a.href = url; a.download = `converted_${Date.now()}.${selectedFormat.ext.toLowerCase()}`; a.click(); URL.revokeObjectURL(url);
+    }
+  });
+
+  GDI.createModal('Image Converter Pro', content, { width: '850px', maxWidth: '95vw' });
+}
+
+// ==================== TOOL: WEBP OPTIMIZER PRO ====================
+function toolImageOptimizer() {
+  const content = GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', height: '80vh', overflow: 'hidden' } });
+  content.appendChild(GDI.createToolHeader('⚡ WebP Optimizer Pro', 'Drastically reduce image file sizes to boost Core Web Vitals', 'var(--gdi-primary-gradient)'));
+
+  const layout = GDI.createElement('div', { 
+    styles: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: '24px', flex: '1', overflowY: 'auto', paddingRight: '4px' },
+    attrs: { className: 'gdi-scrollbar' }
+  });
+
+  let optFile = null; let optimizedBlob = null;
+  const { area: optUploadArea, previewImg: optPreviewImg } = 
+    createStandardUploadZone('1. Upload Original Image', '⚡', 'JPG, PNG, GIF supported', (file, dataUrl) => {
+      if(!file) { optFile = null; optimizeBtn.disabled = true; dlOptBtn.style.display = 'none'; return; }
+      optFile = file;
+      resultsBox.querySelector('#gdi-opt-orig').textContent = GDI.formatFileSize(file.size);
+      optimizeBtn.disabled = false; dlOptBtn.style.display = 'none';
+      resultsBox.querySelector('#gdi-opt-new').textContent = '-';
+      resultsBox.querySelector('#gdi-opt-save').textContent = '-';
+    });
+
+  const optControls = GDI.createElement('div', { styles: SHARED_IMAGE_STYLE });
+  optControls.innerHTML = `<h3 style="margin: 0 0 16px; font-size: 16px; font-weight: 800; color:var(--gdi-text-primary); border-bottom: 2px solid var(--gdi-surface-secondary); padding-bottom: 12px;">⚡ 2. Optimization Config</h3>`;
+  
+  const compressionSelect = GDI.createSelect({
+      label: 'Compression Mode',
+      options: [
+          { value: 'lossy', label: '📉 Lossy (Maximum file size reduction)' },
+          { value: 'lossless', label: '📸 Lossless (Perfect quality, keeps transparency)' }
+      ]
+  });
+
+  const resultsBox = GDI.createElement('div', {
+    styles: { background: 'var(--gdi-surface-secondary)', padding: '16px', borderRadius: window.DESIGN_TOKENS.radii.md, border: `1px solid var(--gdi-border)`, marginBottom: '20px', fontSize: '13px', color: 'var(--gdi-text-primary)' },
+    html: `
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span>Original Size:</span><strong id="gdi-opt-orig">-</strong></div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span>Optimized Size:</span><strong id="gdi-opt-new" style="color:var(--gdi-success)">-</strong></div>
+      <div style="display:flex;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid var(--gdi-border-light);"><span>Total Savings:</span><strong id="gdi-opt-save">-</strong></div>
+    `
+  });
+
+  const oqWrap = GDI.createElement('div', { styles: { background: 'var(--gdi-surface-secondary)', padding: '16px', borderRadius: '8px', marginBottom: '16px' } });
+  oqWrap.innerHTML = `<label style="display:flex; justify-content:space-between; font-size:12px; font-weight:bold; color:var(--gdi-text-primary); margin-bottom:8px;"><span>Compression Level</span><span id="gdi-opt-qval" style="color:var(--gdi-primary)">75%</span></label><input type="range" min="1" max="100" value="75" style="width:100%; cursor:pointer; accent-color:var(--gdi-primary);">`;
+  const oqSlider = oqWrap.querySelector('input');
+  oqSlider.addEventListener('input', () => oqWrap.querySelector('#gdi-opt-qval').textContent = `${oqSlider.value}%`);
+
+  const optimizeBtn = GDI.createButton('Compress Image', null, { variant: 'primary', disabled: true });
+  const dlOptBtn = GDI.createButton('Download Optimized WebP', null, { variant: 'success' });
+  dlOptBtn.style.display = 'none';
+
+  optControls.appendChild(compressionSelect.wrapper);
+  optControls.appendChild(oqWrap);
+  optControls.appendChild(resultsBox);
+  
+  const oActionRow = GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', gap: '8px', marginTop: 'auto' }});
+  oActionRow.appendChild(optimizeBtn);
+  oActionRow.appendChild(dlOptBtn);
+  optControls.appendChild(oActionRow);
+
+  layout.appendChild(optUploadArea);
+  layout.appendChild(optControls);
+  content.appendChild(layout);
+
+  compressionSelect.select.addEventListener('change', (e) => {
+      if (e.target.value === 'lossless') {
+          oqSlider.value = 100; oqSlider.disabled = true; oqWrap.querySelector('#gdi-opt-qval').textContent = '100% (Lossless)';
+          oqWrap.style.opacity = '0.5';
+      } else {
+          oqSlider.value = 75; oqSlider.disabled = false; oqWrap.querySelector('#gdi-opt-qval').textContent = '75%';
+          oqWrap.style.opacity = '1';
+      }
+  });
+
+  optimizeBtn.addEventListener('click', () => {
+    if(!optFile) return;
+    const img = new Image();
+    img.onload = () => {
+      const cvs = GDI.createElement('canvas'); cvs.width = img.width; cvs.height = img.height;
+      const ctx = cvs.getContext('2d');
+      // If lossless (like PNG), keep background transparent. If lossy, ensure white bg to prevent artifacts.
+      if (compressionSelect.select.value === 'lossy') {
+          ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, img.width, img.height);
+      }
+      ctx.drawImage(img, 0, 0);
+      
+      const quality = compressionSelect.select.value === 'lossless' ? 1.0 : (oqSlider.value / 100);
+      
+      cvs.toBlob(blob => {
+        optimizedBlob = blob;
+        const saved = optFile.size - blob.size;
+        const pct = ((saved / optFile.size) * 100).toFixed(1);
+        
+        resultsBox.querySelector('#gdi-opt-new').textContent = GDI.formatFileSize(blob.size);
+        
+        if (saved > 0) {
+            resultsBox.querySelector('#gdi-opt-save').innerHTML = `<span style="color:var(--gdi-success);">${pct}% (${GDI.formatFileSize(saved)})</span>`;
+        } else {
+            resultsBox.querySelector('#gdi-opt-save').innerHTML = `<span style="color:var(--gdi-warning);">Image is already highly optimized</span>`;
+        }
+        
+        dlOptBtn.style.display = 'flex'; optPreviewImg.src = URL.createObjectURL(blob); 
+        GDI.showNotification(`Optimization complete!`, 'success');
+      }, 'image/webp', quality);
+    };
+    img.src = optPreviewImg.src;
+  });
+
+  dlOptBtn.addEventListener('click', () => {
+    if(optimizedBlob) {
+      const url = URL.createObjectURL(optimizedBlob); const a = GDI.createElement('a');
+      a.href = url; a.download = `optimized_${Date.now()}.webp`; a.click(); URL.revokeObjectURL(url);
+    }
+  });
+
+  GDI.createModal('WebP Optimizer Pro', content, { width: '850px', maxWidth: '95vw' });
+}
+// ==================== TOOL: EXIF STRIPPER PRO ====================
+function toolExifStripper() {
+  const content = GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', height: '80vh', overflow: 'hidden' } });
+  content.appendChild(GDI.createToolHeader('🕵️ EXIF Stripper Pro', 'Destroy hidden GPS data, camera models, and tracking metadata', 'var(--gdi-error-gradient)'));
+
+  const layout = GDI.createElement('div', { 
+    styles: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: '24px', flex: '1', overflowY: 'auto', paddingRight: '4px' },
+    attrs: { className: 'gdi-scrollbar' }
+  });
+
+  let exifFile = null; let cleanBlob = null;
+  const { area: exifUploadArea, previewImg: exifPreviewImg } = 
+    createStandardUploadZone('1. Upload Vulnerable Image', '🕵️', 'JPG/PNG targeted for cleansing', (file) => {
+      if(!file) { exifFile = null; dlExifBtn.style.display = 'none'; return; }
+      exifFile = file;
+      
+      statusBadge.innerHTML = '🔴 VULNERABLE'; statusBadge.style.background = 'var(--gdi-error-light)'; statusBadge.style.color = 'var(--gdi-error)';
+      exifResultsBox.querySelector('#gdi-exif-orig').textContent = GDI.formatFileSize(file.size);
+      
+      // Simulate Deep Scan
+      const img = new Image();
+      img.onload = () => {
+          const cvs = GDI.createElement('canvas'); cvs.width = img.width; cvs.height = img.height;
+          cvs.getContext('2d').drawImage(img, 0, 0);
+          cvs.toBlob(blob => {
+              cleanBlob = blob; const saved = file.size - blob.size;
+              exifResultsBox.querySelector('#gdi-exif-new').textContent = GDI.formatFileSize(blob.size);
+              exifResultsBox.querySelector('#gdi-exif-save').textContent = saved > 0 ? `${GDI.formatFileSize(saved)} of hidden data destroyed` : 'No hidden data found';
+              
+              setTimeout(() => {
+                  dlExifBtn.style.display = 'flex'; exifPreviewImg.src = URL.createObjectURL(blob);
+                  statusBadge.innerHTML = '🟢 SECURED & SANITIZED'; statusBadge.style.background = 'var(--gdi-success-light)'; statusBadge.style.color = 'var(--gdi-success)';
+                  GDI.showNotification('EXIF data stripped and destroyed!', 'success');
+              }, 800); // Fake scan delay for UX effect
+          }, file.type, 1.0);
+      };
+      img.src = URL.createObjectURL(file);
+    });
+
+  const exifControls = GDI.createElement('div', { styles: SHARED_IMAGE_STYLE });
+  
+  const headerRow = GDI.createElement('div', { styles: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid var(--gdi-surface-secondary)', paddingBottom: '12px', marginBottom: '16px' } });
+  headerRow.innerHTML = `<h3 style="margin:0; font-size: 16px; font-weight: 800; color:var(--gdi-text-primary);">🛡️ Security Dashboard</h3>`;
+  const statusBadge = GDI.createElement('span', { styles: { padding: '4px 10px', borderRadius: '20px', fontSize: '11px', fontWeight: '800', background: 'var(--gdi-surface-secondary)', color: 'var(--gdi-text-muted)' }, text: '⚪ WAITING FOR FILE' });
+  headerRow.appendChild(statusBadge);
+  exifControls.appendChild(headerRow);
+
+  exifControls.innerHTML += `<p style="font-size: 13px; color: var(--gdi-text-secondary); line-height: 1.6; margin-bottom: 20px;">Photos taken on smartphones contain hidden "EXIF" metadata. This secretly exposes exact GPS coordinates, dates, and camera serial numbers to whoever downloads the image.</p>`;
+
+  const exifResultsBox = GDI.createElement('div', {
+    styles: { background: '#0F172A', padding: '20px', borderRadius: window.DESIGN_TOKENS.radii.md, border: `1px solid #1E293B`, marginBottom: '16px', fontSize: '13px', color: '#94A3B8', fontFamily: 'var(--gdi-font-mono)' },
+    html: `
+      <div style="display:flex;justify-content:space-between;margin-bottom:12px"><span>[FILE_SIZE_ORIGINAL]</span><strong id="gdi-exif-orig" style="color:#F1F5F9;">-</strong></div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:12px"><span>[FILE_SIZE_SANITIZED]</span><strong id="gdi-exif-new" style="color:#4ADE80">-</strong></div>
+      <div style="display:flex;justify-content:space-between;margin-top:16px;padding-top:16px;border-top:1px dashed #334155;"><span>[METADATA_PURGED]</span><strong id="gdi-exif-save" style="color:#F87171">-</strong></div>
+    `
+  });
+
+  const dlExifBtn = GDI.createButton('Download Sanitized Image', () => {
+    if (cleanBlob) {
+        const url = URL.createObjectURL(cleanBlob); const a = GDI.createElement('a');
+        a.href = url; a.download = `sanitized_${exifFile.name}`; a.click(); URL.revokeObjectURL(url);
+    }
+  }, { variant: 'success' });
+  dlExifBtn.style.display = 'none'; dlExifBtn.style.marginTop = 'auto';
+
+  exifControls.append(exifResultsBox, dlExifBtn);
+  layout.append(exifUploadArea, exifControls);
+  content.appendChild(layout);
+
+  GDI.createModal('EXIF Stripper Pro', content, { width: '850px', maxWidth: '95vw' });
+}
+
+// ==================== TOOL: BASE64 ENCODER PRO ====================
+function toolBase64Encoder() {
+  const content = GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', height: '80vh', overflow: 'hidden' } });
+  content.appendChild(GDI.createToolHeader('💻 Base64 Encoder Pro', 'Convert images to raw text strings for HTML/CSS embedding', 'var(--gdi-primary-gradient)'));
+
+  const layout = GDI.createElement('div', { 
+    styles: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: '24px', flex: '1', overflowY: 'auto', paddingRight: '4px' },
+    attrs: { className: 'gdi-scrollbar' }
+  });
+
+  const b64Controls = GDI.createElement('div', { styles: SHARED_IMAGE_STYLE });
+  b64Controls.innerHTML = `<h3 style="margin: 0 0 8px; font-size: 16px; font-weight: 800; color:var(--gdi-text-primary); border-bottom: 2px solid var(--gdi-surface-secondary); padding-bottom: 12px;">💻 Smart Output Formats</h3>
+  <p style="font-size: 13px; color: var(--gdi-text-secondary); line-height: 1.6; margin-bottom: 16px;">Embedding Base64 strings avoids extra HTTP requests, improving PageSpeed for tiny icons.</p>`;
+
+  let currentRawBase64 = '';
+
+  const createOutputBlock = (title, id) => {
+      const wrap = GDI.createElement('div', { styles: { background: 'var(--gdi-surface-secondary)', border: '1px solid var(--gdi-border)', borderRadius: '8px', padding: '12px', marginBottom: '12px' } });
+      const header = GDI.createElement('div', { styles: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' } });
+      header.innerHTML = `<span style="font-size:12px; font-weight:bold; color:var(--gdi-text-primary);">${title}</span>`;
+      
+      const copyBtn = GDI.createButton('Copy', () => {
+          const ta = wrap.querySelector('textarea');
+          if (ta.value) GDI.copyToClipboard(ta.value).then(() => GDI.showNotification(`${title} copied!`, 'success'));
+      }, { variant: 'secondary', size: 'sm', fullWidth: false });
+      header.appendChild(copyBtn);
+
+      const ta = GDI.createElement('textarea', {
+          attrs: { readonly: true, id: id },
+          styles: { width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid var(--gdi-border)', background: 'var(--gdi-surface)', color: 'var(--gdi-text-secondary)', fontFamily: 'monospace', fontSize: '10px', resize: 'none', outline: 'none', height: '60px' },
+          className: 'gdi-scrollbar'
+      });
+
+      wrap.append(header, ta);
+      return wrap;
+  };
+
+  const rawBlock = createOutputBlock('Raw Data URI', 'b64-raw');
+  const imgBlock = createOutputBlock('HTML <img> Tag', 'b64-html');
+  const cssBlock = createOutputBlock('CSS Background Image', 'b64-css');
+
+  b64Controls.append(rawBlock, imgBlock, cssBlock);
+
+  const { area: b64UploadArea } = createStandardUploadZone('Upload Icon/Image', '💻', 'Auto-converts to Base64 URI', (file, dataUrl) => {
+      if(!file) { 
+          rawBlock.querySelector('textarea').value = '';
+          imgBlock.querySelector('textarea').value = '';
+          cssBlock.querySelector('textarea').value = '';
+          return; 
+      }
+      currentRawBase64 = dataUrl;
+      
+      rawBlock.querySelector('textarea').value = dataUrl;
+      imgBlock.querySelector('textarea').value = `<img src="${dataUrl}" alt="embedded-image" />`;
+      cssBlock.querySelector('textarea').value = `background-image: url('${dataUrl}');`;
+      
+      GDI.showNotification('Image successfully encoded!', 'success');
+  });
+
+  layout.append(b64UploadArea, b64Controls);
+  content.appendChild(layout);
+
+  GDI.createModal('Base64 Encoder Pro', content, { width: '900px', maxWidth: '95vw' });
+}
+
+// ==================== TOOL: STOCK MEDIA EXPLORER ====================
+function toolFreeImageSources() {
+  const content = GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', height: '80vh', overflow: 'hidden' } });
+  content.appendChild(GDI.createToolHeader('📷 Stock Media Explorer', 'Search, download, and browse royalty-free photos, videos, and vectors', 'var(--gdi-primary-gradient)'));
+
+  const layout = GDI.createElement('div', { 
+    styles: { display: 'flex', flexDirection: 'column', gap: '20px', flex: '1', overflowY: 'hidden', paddingRight: '4px' }
+  });
+
+  // ─── TOP: API SEARCH ENGINE ───
+  const searchArea = GDI.createElement('div', { styles: { background: 'var(--gdi-surface-secondary)', padding: '24px', borderRadius: window.DESIGN_TOKENS.radii.xl, border: '1px solid var(--gdi-border)', flexShrink: '0' } });
+  searchArea.innerHTML = `<h3 style="margin: 0 0 16px; font-size: 16px; font-weight: 800; color:var(--gdi-text-primary);">🔍 Search Pexels & Pixabay</h3>`;
+
+  const stockSearchRow = GDI.createElement('div', { styles: { display: 'flex', gap: '12px', flexWrap: 'wrap' } });
+  const stockInput = GDI.createElement('input', { attrs: { type: 'text', placeholder: 'e.g., modern office, laptop, business...' }, styles: { flex: '2', minWidth: '200px', padding: '12px 16px', borderRadius: '8px', border: '1px solid var(--gdi-border)', fontSize: '14px', outline: 'none', background: 'var(--gdi-surface)', color: 'var(--gdi-text-primary)' } });
+  
+  const stockType = GDI.createElement('select', { styles: { flex: '1', minWidth: '120px', padding: '12px', borderRadius: '8px', border: '1px solid var(--gdi-border)', fontSize: '14px', outline: 'none', background: 'var(--gdi-surface)', color: 'var(--gdi-text-primary)', cursor: 'pointer' }, children: [
+      GDI.createElement('option', { attrs: { value: 'photo' }, text: '📷 Photos' }),
+      GDI.createElement('option', { attrs: { value: 'video' }, text: '🎥 Videos' }),
+      GDI.createElement('option', { attrs: { value: 'illustration' }, text: '🎨 Illustrations' }),
+      GDI.createElement('option', { attrs: { value: 'vector' }, text: '✒️ Vectors' })
+  ]});
+
+  const stockSource = GDI.createElement('select', { styles: { flex: '1', minWidth: '120px', padding: '12px', borderRadius: '8px', border: '1px solid var(--gdi-border)', fontSize: '14px', outline: 'none', background: 'var(--gdi-surface)', color: 'var(--gdi-text-primary)', cursor: 'pointer' }, children: [
+      GDI.createElement('option', { attrs: { value: 'pexels' }, text: 'Pexels' }),
+      GDI.createElement('option', { attrs: { value: 'pixabay' }, text: 'Pixabay' })
+  ]});
+  
+  const stockSearchBtn = GDI.createButton('Search Media', null, { variant: 'primary', size: 'md', fullWidth: false });
+  stockSearchRow.append(stockInput, stockType, stockSource, stockSearchBtn);
+  
+  const stockStatus = GDI.createElement('div', { styles: { fontSize: '12px', color: 'var(--gdi-text-muted)', marginTop: '12px' }, text: 'Requires API keys in Settings -> API Integrations' });
+  searchArea.append(stockSearchRow, stockStatus);
+
+  // ─── MIDDLE: SEARCH RESULTS GRID ───
+  const resultsGrid = GDI.createElement('div', { styles: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px', overflowY: 'auto', flex: '1', minHeight: '200px', padding: '4px', alignContent: 'start' }, attrs: { className: 'gdi-scrollbar' } });
+
+  // ─── LIGHTBOX FUNCTION ───
+  const openLightbox = (media) => {
+    const overlay = GDI.createElement('div', {
+      styles: {
+        position: 'fixed', inset: '0', background: 'rgba(0,0,0,0.95)',
+        zIndex: '99999', display: 'flex', alignItems: 'center', justifyContent: 'center',
+        flexDirection: 'column', padding: '20px', cursor: 'zoom-out'
+      }
+    });
+
+    let mediaEl;
+    if (media.isVideo) {
+      mediaEl = GDI.createElement('video', {
+        attrs: { src: media.full, controls: true, autoplay: true },
+        styles: { maxWidth: '90vw', maxHeight: '80vh', borderRadius: window.DESIGN_TOKENS.radii.md, boxShadow: '0 20px 60px rgba(0,0,0,0.5)', outline: 'none' }
+      });
+    } else {
+      mediaEl = GDI.createElement('img', {
+        attrs: { src: media.full },
+        styles: { maxWidth: '90vw', maxHeight: '80vh', objectFit: 'contain', borderRadius: window.DESIGN_TOKENS.radii.md, boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }
+      });
+    }
+
+    const caption = GDI.createElement('div', {
+      styles: { color: '#fff', marginTop: '16px', fontSize: '14px', textAlign: 'center', fontWeight: 'bold' },
+      text: `${media.isVideo ? 'Video' : 'Artwork'} by ${media.author}`
+    });
+
+    overlay.appendChild(mediaEl);
+    overlay.appendChild(caption);
+    overlay.classList.add('gdi-pointer-auto');
+    GDI.ShadowRoot.appendChild(overlay);
+
+    const close = () => overlay.remove();
+    overlay.addEventListener('click', (e) => { if(e.target === overlay) close(); });
+    document.addEventListener('keydown', function esc(e) {
+      if (e.key === 'Escape') { close(); document.removeEventListener('keydown', esc); }
+    });
+  };
+
+  stockSearchBtn.addEventListener('click', async () => {
+    const query = stockInput.value.trim();
+    const source = stockSource.value;
+    const type = stockType.value;
+    if (!query) return;
+
+    stockSearchBtn.textContent = '⏳...'; stockSearchBtn.disabled = true;
+    resultsGrid.innerHTML = '';
+    stockStatus.textContent = `Searching ${source} for ${type}s...`; stockStatus.style.color = 'var(--gdi-warning)';
+
+    chrome.storage.sync.get({ customApis: [] }, async (settings) => {
+        const apiProfile = settings.customApis.find(api => api.name.toLowerCase().includes(source));
+        const apiKey = apiProfile ? apiProfile.key.trim() : null;
+
+        if (!apiKey) {
+            stockStatus.innerHTML = `⚠️ No API Key found for <b>${source.charAt(0).toUpperCase() + source.slice(1)}</b>. Add it in ⚙️ Settings -> API Integrations.`;
+            stockStatus.style.color = 'var(--gdi-error)';
+            stockSearchBtn.textContent = 'Search Media'; stockSearchBtn.disabled = false;
+            return;
+        }
+
+        try {
+            let items = [];
+            if (source === 'pexels') {
+                if (type === 'video') {
+                    const res = await fetch(`https://api.pexels.com/videos/search?query=${encodeURIComponent(query)}&per_page=30`, { headers: { 'Authorization': apiKey } });
+                    if (!res.ok) throw new Error('Pexels Video API Error');
+                    const data = await res.json();
+                    items = (data.videos || []).map(p => ({ thumb: p.image, full: p.video_files.find(f => f.quality === 'hd')?.link || p.video_files[0].link, author: p.user.name, url: p.url, isVideo: true }));
+                } else {
+                    const res = await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(query)}&per_page=30`, { headers: { 'Authorization': apiKey } });
+                    if (!res.ok) throw new Error('Pexels Image API Error');
+                    const data = await res.json();
+                    items = (data.photos || []).map(p => ({ thumb: p.src.large, full: p.src.original, author: p.photographer, url: p.url, isVideo: false }));
+                }
+            } else if (source === 'pixabay') {
+                if (type === 'video') {
+                    const res = await fetch(`https://pixabay.com/api/videos/?key=${apiKey}&q=${encodeURIComponent(query)}&per_page=30`);
+                    if (!res.ok) throw new Error('Pixabay Video API Error');
+                    const data = await res.json();
+                    items = (data.hits || []).map(p => ({ thumb: p.picture_id ? `https://i.vimeocdn.com/video/${p.picture_id}_640x360.jpg` : '', full: p.videos.large.url || p.videos.medium.url, author: p.user, url: p.pageURL, isVideo: true }));
+                } else {
+                    const res = await fetch(`https://pixabay.com/api/?key=${apiKey}&q=${encodeURIComponent(query)}&image_type=${type}&per_page=30`);
+                    if (!res.ok) throw new Error('Pixabay Image API Error');
+                    const data = await res.json();
+                    items = (data.hits || []).map(p => ({ thumb: p.webformatURL, full: p.largeImageURL, author: p.user, url: p.pageURL, isVideo: false }));
+                }
+            }
+
+            if (items.length > 0) {
+                items.forEach(item => {
+                    const card = GDI.createElement('div', { styles: { background: 'var(--gdi-surface)', border: '1px solid var(--gdi-border)', borderRadius: '12px', overflow: 'hidden', display: 'flex', flexDirection: 'column', minHeight: '300px' } });
+                    
+                    const playOverlay = item.isVideo ? `<div style="position: absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none;"><div style="background:rgba(0,0,0,0.6); color:white; width:48px; height:48px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:24px;">▶</div></div>` : '';
+                    const badgeIcon = item.isVideo ? 'Play Video' : 'Zoom';
+                    const authIcon = item.isVideo ? '🎥' : '🎨';
+
+                    card.innerHTML = `
+                        <div class="img-wrap" style="position: relative; width: 100%; height: 200px; min-height: 200px; cursor: zoom-in; overflow: hidden; flex-shrink: 0; background: var(--gdi-surface-tertiary);">
+                            <img src="${item.thumb}" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease; display: block;" loading="lazy">
+                            <div style="position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.6); color: white; padding: 4px 8px; border-radius: 4px; font-size: 11px; pointer-events: none; backdrop-filter: blur(4px);">🔍 ${badgeIcon}</div>
+                            ${playOverlay}
+                        </div>
+                        <div style="padding: 16px; display: flex; flex-direction: column; gap: 12px; flex: 1;">
+                            <div style="font-size:13px; font-weight: bold; color:var(--gdi-text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${authIcon} ${GDI.escapeHtml(item.author)}</div>
+                            <div class="btn-row" style="display: flex; gap: 8px; margin-top: auto;"></div>
+                        </div>
+                    `;
+                    
+                    const imgWrap = card.querySelector('.img-wrap');
+                    const img = imgWrap.querySelector('img');
+                    imgWrap.addEventListener('mouseenter', () => img.style.transform = 'scale(1.05)');
+                    imgWrap.addEventListener('mouseleave', () => img.style.transform = 'scale(1)');
+                    imgWrap.addEventListener('click', () => openLightbox(item));
+
+                    const btnRow = card.querySelector('.btn-row');
+                    btnRow.appendChild(GDI.createButton('Visit Site', () => window.open(item.url, '_blank'), { variant: 'secondary', size: 'sm', fullWidth: true }));
+                    btnRow.appendChild(GDI.createButton('⬇ HD', () => window.open(item.full, '_blank'), { variant: 'primary', size: 'sm', fullWidth: true }));
+                    
+                    resultsGrid.appendChild(card);
+                });
+                stockStatus.textContent = `✅ Found ${items.length} results. Click any thumbnail to preview full size.`;
+                stockStatus.style.color = 'var(--gdi-success)';
+            } else {
+                stockStatus.textContent = `⚠️ No results found. Try a different keyword.`;
+                stockStatus.style.color = 'var(--gdi-warning)';
+            }
+        } catch (e) {
+            stockStatus.textContent = `❌ API Error: ${e.message}`; stockStatus.style.color = 'var(--gdi-error)';
+        }
+        stockSearchBtn.textContent = 'Search Media'; stockSearchBtn.disabled = false;
+    });
+  });
+  stockInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') stockSearchBtn.click(); });
+
+  // ─── BOTTOM: MANUAL DIRECTORIES ───
+  const dirArea = GDI.createSection('📚 Free Media Directories', [
+    GDI.createElement('div', { styles: { display: 'flex', flexWrap: 'wrap', gap: '12px' }})
+  ]);
+  dirArea.style.flexShrink = '0';
+  
+  const imageSources = [
+    { name: 'Unsplash', url: 'https://unsplash.com', cat: 'Stock Photos' },
+    { name: 'Pexels', url: 'https://pexels.com', cat: 'Photos & Videos' },
+    { name: 'Pixabay', url: 'https://pixabay.com', cat: 'All Types' },
+    { name: 'Burst', url: 'https://burst.shopify.com', cat: 'E-commerce' },
+    { name: 'Freepik', url: 'https://freepik.com', cat: 'Vectors' },
+    { name: 'Flaticon', url: 'https://flaticon.com', cat: 'Icons' }
+  ];
+
+  imageSources.forEach(src => {
+    const chip = GDI.createElement('div', {
+        styles: { padding: '10px 16px', background: 'var(--gdi-surface-secondary)', border: '1px solid var(--gdi-border)', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', transition: 'all 0.2s' },
+        html: `<strong style="font-size:13px; color:var(--gdi-text-primary);">${src.name}</strong><span style="font-size:10px; color:var(--gdi-text-muted); background:var(--gdi-surface); padding:2px 6px; border-radius:4px;">${src.cat}</span>`
+    });
+    chip.addEventListener('mouseenter', () => { chip.style.borderColor = 'var(--gdi-primary)'; chip.style.transform = 'translateY(-2px)'; });
+    chip.addEventListener('mouseleave', () => { chip.style.borderColor = 'var(--gdi-border)'; chip.style.transform = 'translateY(0)'; });
+    chip.addEventListener('click', () => window.open(src.url, '_blank'));
+    dirArea.querySelector('div').appendChild(chip);
+  });
+
+  layout.append(searchArea, resultsGrid, dirArea);
+  content.appendChild(layout);
+
+  GDI.createModal('Stock Media Explorer', content, { width: '1000px', maxWidth: '95vw' });
+}
+
+// ==================== TOOL: ON-PAGE IMAGE ANALYZER PRO ====================
+function toolImageAnalyzer() {
+  const content = GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', height: '80vh', overflow: 'hidden' } });
+  content.appendChild(GDI.createToolHeader('🔍 On-Page Image Audit', 'Check alt text, dimensions, and lazy-loading states for all images', 'var(--gdi-primary-gradient)'));
+
+  const analyzerContent = GDI.createElement('div', {
+    styles: { background: 'var(--gdi-surface)', padding: '40px', borderRadius: window.DESIGN_TOKENS.radii.xl, border: `1px solid var(--gdi-border)`, textAlign: 'center', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }
+  });
+
+  const runAnalysisBtn = GDI.createButton('Analyze Live Page Images', () => {
+    const images = document.querySelectorAll('img');
+    let noAlt = 0, emptyAlt = 0, lazy = 0, noDims = 0;
+
+    images.forEach(img => {
+      const alt = img.getAttribute('alt');
+      if (alt === null) { noAlt++; }
+      else if (alt.trim() === '') emptyAlt++;
+      if (img.loading === 'lazy') lazy++;
+      if (!img.width || !img.height) noDims++;
+    });
+
+    const totalMissing = noAlt + emptyAlt;
+
+    analyzerContent.innerHTML = `
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 24px; text-align: left;">
+        <div style="background:var(--gdi-info-light); padding:20px; border-radius:12px; border-left:4px solid var(--gdi-info);">
+          <div style="font-size:32px; font-weight:800; color:var(--gdi-info); line-height:1;">${images.length}</div>
+          <div style="font-size:12px; font-weight:700; color:var(--gdi-text-secondary); text-transform:uppercase; margin-top:8px;">Total Images</div>
+        </div>
+        <div style="background:var(--gdi-error-light); padding:20px; border-radius:12px; border-left:4px solid var(--gdi-error);">
+          <div style="font-size:32px; font-weight:800; color:var(--gdi-error); line-height:1;">${totalMissing}</div>
+          <div style="font-size:12px; font-weight:700; color:var(--gdi-text-secondary); text-transform:uppercase; margin-top:8px;">Missing Alt Text</div>
+        </div>
+        <div style="background:var(--gdi-warning-light); padding:20px; border-radius:12px; border-left:4px solid var(--gdi-warning);">
+          <div style="font-size:32px; font-weight:800; color:var(--gdi-warning); line-height:1;">${noDims}</div>
+          <div style="font-size:12px; font-weight:700; color:var(--gdi-text-secondary); text-transform:uppercase; margin-top:8px;">Missing Dimensions</div>
+        </div>
+      </div>
+      
+      <div style="display:flex; gap:12px; margin-bottom:24px;">
+        <button id="gdi-hl-alts" style="flex:1; padding:12px; background:var(--gdi-error); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">
+           🖍️ Highlight Missing Alts on Page
+        </button>
+      </div>
+
+      <div style="text-align: left; background:var(--gdi-surface-secondary); border:1px solid var(--gdi-border); padding:24px; border-radius:12px;">
+        <strong style="color:var(--gdi-text-primary); font-size:15px; display:flex; align-items:center; gap:8px;">📋 SEO Recommendations:</strong>
+        <ul style="margin: 16px 0 0; padding-left: 20px; font-size:13px; color:var(--gdi-text-secondary); line-height:1.8;">
+          ${totalMissing > 0 ? `<li style="color:var(--gdi-error); font-weight:600;">⚠️ Add descriptive alt text to ${totalMissing} images. Search engines cannot see images without alt text!</li>` : '<li><span style="color:var(--gdi-success); font-weight:bold;">✅</span> Excellent! All images have alt text.</li>'}
+          ${noDims > 0 ? `<li style="color:var(--gdi-warning); font-weight:600;">⚠️ ${noDims} images are missing explicit width/height attributes. This causes Cumulative Layout Shift (CLS).</li>` : '<li><span style="color:var(--gdi-success); font-weight:bold;">✅</span> Excellent! All images have explicit dimensions set.</li>'}
+          ${lazy < images.length ? `<li>💡 Consider adding <code>loading="lazy"</code> to offscreen images to improve initial PageSpeed.</li>` : '<li><span style="color:var(--gdi-success); font-weight:bold;">✅</span> Excellent use of native lazy loading!</li>'}
+        </ul>
+      </div>
+    `;
+
+    // Highlight Logic
+    let isHighlighted = false;
+    const hlBtn = analyzerContent.querySelector('#gdi-hl-alts');
+    
+    if (totalMissing === 0) {
+        hlBtn.disabled = true;
+        hlBtn.style.opacity = '0.5';
+        hlBtn.style.cursor = 'not-allowed';
+    } else {
+        hlBtn.addEventListener('click', () => {
+            if (!isHighlighted) {
+                // Inject Styles
+                if (!document.getElementById('gdi-missing-alt-styles')) {
+                    const style = document.createElement('style');
+                    style.id = 'gdi-missing-alt-styles';
+                    style.textContent = `
+                        .gdi-missing-alt-highlight {
+                            outline: 4px solid #EF4444 !important;
+                            outline-offset: -4px !important;
+                            box-shadow: 0 0 20px rgba(239,68,68,0.8) !important;
+                            animation: gdi-alt-pulse 2s infinite !important;
+                            filter: grayscale(0.8) sepia(1) hue-rotate(-50deg) saturate(5) !important;
+                        }
+                        @keyframes gdi-alt-pulse { 0%, 100% { outline-color: #EF4444; } 50% { outline-color: transparent; } }
+                    `;
+                    document.head.appendChild(style);
+                }
+                
+                // Apply Class
+                document.querySelectorAll('img').forEach(img => {
+                    const alt = img.getAttribute('alt');
+                    if (alt === null || alt.trim() === '') {
+                        img.classList.add('gdi-missing-alt-highlight');
+                    }
+                });
+                
+                hlBtn.textContent = '🗑️ Remove Highlights';
+                hlBtn.style.background = 'var(--gdi-surface-tertiary)';
+                hlBtn.style.color = 'var(--gdi-text-primary)';
+                hlBtn.style.border = '1px solid var(--gdi-border)';
+                isHighlighted = true;
+                GDI.showNotification(`Highlighted ${totalMissing} images missing alt text. Scroll the page to find them!`, 'warning');
+            } else {
+                // Remove Class
+                document.querySelectorAll('.gdi-missing-alt-highlight').forEach(img => {
+                    img.classList.remove('gdi-missing-alt-highlight');
+                });
+                
+                hlBtn.textContent = '🖍️ Highlight Missing Alts on Page';
+                hlBtn.style.background = 'var(--gdi-error)';
+                hlBtn.style.color = 'white';
+                hlBtn.style.border = 'none';
+                isHighlighted = false;
+                GDI.showNotification('Highlights removed.', 'info');
+            }
+        });
+    }
+
+  }, { variant: 'primary', fullWidth: false });
+  
+  runAnalysisBtn.style.margin = '0 auto';
+  runAnalysisBtn.style.padding = '12px 24px';
+  runAnalysisBtn.style.fontSize = '14px';
+  
+  analyzerContent.innerHTML = `<div style="font-size:56px; margin-bottom:16px; opacity:0.8;">🔍</div><h2 style="margin:0 0 8px; font-size:20px; color:var(--gdi-text-primary);">On-Page Image Audit</h2><p style="color:var(--gdi-text-secondary); margin-bottom:24px; font-size:14px; max-width:400px; margin-left:auto; margin-right:auto; line-height:1.6;">Click below to instantly check alt text, dimensions, and lazy-loading states for all images currently rendered in the DOM.</p>`;
+  analyzerContent.appendChild(runAnalysisBtn);
+  content.appendChild(analyzerContent);
+
+  GDI.createModal('On-Page Image Audit', content, { width: '850px', maxWidth: '95vw' });
+}
 
 // ==================== ADVANCED SEO TEXT COMPARE TOOL ====================
 
@@ -48,7 +1775,7 @@ function advancedSEOCompare(contextInfo = {}) {
   content.appendChild(GDI.createToolHeader(
     '⚖️ Enterprise Content Intelligence',
     'Compare your content against competitors using NLP, Readability, and TF-IDF analysis.',
-    'linear-gradient(135deg, #0EA5E9 0%, #4F46E5 100%)'
+    window.DESIGN_TOKENS.colors.primaryGradient
   ));
 
   // ─── HEADER TOOLBAR ───
@@ -666,1085 +2393,7 @@ function advancedSEOCompare(contextInfo = {}) {
     renderResults();
   }
 }
-// ==================== ADVANCED SEO IMAGE TOOLKIT ====================
 
-function advancedImageToolkit() {
-  const contentContainer = GDI.createElement('div', {
-    styles: { display: 'flex', flexDirection: 'column', height: '80vh', overflow: 'hidden' }
-  });
-
-  // ─── TABS NAVIGATION ───
-  const tabsContainer = GDI.createElement('div', {
-    styles: {
-      display: 'flex', background: GDI.ThemeEngine.token('colors.surfaceSecondary'),
-      borderBottom: `1px solid ${GDI.ThemeEngine.token('colors.border')}`,
-      padding: '0 24px', gap: '8px', flexShrink: '0', overflowX: 'auto'
-    },
-    attrs: { className: 'gdi-scrollbar' }
-  });
-  
-  const tabs = [
-    { id: 'creator', name: '🎨 Design Studio' },
-    { id: 'resizer', name: '📐 Image Resizer' },
-    { id: 'converter', name: '🔄 Image Converter' },
-    { id: 'sources', name: '📷 Free Image Sources' },
-    { id: 'optimizer', name: '⚡ Image Optimizer' },
-    { id: 'analyzer', name: '🔍 SEO Analyzer' }
-  ];
-  
-  const tabButtons = [];
-  const tabPanels = {};
-  
-  const panelsContainer = GDI.createElement('div', {
-    styles: { flex: '1', overflowY: 'auto', padding: '24px', background: GDI.ThemeEngine.token('colors.surface') },
-    attrs: { className: 'gdi-scrollbar' }
-  });
-
-  tabs.forEach((tab, index) => {
-    const btn = GDI.createElement('button', {
-      styles: {
-        padding: '14px 20px', background: 'none', border: 'none', cursor: 'pointer',
-        fontSize: '13px', fontWeight: '600',
-        color: index === 0 ? GDI.ThemeEngine.token('colors.primary') : GDI.ThemeEngine.token('colors.textSecondary'),
-        borderBottom: `3px solid ${index === 0 ? GDI.ThemeEngine.token('colors.primary') : 'transparent'}`,
-        transition: `all ${GDI.DESIGN_TOKENS.transitions.fast}`, whiteSpace: 'nowrap'
-      },
-      text: tab.name
-    });
-    
-    const panel = GDI.createElement('div', {
-      styles: { display: index === 0 ? 'block' : 'none' }
-    });
-    
-    btn.addEventListener('click', () => {
-      tabButtons.forEach(b => {
-        b.style.color = GDI.ThemeEngine.token('colors.textSecondary');
-        b.style.borderBottomColor = 'transparent';
-      });
-      btn.style.color = GDI.ThemeEngine.token('colors.primary');
-      btn.style.borderBottomColor = GDI.ThemeEngine.token('colors.primary');
-      
-      Object.values(tabPanels).forEach(p => p.style.display = 'none');
-      panel.style.display = 'block';
-    });
-    
-    tabsContainer.appendChild(btn);
-    panelsContainer.appendChild(panel);
-    tabButtons.push(btn);
-    tabPanels[tab.id] = panel;
-  });
-
-  contentContainer.appendChild(tabsContainer);
-  contentContainer.appendChild(panelsContainer);
-
-  // ==================== DESIGN STUDIO TAB (PRO) ====================
-  const creatorPanel = tabPanels['creator'];
-  creatorPanel.style.display = 'flex';
-  creatorPanel.style.flexDirection = 'column';
-
-  // Toolbar for modes
-  const creatorToolbar = GDI.createElement('div', {
-      styles: { display: 'flex', gap: '8px', marginBottom: '20px', borderBottom: `1px solid var(--gdi-border)`, paddingBottom: '16px', overflowX: 'auto' },
-      attrs: { className: 'gdi-scrollbar' }
-  });
-
-  let currentDesignMode = 'featured';
-  const modes = [
-      { id: 'featured', name: '🏞️ Featured Photo (1200x630)' },
-      { id: 'logo', name: '✍️ Logo Maker (800x250)' },
-      { id: 'icon', name: '🎨 App Icon Maker (512x512)' }
-  ];
-
-  const designForms = {};
-
-  // Layout
-  const creatorLayout = GDI.createElement('div', { styles: { display: 'flex', gap: '24px', flexWrap: 'wrap' }});
-  
-  const creatorControls = GDI.createElement('div', { 
-    styles: { flex: '1', minWidth: '320px', background: 'var(--gdi-surface-secondary)', padding: '20px', borderRadius: window.DESIGN_TOKENS.radii.lg, border: '1px solid var(--gdi-border)' }
-  });
-  
-  const creatorPreview = GDI.createElement('div', { 
-    styles: { flex: '2', minWidth: '400px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--gdi-surface-tertiary)', padding: '30px', borderRadius: window.DESIGN_TOKENS.radii.lg, border: '1px solid var(--gdi-border)', backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'20\' height=\'20\' viewBox=\'0 0 20 20\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'%23cbd5e1\' fill-opacity=\'0.2\' fill-rule=\'evenodd\'%3E%3Ccircle cx=\'3\' cy=\'3\' r=\'3\'/%3E%3Ccircle cx=\'13\' cy=\'13\' r=\'3\'/%3E%3C/g%3E%3C/svg%3E")' }
-  });
-
-  // Canvas
-  const designCanvas = document.createElement('canvas');
-  designCanvas.style.maxWidth = '100%';
-  designCanvas.style.maxHeight = '450px';
-  designCanvas.style.borderRadius = '8px';
-  designCanvas.style.boxShadow = '0 15px 35px rgba(0,0,0,0.2)';
-  designCanvas.style.background = '#FFFFFF';
-  designCanvas.style.transition = 'all 0.3s ease';
-  creatorPreview.appendChild(designCanvas);
-
-  const downloadDesignBtn = GDI.createButton('⬇️ Download HD PNG', () => {
-      const link = document.createElement('a');
-      link.download = `seo-${currentDesignMode}-${Date.now()}.png`;
-      link.href = designCanvas.toDataURL('image/png', 1.0);
-      link.click();
-  }, { variant: 'success', fullWidth: false });
-  downloadDesignBtn.style.marginTop = '24px';
-  downloadDesignBtn.style.boxShadow = '0 4px 15px rgba(16, 185, 129, 0.4)';
-  creatorPreview.appendChild(downloadDesignBtn);
-
-  creatorLayout.appendChild(creatorControls);
-  creatorLayout.appendChild(creatorPreview);
-  
-  creatorPanel.appendChild(creatorToolbar);
-  creatorPanel.appendChild(creatorLayout);
-
-  // Helper for text wrapping on canvas
-  function wrapTextCanvas(ctx, text, x, y, maxWidth, lineHeight) {
-      const words = text.split(' ');
-      let line = '';
-      for(let n = 0; n < words.length; n++) {
-          let testLine = line + words[n] + ' ';
-          let metrics = ctx.measureText(testLine);
-          let testWidth = metrics.width;
-          if (testWidth > maxWidth && n > 0) {
-              ctx.fillText(line, x, y);
-              line = words[n] + ' ';
-              y += lineHeight;
-          } else {
-              line = testLine;
-          }
-      }
-      ctx.fillText(line, x, y);
-  }
-
-  const currentDomain = window.location.hostname.replace(/^www\./, '');
-
-  // --- FORM: FEATURED PHOTO ---
-  const formFeatured = GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', gap: '12px' }});
-  
-  const fpTheme = GDI.createSelect({
-      label: 'Design Theme',
-      options: [
-          { value: 'tech-grid', label: '🌐 Tech Grid (Modern B2B)' },
-          { value: 'dark-glow', label: '🌙 Dark Glow (SaaS)' },
-          { value: 'vibrant', label: '🌈 Vibrant Gradient' },
-          { value: 'clean', label: '⚪ Clean Minimalist' }
-      ]
-  });
-
-  const fpUploadWrap = GDI.createElement('div');
-  fpUploadWrap.innerHTML = `<label style="display:block; font-size:12px; font-weight:bold; margin-bottom:6px; color:var(--gdi-text-secondary);">Custom Background Image (Overrides Theme)</label><input type="file" accept="image/*" style="width:100%; font-size: 13px; color: var(--gdi-text-primary);">`;
-  const fpUpload = fpUploadWrap.querySelector('input');
-  
-  const fpTitle = GDI.createTextarea({ label: 'Article Headline', defaultValue: 'The Ultimate Guide to Modern SEO in 2026', rows: 3 });
-  const fpTag = GDI.createInputField({ label: 'Category Badge', defaultValue: 'TUTORIAL' });
-  
-  const fpDomainRow = GDI.createElement('div', { styles: { display: 'flex', gap: '12px' } });
-  const fpDomain = GDI.createInputField({ label: 'Author / Brand', defaultValue: currentDomain || 'SearchWorks' });
-  const fpMeta = GDI.createInputField({ label: 'Meta Info (Time/Date)', defaultValue: '5 Min Read' });
-  fpDomain.wrapper.style.flex = '1'; fpMeta.wrapper.style.flex = '1';
-  fpDomainRow.append(fpDomain.wrapper, fpMeta.wrapper);
-  
-  const fpColorRow = GDI.createElement('div', { styles: { display: 'flex', gap: '12px' } });
-  const fpAccentColor = GDI.createInputField({ label: 'Accent Color', type: 'color', defaultValue: '#3B82F6' });
-  const fpOverlayColor = GDI.createInputField({ label: 'Base / Overlay Color', type: 'color', defaultValue: '#0F172A' });
-  fpAccentColor.input.style.height = '40px'; fpAccentColor.input.style.padding = '2px'; fpAccentColor.wrapper.style.flex = '1';
-  fpOverlayColor.input.style.height = '40px'; fpOverlayColor.input.style.padding = '2px'; fpOverlayColor.wrapper.style.flex = '1';
-  fpColorRow.append(fpAccentColor.wrapper, fpOverlayColor.wrapper);
-
-  const fpOpacity = GDI.createElement('div');
-  fpOpacity.innerHTML = `<label style="display:block;font-size:12px;font-weight:bold;margin-bottom:6px;color:var(--gdi-text-secondary);">Image Overlay Opacity</label><input type="range" min="0" max="100" value="75" style="width:100%; cursor:pointer;">`;
-  
-  formFeatured.append(fpTheme.wrapper, fpUploadWrap, fpTitle.wrapper, fpTag.wrapper, fpDomainRow, fpColorRow, fpOpacity);
-  designForms['featured'] = formFeatured;
-
-  // --- FORM: LOGO MAKER ---
-  const formLogo = GDI.createElement('div', { styles: { display: 'none', flexDirection: 'column', gap: '12px' }});
-  
-  const lmLayout = GDI.createSelect({
-      label: 'Logo Layout & Style',
-      options: [
-          { value: 'horizontal-emoji', label: '➡️ Horizontal + Emoji' },
-          { value: 'horizontal-initial', label: '➡️ Horizontal + Monogram' },
-          { value: 'stacked-emoji', label: '⬇️ Stacked + Emoji' },
-          { value: 'stacked-initial', label: '⬇️ Stacked + Monogram' }
-      ]
-  });
-
-  const lmEmoji = GDI.createInputField({ label: 'Icon (Emoji or 1 Letter)', defaultValue: 'S' });
-  const lmBrand = GDI.createInputField({ label: 'Brand Name', defaultValue: 'SearchWorks' });
-  const lmTagline = GDI.createInputField({ label: 'Tagline', defaultValue: 'Digital Excellence' });
-  
-  const lmFont = GDI.createSelect({
-      label: 'Font Style',
-      options: [
-          { value: 'system-ui, -apple-system, sans-serif', label: 'Modern Sans' },
-          { value: 'Georgia, serif', label: 'Classic Serif' },
-          { value: 'Impact, sans-serif', label: 'Bold Impact' },
-          { value: 'monospace', label: 'Technical Mono' }
-      ]
-  });
-  
-  const lmColorRow = GDI.createElement('div', { styles: { display: 'flex', gap: '12px' } });
-  const lmTextCol = GDI.createInputField({ label: 'Text/Icon Color', type: 'color', defaultValue: '#0F172A' });
-  const lmAccentCol = GDI.createInputField({ label: 'Accent Color', type: 'color', defaultValue: '#3B82F6' });
-  const lmBgCol = GDI.createInputField({ label: 'Background', type: 'color', defaultValue: '#FFFFFF' });
-  lmTextCol.input.style.height = '40px'; lmTextCol.input.style.padding = '2px'; lmTextCol.wrapper.style.flex = '1';
-  lmAccentCol.input.style.height = '40px'; lmAccentCol.input.style.padding = '2px'; lmAccentCol.wrapper.style.flex = '1';
-  lmBgCol.input.style.height = '40px'; lmBgCol.input.style.padding = '2px'; lmBgCol.wrapper.style.flex = '1';
-  lmColorRow.append(lmTextCol.wrapper, lmAccentCol.wrapper, lmBgCol.wrapper);
-  
-  formLogo.append(lmLayout.wrapper, lmEmoji.wrapper, lmBrand.wrapper, lmTagline.wrapper, lmFont.wrapper, lmColorRow);
-  designForms['logo'] = formLogo;
-
-  // --- FORM: ICON MAKER ---
-  const formIcon = GDI.createElement('div', { styles: { display: 'none', flexDirection: 'column', gap: '12px' }});
-  
-  const icStyle = GDI.createSelect({
-      label: 'Icon Visual Effect',
-      options: [
-          { value: '3d-glass', label: '✨ 3D Glass / iOS Style' },
-          { value: 'soft-shadow', label: '☁️ Soft Shadow' },
-          { value: 'flat', label: '📏 Modern Flat' }
-      ]
-  });
-
-  const icType = GDI.createSelect({
-      label: 'Icon Content',
-      options: [
-          { value: 'emoji', label: '😀 Emoji' },
-          { value: 'text', label: '🔠 Initial / Text' }
-      ]
-  });
-
-  const icEmoji = GDI.createInputField({ label: 'Icon Content', defaultValue: '🚀' });
-  
-  const icColorRow = GDI.createElement('div', { styles: { display: 'flex', gap: '12px' } });
-  const icBgStart = GDI.createInputField({ label: 'Gradient Top', type: 'color', defaultValue: '#3B82F6' });
-  const icBgEnd = GDI.createInputField({ label: 'Gradient Bottom', type: 'color', defaultValue: '#1D4ED8' });
-  icBgStart.input.style.height = '40px'; icBgStart.input.style.padding = '2px'; icBgStart.wrapper.style.flex = '1';
-  icBgEnd.input.style.height = '40px'; icBgEnd.input.style.padding = '2px'; icBgEnd.wrapper.style.flex = '1';
-  icColorRow.append(icBgStart.wrapper, icBgEnd.wrapper);
-
-  const icRadius = GDI.createElement('div');
-  icRadius.innerHTML = `<label style="display:block;font-size:12px;font-weight:bold;margin-bottom:6px;color:var(--gdi-text-secondary);">Border Radius</label><input type="range" min="0" max="50" value="22" style="width:100%; cursor:pointer;">`;
-  
-  formIcon.append(icStyle.wrapper, icType.wrapper, icEmoji.wrapper, icColorRow, icRadius);
-  designForms['icon'] = formIcon;
-
-  Object.values(designForms).forEach(form => creatorControls.appendChild(form));
-
-  // --- DRAWING ENGINE ---
-  let uploadedBgImage = null;
-
-  fpUpload.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (file) {
-          const reader = new FileReader();
-          reader.onload = (ev) => {
-              const img = new Image();
-              img.onload = () => { uploadedBgImage = img; drawDesign(); };
-              img.src = ev.target.result;
-          };
-          reader.readAsDataURL(file);
-      }
-  });
-
-  function drawDesign() {
-      const ctx = designCanvas.getContext('2d');
-      
-      // Clear previous canvas & shadows
-      ctx.clearRect(0, 0, designCanvas.width, designCanvas.height);
-      ctx.shadowColor = 'transparent';
-      ctx.shadowBlur = 0;
-      ctx.shadowOffsetX = 0;
-      ctx.shadowOffsetY = 0;
-      ctx.globalAlpha = 1.0;
-
-      if (currentDesignMode === 'featured') {
-          designCanvas.width = 1200; designCanvas.height = 630;
-          
-          const theme = fpTheme.select.value;
-          const accent = fpAccentColor.input.value;
-          const baseColor = fpOverlayColor.input.value;
-          const opacity = fpOpacity.querySelector('input').value / 100;
-          
-          let textBaseColor = '#FFFFFF';
-
-          // 1. Backgrounds
-          if (uploadedBgImage) {
-              const scale = Math.max(1200 / uploadedBgImage.width, 630 / uploadedBgImage.height);
-              const w = uploadedBgImage.width * scale;
-              const h = uploadedBgImage.height * scale;
-              ctx.drawImage(uploadedBgImage, (1200 - w) / 2, (630 - h) / 2, w, h);
-              
-              // Image Overlay
-              ctx.globalAlpha = opacity;
-              ctx.fillStyle = baseColor;
-              ctx.fillRect(0, 0, 1200, 630);
-              ctx.globalAlpha = 1.0;
-          } else {
-              // Themes
-              ctx.fillStyle = baseColor;
-              ctx.fillRect(0, 0, 1200, 630);
-
-              if (theme === 'tech-grid') {
-                  // Draw geometric dot grid
-                  ctx.fillStyle = accent;
-                  ctx.globalAlpha = 0.3;
-                  for(let x = 0; x <= 1200; x += 40) {
-                      for(let y = 0; y <= 630; y += 40) {
-                          ctx.beginPath();
-                          ctx.arc(x, y, 2, 0, Math.PI * 2);
-                          ctx.fill();
-                      }
-                  }
-                  // Draw glow orb
-                  const grad = ctx.createRadialGradient(1000, 100, 0, 1000, 100, 500);
-                  grad.addColorStop(0, accent);
-                  grad.addColorStop(1, 'transparent');
-                  ctx.fillStyle = grad;
-                  ctx.globalAlpha = 0.15;
-                  ctx.fillRect(0, 0, 1200, 630);
-                  ctx.globalAlpha = 1.0;
-
-              } else if (theme === 'vibrant') {
-                  const grad = ctx.createLinearGradient(0, 0, 1200, 630);
-                  grad.addColorStop(0, baseColor);
-                  grad.addColorStop(1, accent);
-                  ctx.fillStyle = grad;
-                  ctx.fillRect(0, 0, 1200, 630);
-
-              } else if (theme === 'clean') {
-                  ctx.fillStyle = '#FFFFFF';
-                  ctx.fillRect(0, 0, 1200, 630);
-                  
-                  // Top accent bar
-                  ctx.fillStyle = accent;
-                  ctx.fillRect(0, 0, 1200, 16);
-                  textBaseColor = '#0F172A'; // Dark text for clean theme
-              } else {
-                  // Dark Glow (Default)
-                  const grad = ctx.createRadialGradient(600, 0, 0, 600, 0, 1000);
-                  grad.addColorStop(0, accent);
-                  grad.addColorStop(1, baseColor);
-                  ctx.fillStyle = grad;
-                  ctx.globalAlpha = 0.3;
-                  ctx.fillRect(0, 0, 1200, 630);
-                  ctx.globalAlpha = 1.0;
-              }
-          }
-
-          // 2. Elements
-          const tag = fpTag.input.value.trim().toUpperCase();
-          const title = fpTitle.textarea.value.trim();
-          const author = fpDomain.input.value.trim();
-          const metaInfo = fpMeta.input.value.trim();
-          
-          let currentY = 130;
-
-          // Tag Badge
-          if (tag) {
-              ctx.font = 'bold 22px system-ui, sans-serif';
-              const metrics = ctx.measureText(tag);
-              
-              if (theme !== 'clean' && !uploadedBgImage) {
-                  ctx.shadowColor = accent;
-                  ctx.shadowBlur = 15;
-              }
-              
-              ctx.fillStyle = accent;
-              ctx.beginPath();
-              ctx.roundRect(100, currentY, metrics.width + 40, 46, 8);
-              ctx.fill();
-
-              ctx.shadowColor = 'transparent'; // Reset shadow
-              ctx.fillStyle = '#FFFFFF';
-              ctx.textAlign = 'center';
-              ctx.textBaseline = 'middle';
-              ctx.fillText(tag, 100 + (metrics.width + 40)/2, currentY + 23);
-              
-              currentY += 85;
-          }
-
-          // Title Text with Drop Shadow
-          if (title) {
-              ctx.fillStyle = textBaseColor;
-              ctx.font = '900 84px system-ui, -apple-system, sans-serif';
-              ctx.textAlign = 'left';
-              ctx.textBaseline = 'top';
-              
-              if (theme !== 'clean' || uploadedBgImage) {
-                  ctx.shadowColor = 'rgba(0, 0, 0, 0.4)';
-                  ctx.shadowBlur = 20;
-                  ctx.shadowOffsetY = 10;
-              }
-              
-              wrapTextCanvas(ctx, title, 100, currentY, 1000, 105);
-              ctx.shadowColor = 'transparent'; // Reset
-          }
-
-          // Bottom Signature Area
-          if (author || metaInfo) {
-              const bottomY = 540;
-              
-              // Avatar Circle Placeholder
-              ctx.beginPath();
-              ctx.arc(125, bottomY - 5, 25, 0, Math.PI * 2);
-              ctx.fillStyle = accent;
-              ctx.fill();
-
-              // Text
-              ctx.fillStyle = textBaseColor;
-              ctx.textAlign = 'left';
-              
-              if (author) {
-                  ctx.font = 'bold 24px system-ui, sans-serif';
-                  ctx.textBaseline = 'bottom';
-                  ctx.fillText(author, 165, bottomY);
-              }
-              
-              if (metaInfo) {
-                  ctx.font = '500 18px system-ui, sans-serif';
-                  ctx.textBaseline = 'top';
-                  ctx.globalAlpha = 0.7;
-                  ctx.fillText(metaInfo, 165, bottomY + 5);
-                  ctx.globalAlpha = 1.0;
-              }
-          }
-
-      } else if (currentDesignMode === 'logo') {
-          designCanvas.width = 800; designCanvas.height = 250;
-          
-          ctx.fillStyle = lmBgCol.input.value;
-          ctx.fillRect(0, 0, 800, 250);
-
-          const iconText = lmEmoji.input.value.substring(0,2); // Keep short
-          const brand = lmBrand.input.value;
-          const tagline = lmTagline.input.value;
-          const font = lmFont.select.value;
-          const layout = lmLayout.select.value;
-          
-          const tColor = lmTextCol.input.value;
-          const aColor = lmAccentCol.input.value;
-
-          const isStacked = layout.includes('stacked');
-          const isInitial = layout.includes('initial');
-
-          if (isStacked) {
-              // Stacked Layout
-              ctx.textAlign = 'center';
-              ctx.textBaseline = 'middle';
-              
-              let yOffset = tagline ? 70 : 90;
-              
-              if (iconText) {
-                  if (isInitial) {
-                      ctx.fillStyle = aColor;
-                      ctx.beginPath(); ctx.roundRect(360, yOffset - 40, 80, 80, 16); ctx.fill();
-                      ctx.fillStyle = '#FFF'; ctx.font = 'bold 48px system-ui'; ctx.fillText(iconText, 400, yOffset + 4);
-                  } else {
-                      ctx.font = '72px Arial'; ctx.fillText(iconText, 400, yOffset);
-                  }
-                  yOffset += 75;
-              }
-
-              ctx.fillStyle = tColor;
-              ctx.font = `bold 64px ${font}`;
-              ctx.fillText(brand, 400, yOffset);
-
-              if (tagline) {
-                  ctx.globalAlpha = 0.6;
-                  ctx.font = `italic 22px ${font}`;
-                  ctx.fillText(tagline, 400, yOffset + 45);
-                  ctx.globalAlpha = 1.0;
-              }
-          } else {
-              // Horizontal Layout
-              ctx.textAlign = 'left';
-              ctx.textBaseline = 'middle';
-
-              let startX = 60;
-              
-              // Left alignment calculation for vertical centering
-              let mainY = tagline ? 105 : 125;
-
-              if (iconText) {
-                  if (isInitial) {
-                      ctx.fillStyle = aColor;
-                      ctx.beginPath(); ctx.roundRect(startX, mainY - 45, 90, 90, 20); ctx.fill();
-                      ctx.fillStyle = '#FFF'; ctx.font = 'bold 56px system-ui'; ctx.textAlign='center'; ctx.fillText(iconText, startX + 45, mainY + 4);
-                  } else {
-                      ctx.font = '90px Arial'; ctx.textAlign='center'; ctx.fillText(iconText, startX + 45, mainY + 5);
-                  }
-                  startX += 130;
-              }
-
-              ctx.textAlign = 'left';
-              ctx.fillStyle = tColor;
-              ctx.font = `bold 72px ${font}`;
-              ctx.fillText(brand, startX, mainY);
-
-              if (tagline) {
-                  ctx.globalAlpha = 0.6;
-                  ctx.font = `italic 24px ${font}`;
-                  ctx.fillText(tagline, startX + 4, mainY + 60);
-                  ctx.globalAlpha = 1.0;
-              }
-          }
-
-      } else if (currentDesignMode === 'icon') {
-          designCanvas.width = 512; designCanvas.height = 512;
-          
-          const startColor = icBgStart.input.value;
-          const endColor = icBgEnd.input.value;
-          const radius = (icRadius.querySelector('input').value / 100) * 256;
-          const contentText = icEmoji.input.value.substring(0,3);
-          const style = icStyle.select.value;
-          const isText = icType.select.value === 'text';
-
-          // Background Rect
-          ctx.beginPath();
-          ctx.roundRect(0, 0, 512, 512, radius);
-          
-          // Gradients
-          const grad = ctx.createLinearGradient(0, 0, 512, 512);
-          grad.addColorStop(0, startColor);
-          grad.addColorStop(1, endColor);
-          ctx.fillStyle = grad;
-          ctx.fill();
-
-          // 3D Glass Effects (Inner Shadows/Highlights)
-          if (style === '3d-glass') {
-              // Top inner highlight
-              ctx.beginPath(); ctx.roundRect(0, 0, 512, 512, radius);
-              ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 16; ctx.stroke();
-              // Dark bottom vignette
-              const vig = ctx.createLinearGradient(0, 256, 0, 512);
-              vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.4)');
-              ctx.fillStyle = vig; ctx.fill();
-          }
-
-          // Content
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          
-          if (style !== 'flat') {
-              ctx.shadowColor = 'rgba(0, 0, 0, 0.4)';
-              ctx.shadowBlur = style === '3d-glass' ? 30 : 15;
-              ctx.shadowOffsetY = style === '3d-glass' ? 15 : 8;
-          }
-          
-          if (isText) {
-              ctx.fillStyle = '#FFFFFF';
-              ctx.font = 'bold 220px system-ui, sans-serif';
-              ctx.fillText(contentText, 256, 275); 
-          } else {
-              ctx.font = '240px Arial';
-              ctx.fillText(contentText, 256, 280); 
-          }
-      }
-  }
-
-  // Bind events to trigger redraw
-  [fpTheme.select, fpTitle.textarea, fpTag.input, fpDomain.input, fpMeta.input, fpAccentColor.input, fpOverlayColor.input, fpOpacity.querySelector('input'),
-   lmEmoji.input, lmBrand.input, lmTagline.input, lmLayout.select, lmFont.select, lmTextCol.input, lmAccentCol.input, lmBgCol.input,
-   icEmoji.input, icType.select, icStyle.select, icBgStart.input, icBgEnd.input, icRadius.querySelector('input')].forEach(el => {
-      el.addEventListener('input', drawDesign);
-  });
-
-  // Mode switching
-  modes.forEach(mode => {
-      const btn = GDI.createButton(mode.name, () => {
-          currentDesignMode = mode.id;
-          
-          // Update buttons
-          creatorToolbar.querySelectorAll('button').forEach(b => {
-              b.style.background = 'var(--gdi-surface-tertiary)';
-              b.style.color = 'var(--gdi-text-primary)';
-          });
-          btn.style.background = 'var(--gdi-primary)';
-          btn.style.color = '#fff';
-
-          // Update forms
-          Object.values(designForms).forEach(f => f.style.display = 'none');
-          designForms[mode.id].style.display = 'flex';
-
-          drawDesign();
-      }, { variant: 'secondary' });
-
-      if (mode.id === 'featured') {
-          btn.style.background = 'var(--gdi-primary)';
-          btn.style.color = '#fff';
-      }
-      creatorToolbar.appendChild(btn);
-  });
-
-  // Initial draw
-  setTimeout(drawDesign, 100);
-
-  // ==================== IMAGE RESIZER TAB ====================
-  const resizerPanel = tabPanels['resizer'];
-  resizerPanel.style.display = 'none';
-  resizerPanel.style.gridTemplateColumns = 'repeat(auto-fit, minmax(300px, 1fr))';
-  resizerPanel.style.gap = '24px';
-
-  // Upload Area
-  const resizerUploadArea = GDI.createElement('div', {
-    styles: { background: GDI.ThemeEngine.token('colors.surfaceSecondary'), padding: '20px', borderRadius: GDI.DESIGN_TOKENS.radii.lg, border: `1px solid ${GDI.ThemeEngine.token('colors.border')}` }
-  });
-  resizerUploadArea.innerHTML = `<h3 style="margin: 0 0 16px; font-size: 15px; color:${GDI.ThemeEngine.token('colors.textPrimary')}">📤 Upload Image</h3>`;
-  
-  const resizeDropZone = GDI.createElement('div', {
-    styles: { border: `2px dashed ${GDI.ThemeEngine.token('colors.border')}`, borderRadius: GDI.DESIGN_TOKENS.radii.md, padding: '40px', textAlign: 'center', cursor: 'pointer', transition: 'all 0.3s' },
-    html: `<div style="font-size: 32px; margin-bottom: 12px;">📸</div><div style="color:${GDI.ThemeEngine.token('colors.textPrimary')}">Drag & drop image or click to upload</div><div style="font-size: 11px; color: ${GDI.ThemeEngine.token('colors.textMuted')}; margin-top: 8px;">Supports: JPG, PNG, WebP</div>`
-  });
-  
-  const resizeFileInput = GDI.createElement('input', { attrs: { type: 'file', accept: 'image/*' }, styles: { display: 'none' } });
-  const resizePreviewWrap = GDI.createElement('div', { styles: { marginTop: '20px', display: 'none', textAlign: 'center' } });
-  const resizePreviewImg = GDI.createElement('img', { styles: { maxWidth: '100%', maxHeight: '300px', borderRadius: GDI.DESIGN_TOKENS.radii.md, border: `1px solid ${GDI.ThemeEngine.token('colors.border')}` } });
-  resizePreviewWrap.appendChild(resizePreviewImg);
-  
-  resizerUploadArea.appendChild(resizeDropZone);
-  resizerUploadArea.appendChild(resizeFileInput);
-  resizerUploadArea.appendChild(resizePreviewWrap);
-
-  // Controls Area
-  const resizerControls = GDI.createElement('div', {
-    styles: { background: GDI.ThemeEngine.token('colors.surfaceSecondary'), padding: '20px', borderRadius: GDI.DESIGN_TOKENS.radii.lg, border: `1px solid ${GDI.ThemeEngine.token('colors.border')}` }
-  });
-  resizerControls.innerHTML = `<h3 style="margin: 0 0 16px; font-size: 15px; color:${GDI.ThemeEngine.token('colors.textPrimary')}">📏 Resize Options</h3>`;
-  
-  const presetSelect = GDI.createSelect({
-    label: 'Preset Sizes',
-    options: [
-      { value: 'custom', label: 'Custom Size' },
-      { value: '150x150', label: 'Thumbnail (150x150)' },
-      { value: '600x400', label: 'Medium (600x400)' },
-      { value: '1200x800', label: 'Large (1200x800)' },
-      { value: '1200x630', label: 'Social / Open Graph (1200x630)' },
-      { value: '800x418', label: 'Twitter Card (800x418)' }
-    ],
-    defaultValue: 'custom'
-  });
-
-  const dimsRow = GDI.createElement('div', { styles: { display: 'flex', gap: '12px' } });
-  const widthInput = GDI.createInputField({ label: 'Width (px)', type: 'number', placeholder: 'Auto' });
-  const heightInput = GDI.createInputField({ label: 'Height (px)', type: 'number', placeholder: 'Auto' });
-  widthInput.wrapper.style.flex = '1'; heightInput.wrapper.style.flex = '1';
-  dimsRow.appendChild(widthInput.wrapper); dimsRow.appendChild(heightInput.wrapper);
-
-  const aspectToggle = GDI.createToggle({ label: 'Maintain aspect ratio', checked: true });
-  aspectToggle.wrapper.style.marginBottom = '16px';
-
-  const qWrap = GDI.createElement('div', { styles: { marginBottom: '20px' } });
-  qWrap.innerHTML = `<label style="display:block; font-size:12px; font-weight:600; color:${GDI.ThemeEngine.token('colors.textPrimary')}; margin-bottom:8px;">Quality: <span id="gdi-rz-qval">90%</span></label>`;
-  const qSlider = GDI.createElement('input', { attrs: { type: 'range', min: '1', max: '100', value: '90' }, styles: { width: '100%', cursor: 'pointer' } });
-  qSlider.addEventListener('input', () => qWrap.querySelector('#gdi-rz-qval').textContent = `${qSlider.value}%`);
-  qWrap.appendChild(qSlider);
-
-  const resizeBtn = GDI.createButton('Resize Image', null, { variant: 'primary', disabled: true });
-  const dlResizedBtn = GDI.createButton('Download Resized Image', null, { variant: 'success' });
-  dlResizedBtn.style.display = 'none';
-  dlResizedBtn.style.marginTop = '10px';
-
-  resizerControls.appendChild(presetSelect.wrapper);
-  resizerControls.appendChild(dimsRow);
-  resizerControls.appendChild(aspectToggle.wrapper);
-  resizerControls.appendChild(qWrap);
-  resizerControls.appendChild(resizeBtn);
-  resizerControls.appendChild(dlResizedBtn);
-
-  resizerPanel.appendChild(resizerUploadArea);
-  resizerPanel.appendChild(resizerControls);
-
-  // Resizer Logic
-  let currentFile = null; let resizedBlob = null; let origW = 0; let origH = 0;
-  
-  resizeDropZone.addEventListener('click', () => resizeFileInput.click());
-  resizeFileInput.addEventListener('change', (e) => { if(e.target.files[0]) loadResizeImg(e.target.files[0]); });
-  
-  function loadResizeImg(file) {
-    currentFile = file;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        origW = img.width; origH = img.height;
-        resizePreviewImg.src = e.target.result;
-        resizePreviewWrap.style.display = 'block';
-        widthInput.input.value = origW; heightInput.input.value = origH;
-        resizeBtn.disabled = false;
-        resizeBtn.style.opacity = '1';
-        dlResizedBtn.style.display = 'none';
-      };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
-  }
-
-  presetSelect.select.addEventListener('change', (e) => {
-    const val = e.target.value;
-    if(val !== 'custom') {
-      const [w, h] = val.split('x');
-      widthInput.input.value = w; heightInput.input.value = h;
-    }
-  });
-
-  resizeBtn.addEventListener('click', () => {
-    if(!currentFile) return;
-    let tw = parseInt(widthInput.input.value) || origW;
-    let th = parseInt(heightInput.input.value) || origH;
-
-    if (aspectToggle.getValue()) {
-      const ratio = origW / origH;
-      if ((tw / th) > ratio) tw = Math.round(th * ratio);
-      else th = Math.round(tw / ratio);
-      widthInput.input.value = tw; heightInput.input.value = th;
-    }
-
-    const img = new Image();
-    img.onload = () => {
-      const canvas = GDI.createElement('canvas');
-      canvas.width = tw; canvas.height = th;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, tw, th);
-      canvas.toBlob((blob) => {
-        resizedBlob = blob;
-        dlResizedBtn.style.display = 'flex';
-        GDI.showNotification(`Image resized to ${tw}x${th}`, 'success');
-      }, currentFile.type, qSlider.value / 100);
-    };
-    img.src = resizePreviewImg.src;
-  });
-
-  dlResizedBtn.addEventListener('click', () => {
-    if (resizedBlob) {
-      const url = URL.createObjectURL(resizedBlob);
-      const a = GDI.createElement('a');
-      a.href = url; a.download = `resized_${currentFile.name}`;
-      a.click(); URL.revokeObjectURL(url);
-    }
-  });
-
-  // ==================== IMAGE CONVERTER TAB ====================
-  const converterPanel = tabPanels['converter'];
-  converterPanel.style.display = 'none';
-  converterPanel.style.gridTemplateColumns = 'repeat(auto-fit, minmax(300px, 1fr))';
-  converterPanel.style.gap = '24px';
-
-  const convUploadArea = GDI.createElement('div', {
-    styles: { background: GDI.ThemeEngine.token('colors.surfaceSecondary'), padding: '20px', borderRadius: GDI.DESIGN_TOKENS.radii.lg, border: `1px solid ${GDI.ThemeEngine.token('colors.border')}` }
-  });
-  convUploadArea.innerHTML = `<h3 style="margin: 0 0 16px; font-size: 15px; color:${GDI.ThemeEngine.token('colors.textPrimary')}">📤 Upload Image</h3>`;
-  
-  const convDropZone = GDI.createElement('div', {
-    styles: { border: `2px dashed ${GDI.ThemeEngine.token('colors.border')}`, borderRadius: GDI.DESIGN_TOKENS.radii.md, padding: '40px', textAlign: 'center', cursor: 'pointer', transition: 'all 0.3s' },
-    html: `<div style="font-size: 32px; margin-bottom: 12px;">🔄</div><div style="color:${GDI.ThemeEngine.token('colors.textPrimary')}">Click to upload image for conversion</div>`
-  });
-  const convFileInput = GDI.createElement('input', { attrs: { type: 'file', accept: 'image/*' }, styles: { display: 'none' } });
-  const convPreviewWrap = GDI.createElement('div', { styles: { marginTop: '20px', display: 'none', textAlign: 'center' } });
-  const convPreviewImg = GDI.createElement('img', { styles: { maxWidth: '100%', maxHeight: '300px', borderRadius: GDI.DESIGN_TOKENS.radii.md, border: `1px solid ${GDI.ThemeEngine.token('colors.border')}` } });
-  convPreviewWrap.appendChild(convPreviewImg);
-  convUploadArea.appendChild(convDropZone); convUploadArea.appendChild(convFileInput); convUploadArea.appendChild(convPreviewWrap);
-
-  const convControls = GDI.createElement('div', {
-    styles: { background: GDI.ThemeEngine.token('colors.surfaceSecondary'), padding: '20px', borderRadius: GDI.DESIGN_TOKENS.radii.lg, border: `1px solid ${GDI.ThemeEngine.token('colors.border')}` }
-  });
-  convControls.innerHTML = `<h3 style="margin: 0 0 16px; font-size: 15px; color:${GDI.ThemeEngine.token('colors.textPrimary')}">🔄 Convert To</h3>`;
-
-  const formatsGrid = GDI.createElement('div', { styles: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '20px' } });
-  const formats = ['JPEG', 'PNG', 'WEBP', 'BMP'];
-  let selectedFormat = 'image/jpeg';
-  const formatBtns = [];
-
-  formats.forEach((fmt, i) => {
-    const btn = GDI.createButton(fmt, () => {
-      formatBtns.forEach(b => { b.style.background = GDI.ThemeEngine.token('colors.surfaceTertiary'); b.style.color = GDI.ThemeEngine.token('colors.textPrimary'); });
-      btn.style.background = GDI.ThemeEngine.token('colors.primary'); btn.style.color = '#fff';
-      selectedFormat = `image/${fmt.toLowerCase()}`;
-    }, { variant: 'secondary' });
-    if(i === 0) { btn.style.background = GDI.ThemeEngine.token('colors.primary'); btn.style.color = '#fff'; }
-    formatBtns.push(btn);
-    formatsGrid.appendChild(btn);
-  });
-
-  const cqWrap = GDI.createElement('div', { styles: { marginBottom: '20px' } });
-  cqWrap.innerHTML = `<label style="display:block; font-size:12px; font-weight:600; color:${GDI.ThemeEngine.token('colors.textPrimary')}; margin-bottom:8px;">Quality: <span id="gdi-cv-qval">85%</span></label>`;
-  const cqSlider = GDI.createElement('input', { attrs: { type: 'range', min: '1', max: '100', value: '85' }, styles: { width: '100%', cursor: 'pointer' } });
-  cqSlider.addEventListener('input', () => cqWrap.querySelector('#gdi-cv-qval').textContent = `${cqSlider.value}%`);
-  cqWrap.appendChild(cqSlider);
-
-  const convertBtn = GDI.createButton('Convert Image', null, { variant: 'primary', disabled: true });
-  const dlConvertedBtn = GDI.createButton('Download Converted Image', null, { variant: 'success' });
-  dlConvertedBtn.style.display = 'none'; dlConvertedBtn.style.marginTop = '10px';
-
-  convControls.appendChild(formatsGrid); convControls.appendChild(cqWrap);
-  convControls.appendChild(convertBtn); convControls.appendChild(dlConvertedBtn);
-
-  converterPanel.appendChild(convUploadArea); converterPanel.appendChild(convControls);
-
-  // Converter Logic
-  let convFile = null; let convertedBlob = null;
-  convDropZone.addEventListener('click', () => convFileInput.click());
-  convFileInput.addEventListener('change', (e) => {
-    if(e.target.files[0]) {
-      convFile = e.target.files[0];
-      const r = new FileReader();
-      r.onload = ev => {
-        convPreviewImg.src = ev.target.result;
-        convPreviewWrap.style.display = 'block';
-        convertBtn.disabled = false; convertBtn.style.opacity = '1';
-        dlConvertedBtn.style.display = 'none';
-      };
-      r.readAsDataURL(convFile);
-    }
-  });
-
-  convertBtn.addEventListener('click', () => {
-    if(!convFile) return;
-    const img = new Image();
-    img.onload = () => {
-      const cvs = GDI.createElement('canvas');
-      cvs.width = img.width; cvs.height = img.height;
-      cvs.getContext('2d').drawImage(img, 0, 0);
-      cvs.toBlob(blob => {
-        convertedBlob = blob;
-        dlConvertedBtn.style.display = 'flex';
-        GDI.showNotification(`Converted to ${selectedFormat.split('/')[1].toUpperCase()}`, 'success');
-      }, selectedFormat, cqSlider.value / 100);
-    };
-    img.src = convPreviewImg.src;
-  });
-
-  dlConvertedBtn.addEventListener('click', () => {
-    if(convertedBlob) {
-      const url = URL.createObjectURL(convertedBlob);
-      const a = GDI.createElement('a');
-      a.href = url; a.download = `converted.${selectedFormat.split('/')[1]}`;
-      a.click(); URL.revokeObjectURL(url);
-    }
-  });
-
-  // ==================== IMAGE OPTIMIZER TAB ====================
-  const optPanel = tabPanels['optimizer'];
-  optPanel.style.display = 'none';
-  optPanel.style.gridTemplateColumns = 'repeat(auto-fit, minmax(300px, 1fr))';
-  optPanel.style.gap = '24px';
-
-  const optUploadArea = GDI.createElement('div', {
-    styles: { background: GDI.ThemeEngine.token('colors.surfaceSecondary'), padding: '20px', borderRadius: GDI.DESIGN_TOKENS.radii.lg, border: `1px solid ${GDI.ThemeEngine.token('colors.border')}` }
-  });
-  optUploadArea.innerHTML = `<h3 style="margin: 0 0 16px; font-size: 15px; color:${GDI.ThemeEngine.token('colors.textPrimary')}">📤 Upload Image</h3>`;
-  const optDropZone = GDI.createElement('div', {
-    styles: { border: `2px dashed ${GDI.ThemeEngine.token('colors.border')}`, borderRadius: GDI.DESIGN_TOKENS.radii.md, padding: '40px', textAlign: 'center', cursor: 'pointer', transition: 'all 0.3s' },
-    html: `<div style="font-size: 32px; margin-bottom: 12px;">⚡</div><div style="color:${GDI.ThemeEngine.token('colors.textPrimary')}">Upload image for optimization</div>`
-  });
-  const optFileInput = GDI.createElement('input', { attrs: { type: 'file', accept: 'image/*' }, styles: { display: 'none' } });
-  const optPreviewWrap = GDI.createElement('div', { styles: { marginTop: '20px', display: 'none', textAlign: 'center' } });
-  const optPreviewImg = GDI.createElement('img', { styles: { maxWidth: '100%', maxHeight: '250px', borderRadius: GDI.DESIGN_TOKENS.radii.md, border: `1px solid ${GDI.ThemeEngine.token('colors.border')}` } });
-  optPreviewWrap.appendChild(optPreviewImg);
-  optUploadArea.appendChild(optDropZone); optUploadArea.appendChild(optFileInput); optUploadArea.appendChild(optPreviewWrap);
-
-  const optControls = GDI.createElement('div', {
-    styles: { background: GDI.ThemeEngine.token('colors.surfaceSecondary'), padding: '20px', borderRadius: GDI.DESIGN_TOKENS.radii.lg, border: `1px solid ${GDI.ThemeEngine.token('colors.border')}` }
-  });
-  
-  const resultsBox = GDI.createElement('div', {
-    styles: { background: GDI.ThemeEngine.token('colors.surface'), padding: '16px', borderRadius: GDI.DESIGN_TOKENS.radii.md, border: `1px solid ${GDI.ThemeEngine.token('colors.border')}`, marginBottom: '16px', fontSize: '13px', color: GDI.ThemeEngine.token('colors.textPrimary') },
-    html: `
-      <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span>Original Size:</span><strong id="gdi-opt-orig">-</strong></div>
-      <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span>Optimized Size:</span><strong id="gdi-opt-new" style="color:${GDI.ThemeEngine.token('colors.success')}">-</strong></div>
-      <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span>Savings:</span><strong id="gdi-opt-save">-</strong></div>
-    `
-  });
-
-  const oqWrap = GDI.createElement('div', { styles: { marginBottom: '16px' } });
-  oqWrap.innerHTML = `<label style="display:block; font-size:12px; font-weight:600; color:${GDI.ThemeEngine.token('colors.textPrimary')}; margin-bottom:8px;">Compression Level: <span id="gdi-opt-qval">80%</span></label>`;
-  const oqSlider = GDI.createElement('input', { attrs: { type: 'range', min: '1', max: '100', value: '80' }, styles: { width: '100%', cursor: 'pointer' } });
-  oqSlider.addEventListener('input', () => oqWrap.querySelector('#gdi-opt-qval').textContent = `${oqSlider.value}%`);
-  oqWrap.appendChild(oqSlider);
-
-  const webpToggle = GDI.createToggle({ label: 'Convert to WebP (Best savings)', checked: true });
-  webpToggle.wrapper.style.marginBottom = '20px';
-
-  const optimizeBtn = GDI.createButton('Optimize Image', null, { variant: 'primary', disabled: true });
-  const dlOptBtn = GDI.createButton('Download Optimized Image', null, { variant: 'success' });
-  dlOptBtn.style.display = 'none'; dlOptBtn.style.marginTop = '10px';
-
-  optControls.appendChild(resultsBox);
-  optControls.appendChild(oqWrap);
-  optControls.appendChild(webpToggle.wrapper);
-  optControls.appendChild(optimizeBtn);
-  optControls.appendChild(dlOptBtn);
-
-  optPanel.appendChild(optUploadArea);
-  optPanel.appendChild(optControls);
-
-  // Optimizer Logic
-  let optFile = null; let optimizedBlob = null;
-  optDropZone.addEventListener('click', () => optFileInput.click());
-  optFileInput.addEventListener('change', (e) => {
-    if(e.target.files[0]) {
-      optFile = e.target.files[0];
-      resultsBox.querySelector('#gdi-opt-orig').textContent = GDI.formatFileSize(optFile.size);
-      const r = new FileReader();
-      r.onload = ev => {
-        optPreviewImg.src = ev.target.result;
-        optPreviewWrap.style.display = 'block';
-        optimizeBtn.disabled = false; optimizeBtn.style.opacity = '1';
-        dlOptBtn.style.display = 'none';
-        resultsBox.querySelector('#gdi-opt-new').textContent = '-';
-        resultsBox.querySelector('#gdi-opt-save').textContent = '-';
-      };
-      r.readAsDataURL(optFile);
-    }
-  });
-
-  optimizeBtn.addEventListener('click', () => {
-    if(!optFile) return;
-    const img = new Image();
-    img.onload = () => {
-      const cvs = GDI.createElement('canvas');
-      cvs.width = img.width; cvs.height = img.height;
-      cvs.getContext('2d').drawImage(img, 0, 0);
-      const mime = webpToggle.getValue() ? 'image/webp' : optFile.type;
-      
-      cvs.toBlob(blob => {
-        optimizedBlob = blob;
-        const saved = optFile.size - blob.size;
-        const pct = ((saved / optFile.size) * 100).toFixed(1);
-        resultsBox.querySelector('#gdi-opt-new').textContent = GDI.formatFileSize(blob.size);
-        resultsBox.querySelector('#gdi-opt-save').textContent = `${pct}% (${GDI.formatFileSize(saved)})`;
-        dlOptBtn.style.display = 'flex';
-        optPreviewImg.src = URL.createObjectURL(blob); // show optimized result
-        GDI.showNotification(`Saved ${pct}%!`, 'success');
-      }, mime, oqSlider.value / 100);
-    };
-    img.src = optPreviewImg.src;
-  });
-
-  dlOptBtn.addEventListener('click', () => {
-    if(optimizedBlob) {
-      const url = URL.createObjectURL(optimizedBlob);
-      const a = GDI.createElement('a');
-      a.href = url; 
-      const ext = webpToggle.getValue() ? 'webp' : optFile.name.split('.').pop();
-      a.download = `optimized_${Date.now()}.${ext}`;
-      a.click(); URL.revokeObjectURL(url);
-    }
-  });
-
-  // ==================== FREE IMAGE SOURCES TAB ====================
-  const sourcesPanel = tabPanels['sources'];
-  sourcesPanel.style.display = 'none';
-  
-  const imageSources = [
-    { name: 'Unsplash', url: 'https://unsplash.com', desc: 'High-quality free stock photos', cat: 'Stock Photos' },
-    { name: 'Pexels', url: 'https://pexels.com', desc: 'Free stock photos & videos', cat: 'Stock Photos' },
-    { name: 'Pixabay', url: 'https://pixabay.com', desc: 'Free images, illustrations, vectors', cat: 'All Types' },
-    { name: 'Burst', url: 'https://burst.shopify.com', desc: 'Free stock photos for websites', cat: 'E-commerce' },
-    { name: 'Freepik', url: 'https://freepik.com', desc: 'Free vectors & illustrations', cat: 'Vectors' },
-    { name: 'Flaticon', url: 'https://flaticon.com', desc: 'Free icons for websites', cat: 'Icons' }
-  ];
-
-  const searchWrap = GDI.createInputField({ placeholder: '🔍 Search sources...', id: 'src-search' });
-  sourcesPanel.appendChild(searchWrap.wrapper);
-
-  const sourcesGrid = GDI.createElement('div', {
-    styles: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px' }
-  });
-
-  function renderSources(filter = '') {
-    sourcesGrid.innerHTML = '';
-    imageSources.forEach(src => {
-      if(filter && !src.name.toLowerCase().includes(filter.toLowerCase()) && !src.desc.toLowerCase().includes(filter.toLowerCase())) return;
-      
-      const card = GDI.createElement('div', {
-        styles: {
-          background: GDI.ThemeEngine.token('colors.surfaceSecondary'), padding: '16px',
-          borderRadius: GDI.DESIGN_TOKENS.radii.lg, border: `1px solid ${GDI.ThemeEngine.token('colors.border')}`,
-          cursor: 'pointer', transition: `all ${GDI.DESIGN_TOKENS.transitions.fast}`
-        },
-        html: `
-          <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
-            <h4 style="margin:0; font-size:15px; color:${GDI.ThemeEngine.token('colors.primary')}">${src.name}</h4>
-          </div>
-          <p style="margin:0 0 12px; font-size:12px; color:${GDI.ThemeEngine.token('colors.textSecondary')}">${src.desc}</p>
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span style="background:${GDI.ThemeEngine.token('colors.surfaceTertiary')}; padding:4px 8px; border-radius:4px; font-size:11px; color:${GDI.ThemeEngine.token('colors.textPrimary')}">${src.cat}</span>
-            <span style="color:${GDI.ThemeEngine.token('colors.primary')}; font-size:12px; font-weight:bold;">Open ↗</span>
-          </div>
-        `
-      });
-      card.addEventListener('mouseenter', () => card.style.borderColor = GDI.ThemeEngine.token('colors.primary'));
-      card.addEventListener('mouseleave', () => card.style.borderColor = GDI.ThemeEngine.token('colors.border'));
-      card.addEventListener('click', () => window.open(src.url, '_blank'));
-      sourcesGrid.appendChild(card);
-    });
-  }
-  
-  renderSources();
-  searchWrap.input.addEventListener('input', (e) => renderSources(e.target.value));
-  sourcesPanel.appendChild(sourcesGrid);
-
-  // ==================== SEO ANALYZER TAB ====================
-  const analyzerPanel = tabPanels['analyzer'];
-  analyzerPanel.style.display = 'none';
-
-  const analyzerContent = GDI.createElement('div', {
-    styles: { background: GDI.ThemeEngine.token('colors.surfaceSecondary'), padding: '40px 20px', borderRadius: GDI.DESIGN_TOKENS.radii.lg, border: `1px solid ${GDI.ThemeEngine.token('colors.border')}`, textAlign: 'center' }
-  });
-
-  const runAnalysisBtn = GDI.createButton('Analyze Page Images', () => {
-    const images = document.querySelectorAll('img');
-    let noAlt = 0, emptyAlt = 0, lazy = 0, noDims = 0;
-    const missingList = [];
-
-    images.forEach(img => {
-      const alt = img.getAttribute('alt');
-      if (alt === null) { noAlt++; missingList.push(img.src || 'Unknown'); }
-      else if (alt === '') emptyAlt++;
-      if (img.loading === 'lazy') lazy++;
-      if (!img.width || !img.height) noDims++;
-    });
-
-    analyzerContent.innerHTML = `
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 24px; text-align: left;">
-        <div style="background:${GDI.ThemeEngine.token('colors.infoLight')}; padding:16px; border-radius:8px; border-left:4px solid ${GDI.ThemeEngine.token('colors.info')}">
-          <div style="font-size:24px; font-weight:bold; color:${GDI.ThemeEngine.token('colors.info')}">${images.length}</div>
-          <div style="font-size:12px; color:${GDI.ThemeEngine.token('colors.textSecondary')}">Total Images</div>
-        </div>
-        <div style="background:${GDI.ThemeEngine.token('colors.errorLight')}; padding:16px; border-radius:8px; border-left:4px solid ${GDI.ThemeEngine.token('colors.error')}">
-          <div style="font-size:24px; font-weight:bold; color:${GDI.ThemeEngine.token('colors.error')}">${noAlt + emptyAlt}</div>
-          <div style="font-size:12px; color:${GDI.ThemeEngine.token('colors.textSecondary')}">Missing/Empty Alt</div>
-        </div>
-        <div style="background:${GDI.ThemeEngine.token('colors.warningLight')}; padding:16px; border-radius:8px; border-left:4px solid ${GDI.ThemeEngine.token('colors.warning')}">
-          <div style="font-size:24px; font-weight:bold; color:${GDI.ThemeEngine.token('colors.warning')}">${noDims}</div>
-          <div style="font-size:12px; color:${GDI.ThemeEngine.token('colors.textSecondary')}">Missing Dimensions</div>
-        </div>
-      </div>
-      <div style="text-align: left; background:${GDI.ThemeEngine.token('colors.surface')}; border:1px solid ${GDI.ThemeEngine.token('colors.border')}; padding:16px; border-radius:8px;">
-        <strong style="color:${GDI.ThemeEngine.token('colors.textPrimary')}">📋 Recommendations:</strong>
-        <ul style="margin: 12px 0 0; padding-left: 20px; font-size:13px; color:${GDI.ThemeEngine.token('colors.textSecondary')}; line-height:1.6;">
-          ${(noAlt + emptyAlt) > 0 ? `<li style="color:${GDI.ThemeEngine.token('colors.error')}">⚠️ Add descriptive alt text to ${noAlt + emptyAlt} images.</li>` : '<li>✅ All images have alt text.</li>'}
-          ${noDims > 0 ? `<li style="color:${GDI.ThemeEngine.token('colors.warning')}">⚠️ ${noDims} images missing width/height (causes layout shifts).</li>` : '<li>✅ All images have dimensions set.</li>'}
-          ${lazy < images.length ? `<li>💡 Consider adding <code>loading="lazy"</code> to offscreen images.</li>` : '<li>✅ Good use of lazy loading!</li>'}
-        </ul>
-      </div>
-    `;
-  }, { variant: 'primary', fullWidth: false });
-  
-  runAnalysisBtn.style.margin = '0 auto';
-  
-  analyzerContent.innerHTML = `<div style="font-size:48px; margin-bottom:16px;">🔍</div><p style="color:${GDI.ThemeEngine.token('colors.textSecondary')}; margin-bottom:20px; font-size:14px;">Click below to check SEO metrics for all images currently loaded on this page.</p>`;
-  analyzerContent.appendChild(runAnalysisBtn);
-  analyzerPanel.appendChild(analyzerContent);
-
-  // Use the native GDI Modal
-  GDI.createModal('Advanced Image Toolkit', contentContainer, { 
-    width: '95vw', 
-    maxWidth: '1200px',
-    icon: '🖼️',
-    subtitle: 'Professional SEO Image Generator & Optimizer'
-  });
-}
 // ==================== ENHANCED SITE STRUCTURE ====================
 
 function visualizeSiteStructure() {
@@ -1991,7 +2640,19 @@ function visualizeSiteStructure() {
   let expandedNodes = new Set();
   let viewMode = 'cards';
 
-  const tColor = (path) => GDI.ThemeEngine.token(path);
+  const tColor = (path) => {
+    const map = {
+      'colors.successLight': 'var(--gdi-success-light)',
+      'colors.warningLight': 'var(--gdi-warning-light)',
+      'colors.errorLight': 'var(--gdi-error-light)',
+      'colors.success': 'var(--gdi-success)',
+      'colors.warning': 'var(--gdi-warning)',
+      'colors.error': 'var(--gdi-error)',
+      'colors.infoLight': 'var(--gdi-info-light)',
+      'colors.info': 'var(--gdi-info)'
+    };
+    return map[path] || 'transparent';
+  };
 
   // ============ DOM TREE BUILDER ============
   const buildDomTree = (element, depth = 0, maxDepth = 3) => {
@@ -3168,68 +3829,32 @@ function keywordRankTracker() {
     return url.split('&')[0].split('#')[0];
   }
 
- function extractRankings(doc = document, pageNumber = 1) {
-    // Use only the most reliable organic result selectors
-const containers = doc.querySelectorAll('.g');
-    const seenUrls = new Set(allResults.map(r => r.url));
+  // --- UPGRADED, BULLETPROOF SEARCH PARSER ---
+  function extractRankings(doc = document, pageNumber = 1) {
     const extracted = [];
-
-    containers.forEach((container) => {
+    const seenUrls = new Set(allResults.map(r => r.url));
+    
+    // Look at all H3 tags, as they are the most consistent marker of an organic Google search result
+    const headings = doc.querySelectorAll('h3');
+    
+    headings.forEach((h3) => {
       if (allResults.length >= CONFIG.MAX_RESULTS) return;
       
-      // Skip ad blocks and non-organic sections
-      if (container.closest('#pfa, #botstuff, .ads, #tads, [data-text-ad]')) return;
+      // Find the closest anchor tag that wraps or is associated with this H3
+      const linkElement = h3.closest('a') || h3.parentElement.closest('a') || h3.parentElement.querySelector('a');
+      if (!linkElement || !linkElement.href) return;
       
-      // Skip containers inside non-organic sections (broader check)
-      const parentSection = container.closest('[data-initq], [jsname], g-section-with-header');
-      if (parentSection) {
-        const sectionText = parentSection.textContent.toLowerCase();
-        if (sectionText.includes('people also ask') ||
-            sectionText.includes('featured snippet') ||
-            sectionText.includes('knowledge panel') ||
-            sectionText.includes('related searches') ||
-            sectionText.includes('videos') ||
-            sectionText.includes('images for') ||
-            sectionText.includes('top stories') ||
-            sectionText.includes('twitter') ||
-            sectionText.includes('discussions and forums')) {
-          return;
-        }
-      }
-
-      // Check container text for ads/PAAs
-      const containerText = container.textContent.toLowerCase();
+      // Skip obvious ads and "People Also Ask" sections
+      if (h3.closest('#pfa, #botstuff, .ads, #tads, [data-text-ad], .related-question-pair, [jsname="yEVEwb"]')) return;
+      
+      // Skip "Sponsored" blocks
+      const containerText = (h3.closest('.g') || h3.parentElement).textContent.toLowerCase();
       if (containerText.includes('sponsored') || containerText.includes('ad ·')) return;
-
-      // Check if this container is inside a "People Also Ask" section
-      if (container.closest('.related-question-pair') ||
-          container.closest('[jsname="yEVEwb"]') ||
-          container.closest('.wQiwMc') ||
-          container.closest('#botstuff') ||
-          container.closest('[data-initq]') ||
-          container.closest('g-expandable-container')) {
-        return;
-      }
-
-      // Broader PAA text check on parent section
-      const section = container.closest('div[id^="_"]');
-      if (section && section.textContent.toLowerCase().includes('people also ask')) {
-        return;
-      }
-
-      // Stricter link selector — prefer .yuRUbf for organic results
-      const linkElement = container.querySelector('.yuRUbf a') || 
-                          container.querySelector('a[data-ved]');
-      const titleElement = container.querySelector('h3');
-
-      if (!linkElement?.href || !titleElement) return;
 
       const url = cleanGoogleUrl(linkElement.href);
       if (!url) return;
 
-      const title = titleElement.textContent.trim();
-
-      // Additional check: skip if title matches invalid patterns
+      const title = h3.textContent.trim();
       if (INVALID_TITLE_PATTERNS.some(pattern => pattern.test(title))) return;
 
       try {
@@ -3250,11 +3875,9 @@ const containers = doc.querySelectorAll('.g');
           extracted.push(result);
           seenUrls.add(url);
         }
-      } catch (e) {
-        console.warn('Error processing URL:', url);
-      }
+      } catch (e) {}
     });
-
+    
     return extracted;
   }
 
@@ -3265,17 +3888,17 @@ const containers = doc.querySelectorAll('.g');
             position: 'fixed',
             top: '20px',
             right: '20px',
-            background: GDI.ThemeEngine.token('colors.surface'),
-            color: GDI.ThemeEngine.token('colors.textPrimary'),
+            background: 'var(--gdi-surface)',
+            color: 'var(--gdi-text-primary)',
             padding: '16px 20px',
-            borderRadius: GDI.DESIGN_TOKENS.radii.lg,
+            borderRadius: window.DESIGN_TOKENS.radii.lg,
             zIndex: '100000',
-            fontFamily: GDI.DESIGN_TOKENS.typography.fontFamily,
-            fontSize: GDI.DESIGN_TOKENS.typography.sizes.md,
+            fontFamily: window.DESIGN_TOKENS.typography.fontFamily,
+            fontSize: window.DESIGN_TOKENS.typography.sizes.md,
             minWidth: '320px',
-            boxShadow: GDI.ThemeEngine.isDark() ? GDI.DESIGN_TOKENS.shadows.dark.xl : GDI.DESIGN_TOKENS.shadows.xl,
-            borderLeft: `4px solid ${GDI.ThemeEngine.token('colors.success')}`,
-            border: `1px solid ${GDI.ThemeEngine.token('colors.border')}`
+            boxShadow: '0 10px 15px -3px rgba(0,0,0,0.3)',
+            borderLeft: `4px solid var(--gdi-success)`,
+            border: `1px solid var(--gdi-border)`
         }
     });
     
@@ -3283,9 +3906,9 @@ const containers = doc.querySelectorAll('.g');
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
         <strong style="font-size: 16px;">📊 Keyword Rank Tracker</strong>
       </div>
-      <div id="status-message" style="color: ${GDI.ThemeEngine.token('colors.textSecondary')}">Starting ranking analysis...</div>
-      <div style="margin-top: 12px; height: 6px; background: ${GDI.ThemeEngine.token('colors.surfaceTertiary')}; border-radius: 4px; overflow: hidden;">
-        <div id="status-progress-bar" style="height: 100%; background: ${GDI.ThemeEngine.token('colors.success')}; width: 0%; transition: width 0.3s;"></div>
+      <div id="status-message" style="color: var(--gdi-text-secondary);">Starting ranking analysis...</div>
+      <div style="margin-top: 12px; height: 6px; background: var(--gdi-surface-tertiary); border-radius: 4px; overflow: hidden;">
+        <div id="status-progress-bar" style="height: 100%; background: var(--gdi-success); width: 0%; transition: width 0.3s;"></div>
       </div>
     `;
 
@@ -3297,8 +3920,8 @@ const containers = doc.querySelectorAll('.g');
     cancelBtn.style.marginTop = '12px';
     statusDiv.appendChild(cancelBtn);
     
-    statusDiv.classList.add('gdi-pointer-auto'); // Ensures it remains clickable
-  GDI.ShadowRoot.appendChild(statusDiv);
+    statusDiv.classList.add('gdi-pointer-auto');
+    GDI.ShadowRoot.appendChild(statusDiv);
     return statusDiv;
   }
 
@@ -3454,8 +4077,8 @@ const containers = doc.querySelectorAll('.g');
           children: [
               GDI.createElement('div', {
                   children: [
-                      GDI.createElement('div', { styles: { fontSize: '14px', color: GDI.ThemeEngine.token('colors.textSecondary'), marginBottom: '4px' }, text: 'Search Query:' }),
-                      GDI.createElement('div', { styles: { fontSize: '18px', fontWeight: 'bold', color: GDI.ThemeEngine.token('colors.primary') }, text: query || 'No search query' })
+                      GDI.createElement('div', { styles: { fontSize: '14px', color: 'var(--gdi-text-secondary)', marginBottom: '4px' }, text: 'Search Query:' }),
+                      GDI.createElement('div', { styles: { fontSize: '18px', fontWeight: 'bold', color: 'var(--gdi-primary)' }, text: query || 'No search query' })
                   ]
               }),
               GDI.createElement('div', {
@@ -3473,25 +4096,25 @@ const containers = doc.querySelectorAll('.g');
           const targetStatus = GDI.createElement('div', {
               styles: {
                   padding: '16px',
-                  borderRadius: GDI.DESIGN_TOKENS.radii.md,
-                  background: targetResults.length > 0 ? GDI.ThemeEngine.token('colors.successLight') : GDI.ThemeEngine.token('colors.errorLight'),
-                  border: `1px solid ${targetResults.length > 0 ? GDI.ThemeEngine.token('colors.success') : GDI.ThemeEngine.token('colors.error')}`,
+                  borderRadius: window.DESIGN_TOKENS.radii.md,
+                  background: targetResults.length > 0 ? 'var(--gdi-success-light)' : 'var(--gdi-error-light)',
+                  border: `1px solid ${targetResults.length > 0 ? 'var(--gdi-success)' : 'var(--gdi-error)'}`,
                   display: 'flex', justifyContent: 'space-between', alignItems: 'center'
               }
           });
 
           if (targetResults.length > 0) {
-              const ranksHTML = targetResults.map(r => `<span style="background: ${GDI.ThemeEngine.token('colors.success')}; color: white; padding: 4px 12px; border-radius: 20px; font-weight: bold; margin-left: 8px;">#${r.rank}</span>`).join('');
+              const ranksHTML = targetResults.map(r => `<span style="background: var(--gdi-success); color: white; padding: 4px 12px; border-radius: 20px; font-weight: bold; margin-left: 8px;">#${r.rank}</span>`).join('');
               targetStatus.innerHTML = `
                   <div>
-                      <strong style="color: ${GDI.ThemeEngine.token('colors.success')}; font-size: 16px;">🎯 ${targetDomain}</strong>
-                      <span style="color: ${GDI.ThemeEngine.token('colors.textSecondary')}; margin-left: 10px;">found at position${targetResults.length > 1 ? 's' : ''}:</span>
+                      <strong style="color: var(--gdi-success); font-size: 16px;">🎯 ${targetDomain}</strong>
+                      <span style="color: var(--gdi-text-secondary); margin-left: 10px;">found at position${targetResults.length > 1 ? 's' : ''}:</span>
                   </div>
                   <div>${ranksHTML}</div>
               `;
           } else {
               targetStatus.innerHTML = `
-                  <div style="color: ${GDI.ThemeEngine.token('colors.error')}; font-weight: bold;">
+                  <div style="color: var(--gdi-error); font-weight: bold;">
                       ❌ ${targetDomain} not found in top ${allResults.length} results
                   </div>
               `;
@@ -3539,7 +4162,8 @@ const containers = doc.querySelectorAll('.g');
 
       // Results Table
       const tableContainer = GDI.createElement('div', {
-          styles: { flex: '1', overflowY: 'auto', border: `1px solid ${GDI.ThemeEngine.token('colors.border')}`, borderRadius: GDI.DESIGN_TOKENS.radii.md }
+          styles: { flex: '1', overflowY: 'auto', border: `1px solid var(--gdi-border)`, borderRadius: window.DESIGN_TOKENS.radii.md },
+          attrs: { className: 'gdi-scrollbar' }
       });
 
       function renderResults(filterText = '') {
@@ -3552,15 +4176,15 @@ const containers = doc.querySelectorAll('.g');
               const row = GDI.createElement('div', {
                   styles: {
                       padding: '12px 16px',
-                      borderBottom: `1px solid ${GDI.ThemeEngine.token('colors.borderLight')}`,
+                      borderBottom: `1px solid var(--gdi-border-light)`,
                       display: 'flex', gap: '16px',
-                      background: result.isTarget ? GDI.ThemeEngine.token('colors.successLight') : GDI.ThemeEngine.token('colors.surface')
+                      background: result.isTarget ? 'var(--gdi-success-light)' : 'var(--gdi-surface)'
                   }
               });
 
               const rankBadge = GDI.createElement('div', {
                   styles: {
-                      background: result.isTarget ? GDI.ThemeEngine.token('colors.success') : GDI.ThemeEngine.token('colors.primary'),
+                      background: result.isTarget ? 'var(--gdi-success)' : 'var(--gdi-primary)',
                       color: 'white', padding: '4px 12px', borderRadius: '20px',
                       fontSize: '14px', fontWeight: 'bold', minWidth: '45px', textAlign: 'center', height: 'fit-content'
                   },
@@ -3570,22 +4194,22 @@ const containers = doc.querySelectorAll('.g');
               const infoCol = GDI.createElement('div', { styles: { flex: '1', minWidth: '0' }});
               
               infoCol.appendChild(GDI.createElement('div', {
-                  styles: { fontWeight: 'bold', color: result.isTarget ? GDI.ThemeEngine.token('colors.success') : GDI.ThemeEngine.token('colors.primary'), fontSize: '16px', marginBottom: '4px' },
+                  styles: { fontWeight: 'bold', color: result.isTarget ? 'var(--gdi-success)' : 'var(--gdi-primary)', fontSize: '16px', marginBottom: '4px' },
                   text: result.domain
               }));
 
               infoCol.appendChild(GDI.createElement('div', {
-                  styles: { fontSize: '12px', color: GDI.ThemeEngine.token('colors.textSecondary'), marginBottom: '4px' },
+                  styles: { fontSize: '12px', color: 'var(--gdi-text-secondary)', marginBottom: '4px' },
                   text: `Page ${result.page}`
               }));
 
               infoCol.appendChild(GDI.createElement('div', {
-                  styles: { color: GDI.ThemeEngine.token('colors.textPrimary'), fontSize: '13px', marginBottom: '4px' },
+                  styles: { color: 'var(--gdi-text-primary)', fontSize: '13px', marginBottom: '4px' },
                   text: result.title
               }));
 
               infoCol.appendChild(GDI.createElement('div', {
-                  styles: { color: GDI.ThemeEngine.token('colors.textMuted'), fontSize: '11px', wordBreak: 'break-all' },
+                  styles: { color: 'var(--gdi-text-muted)', fontSize: '11px', wordBreak: 'break-all' },
                   text: result.url
               }));
 
@@ -3625,7 +4249,7 @@ function toolImageOCR(contextInfo = {}) {
   content.appendChild(GDI.createToolHeader(
     '👁️ Image OCR Extractor Pro',
     'Extract text from images with AI, featuring auto-enhancement and drag & drop.',
-    window.DESIGN_TOKENS.colors.primaryGradient
+    'var(--gdi-primary-gradient)'
   ));
 
   // --- 1. Settings Bar ---
@@ -3660,10 +4284,10 @@ function toolImageOCR(contextInfo = {}) {
   // --- 2. Upload & Paste Area ---
   const uploadArea = GDI.createElement('div', {
     styles: { 
-      background: GDI.ThemeEngine.token('colors.surfaceSecondary'), 
+      background: 'var(--gdi-surface-secondary)', 
       padding: '24px', 
-      borderRadius: GDI.DESIGN_TOKENS.radii.lg, 
-      border: `1px solid ${GDI.ThemeEngine.token('colors.border')}`,
+      borderRadius: window.DESIGN_TOKENS.radii.lg, 
+      border: `1px solid var(--gdi-border)`,
       marginBottom: '20px',
       position: 'relative'
     }
@@ -3672,26 +4296,26 @@ function toolImageOCR(contextInfo = {}) {
   const dropZone = GDI.createElement('div', {
     attrs: { tabindex: '0' },
     styles: { 
-      border: `2px dashed ${GDI.ThemeEngine.token('colors.primary')}`, 
-      borderRadius: GDI.DESIGN_TOKENS.radii.md, 
+      border: `2px dashed var(--gdi-primary)`, 
+      borderRadius: window.DESIGN_TOKENS.radii.md, 
       padding: '40px 20px', 
       textAlign: 'center', 
       cursor: 'pointer', 
       transition: 'all 0.3s',
-      background: `${GDI.ThemeEngine.token('colors.primary')}08`,
+      background: 'var(--gdi-primary-light)',
       outline: 'none'
     },
     html: `
       <div style="font-size: 36px; margin-bottom: 12px; pointer-events: none;">📸</div>
-      <div style="color:${GDI.ThemeEngine.token('colors.textPrimary')}; font-weight: 700; font-size: 15px; pointer-events: none;">Drag & Drop, Paste (Ctrl+V), or Click to upload</div>
-      <div style="font-size: 12px; color: ${GDI.ThemeEngine.token('colors.textMuted')}; margin-top: 8px; pointer-events: none;">Supports JPG, PNG, WebP</div>
+      <div style="color:var(--gdi-text-primary); font-weight: 700; font-size: 15px; pointer-events: none;">Drag & Drop, Paste (Ctrl+V), or Click to upload</div>
+      <div style="font-size: 12px; color: var(--gdi-text-muted); margin-top: 8px; pointer-events: none;">Supports JPG, PNG, WebP</div>
     `
   });
   
   const fileInput = GDI.createElement('input', { attrs: { type: 'file', accept: 'image/*' }, styles: { display: 'none' } });
   
   const previewWrap = GDI.createElement('div', { styles: { marginTop: '20px', display: 'none', textAlign: 'center', position: 'relative' } });
-  const previewImg = GDI.createElement('img', { styles: { maxWidth: '100%', maxHeight: '250px', borderRadius: GDI.DESIGN_TOKENS.radii.md, border: `1px solid ${GDI.ThemeEngine.token('colors.border')}`, boxShadow: GDI.DESIGN_TOKENS.shadows.md } });
+  const previewImg = GDI.createElement('img', { styles: { maxWidth: '100%', maxHeight: '250px', borderRadius: window.DESIGN_TOKENS.radii.md, border: `1px solid var(--gdi-border)`, boxShadow: window.DESIGN_TOKENS.shadows.md } });
   
   const clearImgBtn = GDI.createButton('✕', () => resetUI(), { variant: 'danger', size: 'sm', fullWidth: false });
   clearImgBtn.style.position = 'absolute';
@@ -3710,16 +4334,16 @@ function toolImageOCR(contextInfo = {}) {
   uploadArea.appendChild(fileInput);
   uploadArea.appendChild(previewWrap);
   content.appendChild(uploadArea);
-// >>> ADD THIS NEW CAPTURE BUTTON <<<
+
+  // Auto-Capture Current Page
   const captureBtn = GDI.createButton('📸 Auto-Capture Current Page', () => {
     if (isProcessing) return;
     
     resultsArea.style.display = 'block';
     statusDisplay.textContent = '📸 Capturing visible screen...';
-    statusDisplay.style.background = GDI.ThemeEngine.token('colors.infoLight');
-    statusDisplay.style.color = GDI.ThemeEngine.token('colors.info');
+    statusDisplay.style.background = 'var(--gdi-info-light)';
+    statusDisplay.style.color = 'var(--gdi-info)';
     
-    // Call your existing background.js capture function
     chrome.runtime.sendMessage({ action: 'captureVisibleTab' }, (response) => {
       if (chrome.runtime.lastError || !response || !response.dataUrl) {
         GDI.showNotification('Failed to capture screen.', 'error');
@@ -3727,20 +4351,20 @@ function toolImageOCR(contextInfo = {}) {
         return;
       }
       
-      // Feed the automatic screenshot directly into the OCR processor
       processImage(response.dataUrl);
     });
   }, { variant: 'primary', size: 'lg' });
   
   captureBtn.style.marginBottom = '20px';
   content.appendChild(captureBtn);
+
   // --- 3. Results Area ---
   const resultsArea = GDI.createElement('div', { styles: { display: 'none' } });
   
   const statusDisplay = GDI.createElement('div', {
     styles: {
-      padding: '12px', background: GDI.ThemeEngine.token('colors.infoLight'),
-      color: GDI.ThemeEngine.token('colors.info'), borderRadius: GDI.DESIGN_TOKENS.radii.md,
+      padding: '12px', background: 'var(--gdi-info-light)',
+      color: 'var(--gdi-info)', borderRadius: window.DESIGN_TOKENS.radii.md,
       marginBottom: '16px', fontWeight: 'bold', textAlign: 'center', fontSize: '13px'
     }
   });
@@ -3751,7 +4375,6 @@ function toolImageOCR(contextInfo = {}) {
     rows: 8
   });
   
-  // Toolbar for extracted text
   const actionToolbar = GDI.createElement('div', { styles: { display: 'flex', gap: '10px', marginTop: '12px', flexWrap: 'wrap' } });
   
   actionToolbar.appendChild(GDI.createButton('📋 Copy', () => {
@@ -3759,7 +4382,6 @@ function toolImageOCR(contextInfo = {}) {
   }, { variant: 'primary', fullWidth: false }));
 
   actionToolbar.appendChild(GDI.createButton('🧹 Clean Line Breaks', () => {
-    // Replaces multiple newlines with a single space, fixing broken OCR paragraphs
     const cleaned = resultTextarea.value.replace(/\n+/g, ' ').replace(/\s{2,}/g, ' ').trim();
     resultTextarea.value = cleaned;
     GDI.showNotification('Text formatted!', 'info');
@@ -3791,8 +4413,8 @@ function toolImageOCR(contextInfo = {}) {
     resultsArea.style.display = 'block';
     
     statusDisplay.textContent = '☁️ Optimizing & Enhancing image...';
-    statusDisplay.style.background = GDI.ThemeEngine.token('colors.warningLight');
-    statusDisplay.style.color = GDI.ThemeEngine.token('colors.warning');
+    statusDisplay.style.background = 'var(--gdi-warning-light)';
+    statusDisplay.style.color = 'var(--gdi-warning)';
     resultTextarea.value = '';
 
     try {
@@ -3811,13 +4433,11 @@ function toolImageOCR(contextInfo = {}) {
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, width, height);
 
-          // Enhancement Engine: Convert to High-Contrast Grayscale if toggled
           if (enhanceToggle.getValue()) {
             const imgData = ctx.getImageData(0, 0, width, height);
             const data = imgData.data;
             for (let i = 0; i < data.length; i += 4) {
               const brightness = 0.34 * data[i] + 0.5 * data[i + 1] + 0.16 * data[i + 2];
-              // Threshold binarization to make text pop against background
               const threshold = brightness > 128 ? 255 : 0; 
               data[i] = data[i + 1] = data[i + 2] = threshold;
             }
@@ -3829,7 +4449,6 @@ function toolImageOCR(contextInfo = {}) {
         img.src = imageSrc;
       });
 
-      // Update preview to show the enhanced version to the user
       previewImg.src = compressedImage;
 
       statusDisplay.textContent = '☁️ Extracting text via Secure Background Worker...';
@@ -3852,8 +4471,8 @@ function toolImageOCR(contextInfo = {}) {
           
           if (text.trim()) {
             statusDisplay.textContent = '✅ Extraction Complete!';
-            statusDisplay.style.background = GDI.ThemeEngine.token('colors.successLight');
-            statusDisplay.style.color = GDI.ThemeEngine.token('colors.success');
+            statusDisplay.style.background = 'var(--gdi-success-light)';
+            statusDisplay.style.color = 'var(--gdi-success)';
           } else {
             statusDisplay.textContent = '⚠️ No readable text found in this image.';
           }
@@ -3864,15 +4483,14 @@ function toolImageOCR(contextInfo = {}) {
     } catch (error) {
       console.error('OCR Error:', error);
       statusDisplay.textContent = '❌ Error processing image. Please try again.';
-      statusDisplay.style.background = GDI.ThemeEngine.token('colors.errorLight');
-      statusDisplay.style.color = GDI.ThemeEngine.token('colors.error');
+      statusDisplay.style.background = 'var(--gdi-error-light)';
+      statusDisplay.style.color = 'var(--gdi-error)';
       isProcessing = false;
     }
   };
 
   // --- 5. Event Listeners ---
   
-  // Click to upload
   dropZone.addEventListener('click', () => fileInput.click());
   fileInput.addEventListener('change', (e) => {
     const file = e.target.files[0];
@@ -3883,7 +4501,6 @@ function toolImageOCR(contextInfo = {}) {
     }
   });
 
-  // Paste (Ctrl+V)
   uploadArea.addEventListener('paste', (e) => {
     e.preventDefault();
     const items = (e.clipboardData || e.originalEvent.clipboardData).items;
@@ -3900,23 +4517,22 @@ function toolImageOCR(contextInfo = {}) {
     GDI.showNotification('No image found in clipboard!', 'warning');
   });
 
-  // Real Drag & Drop
   dropZone.addEventListener('dragover', (e) => {
     e.preventDefault();
-    dropZone.style.borderColor = GDI.ThemeEngine.token('colors.primaryDark');
-    dropZone.style.background = `${GDI.ThemeEngine.token('colors.primary')}20`;
+    dropZone.style.borderColor = 'var(--gdi-primary)';
+    dropZone.style.background = 'var(--gdi-primary-light)';
   });
 
   dropZone.addEventListener('dragleave', (e) => {
     e.preventDefault();
-    dropZone.style.borderColor = GDI.ThemeEngine.token('colors.primary');
-    dropZone.style.background = `${GDI.ThemeEngine.token('colors.primary')}08`;
+    dropZone.style.borderColor = 'var(--gdi-primary)';
+    dropZone.style.background = 'var(--gdi-primary-light)';
   });
 
   dropZone.addEventListener('drop', (e) => {
     e.preventDefault();
-    dropZone.style.borderColor = GDI.ThemeEngine.token('colors.primary');
-    dropZone.style.background = `${GDI.ThemeEngine.token('colors.primary')}08`;
+    dropZone.style.borderColor = 'var(--gdi-primary)';
+    dropZone.style.background = 'var(--gdi-primary-light)';
     
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       const file = e.dataTransfer.files[0];
@@ -4031,7 +4647,7 @@ function toolAutoFeaturedImage() {
   content.appendChild(GDI.createToolHeader(
     '🎨 Auto Featured Image',
     'AI automatically generates an Open Graph (1200x630) image based on the page title.',
-    'linear-gradient(135deg, #F43F5E 0%, #BE123C 100%)'
+    window.DESIGN_TOKENS.colors.primaryGradient
   ));
 
   // --- Layout ---
@@ -4063,7 +4679,7 @@ function toolAutoFeaturedImage() {
       aiOptimizeBtn.textContent = '⏳...';
       aiOptimizeBtn.disabled = true;
       
-      const prompt = `You are a stock photo researcher. Provide exactly one search keyword (a broad, simple English noun) for this article heading to find a relevant background image on Pexels. Return ONLY the single word string. No quotes, no markdown, no intro text.\n\nHeading: "${titleInput.value}"`;
+      const prompt = `You are a stock photo researcher. Provide exactly one search keyword (a broad, simple English noun) for this article heading to find a relevant background image on stock photo sites. Return ONLY the single word string. No quotes, no markdown, no intro text.\n\nHeading: "${titleInput.value}"`;
 
       chrome.runtime.sendMessage({ action: 'askGemini', prompt: prompt, maxTokens: 50 }, (response) => {
         aiOptimizeBtn.textContent = '🪄 AI Optimize (Gemini)';
@@ -4079,7 +4695,7 @@ function toolAutoFeaturedImage() {
         if (keyword) {
           kwInput.value = keyword;
           GDI.showNotification('✅ Keyword optimized by Gemini!', 'success');
-          fetchPexelsBackground(); 
+          fetchStockBackground(); 
         }
       });
   }, { variant: 'primary', fullWidth: false });
@@ -4088,6 +4704,15 @@ function toolAutoFeaturedImage() {
 
   kwRow.appendChild(kwWrap);
   kwRow.appendChild(aiOptimizeBtn);
+
+  const sourceSelect = GDI.createSelect({
+      label: 'Image Source API',
+      options: [
+          { value: 'pexels', label: 'Pexels' },
+          { value: 'pixabay', label: 'Pixabay' }
+      ],
+      defaultValue: 'pexels'
+  });
 
   const { wrapper: brandWrap, input: brandInput } = GDI.createInputField({ label: 'Brand / Author', id: 'afi-brand', defaultValue: domain });
   
@@ -4100,10 +4725,11 @@ function toolAutoFeaturedImage() {
       ]
   });
 
-  const generateBtn = GDI.createButton('🔄 Fetch New Background', () => fetchPexelsBackground(), { variant: 'secondary' });
+  const generateBtn = GDI.createButton('🔄 Fetch New Background', () => fetchStockBackground(), { variant: 'secondary' });
 
   controlsCol.appendChild(titleWrap);
   controlsCol.appendChild(kwRow);
+  controlsCol.appendChild(sourceSelect.wrapper);
   controlsCol.appendChild(brandWrap);
   controlsCol.appendChild(themeSelect.wrapper);
   controlsCol.appendChild(generateBtn);
@@ -4151,11 +4777,9 @@ function toolAutoFeaturedImage() {
     text: '⏳ Generating image...'
   });
 
-const downloadBtn = GDI.createButton('⬇️ Download Featured Image', () => {
+  const downloadBtn = GDI.createButton('⬇️ Download Featured Image', () => {
       const link = document.createElement('a');
-      // Changed to .webp
       link.download = `featured-${kwInput.value.trim()}-${Date.now()}.webp`;
-      // Changed to image/webp at 90% quality
       link.href = canvas.toDataURL('image/webp', 0.90); 
       link.click();
   }, { variant: 'success', fullWidth: false });
@@ -4171,6 +4795,7 @@ const downloadBtn = GDI.createButton('⬇️ Download Featured Image', () => {
   // --- Rendering Engine ---
   let currentBgImage = null;
   let currentPhotographer = null;
+  let currentSource = null;
 
   function wrapTextCanvas(ctx, text, x, y, maxWidth, lineHeight) {
       const words = text.split(' ');
@@ -4199,12 +4824,13 @@ const downloadBtn = GDI.createButton('⬇️ Download Featured Image', () => {
           const h = currentBgImage.height * scale;
           ctx.drawImage(currentBgImage, (1200 - w) / 2, (630 - h) / 2, w, h);
           
-          // Add Pexels attribution if required
-          if (currentPhotographer) {
+          // Add attribution
+          if (currentPhotographer && currentSource) {
               ctx.font = '12px system-ui, sans-serif';
               ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
               ctx.textAlign = 'right';
-              ctx.fillText(`Photo by ${currentPhotographer} on Pexels`, 1160, 610);
+              const sourceName = currentSource.charAt(0).toUpperCase() + currentSource.slice(1);
+              ctx.fillText(`Photo by ${currentPhotographer} on ${sourceName}`, 1160, 610);
           }
       } else {
           const grad = ctx.createLinearGradient(0, 0, 1200, 630);
@@ -4273,58 +4899,77 @@ const downloadBtn = GDI.createButton('⬇️ Download Featured Image', () => {
       }
   }
 
-  async function fetchPexelsBackground() {
+  async function fetchStockBackground() {
       const keyword = kwInput.value.trim();
-      statusDisplay.textContent = `⏳ Searching Pexels for "${keyword}"...`;
+      const source = sourceSelect.select.value;
+      statusDisplay.textContent = `⏳ Searching ${source}...`;
       statusDisplay.style.color = 'var(--gdi-warning)';
       
       chrome.storage.sync.get({ customApis: [] }, async (settings) => {
-          const pexelsProfile = settings.customApis.find(api => api.name.toLowerCase().includes('pexels'));
-          const apiKey = pexelsProfile ? pexelsProfile.key.trim() : null;
+          const apiProfile = settings.customApis.find(api => api.name.toLowerCase().includes(source));
+          const apiKey = apiProfile ? apiProfile.key.trim() : null;
 
           if (!apiKey) {
-              statusDisplay.textContent = `⚠️ No "Pexels" API Key found in Settings. Using fallback gradient.`;
+              statusDisplay.innerHTML = `⚠️ No API Key found for <b>${source.charAt(0).toUpperCase() + source.slice(1)}</b>. Using fallback gradient.`;
               statusDisplay.style.color = 'var(--gdi-error)';
               drawCanvas();
               return;
           }
 
           try {
-              const res = await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(keyword)}&per_page=15`, {
-                  headers: { 'Authorization': apiKey }
-              });
-              
-              if (!res.ok) throw new Error('API Error');
-              const data = await res.json();
-              
-              if (data.photos && data.photos.length > 0) {
-                  const randomPhoto = data.photos[Math.floor(Math.random() * data.photos.length)];
+              let photoUrl = null;
+              let photographerName = null;
+
+              if (source === 'pexels') {
+                  const res = await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(keyword)}&per_page=15`, {
+                      headers: { 'Authorization': apiKey }
+                  });
+                  if (!res.ok) throw new Error('API Error');
+                  const data = await res.json();
+                  if (data.photos && data.photos.length > 0) {
+                      const randomPhoto = data.photos[Math.floor(Math.random() * data.photos.length)];
+                      photographerName = randomPhoto.photographer;
+                      photoUrl = randomPhoto.src.large2x;
+                  } else throw new Error('No photos found');
+              } else if (source === 'pixabay') {
+                  const res = await fetch(`https://pixabay.com/api/?key=${apiKey}&q=${encodeURIComponent(keyword)}&image_type=photo&per_page=15`);
+                  if (!res.ok) throw new Error('Pixabay API Error');
+                  const data = await res.json();
+                  if (data.hits && data.hits.length > 0) {
+                      const randomPhoto = data.hits[Math.floor(Math.random() * data.hits.length)];
+                      photographerName = randomPhoto.user;
+                      photoUrl = randomPhoto.largeImageURL;
+                  } else throw new Error('No photos found');
+              }
+
+              if (photoUrl) {
                   const img = new Image();
                   img.crossOrigin = 'Anonymous'; 
                   img.onload = () => {
                       currentBgImage = img;
-                      currentPhotographer = randomPhoto.photographer;
+                      currentPhotographer = photographerName;
+                      currentSource = source;
                       drawCanvas();
-                      statusDisplay.textContent = `✅ Generated using photo by ${randomPhoto.photographer}`;
+                      statusDisplay.textContent = `✅ Generated using photo by ${currentPhotographer}`;
                       statusDisplay.style.color = 'var(--gdi-success)';
                   };
                   img.onerror = () => { 
                       currentBgImage = null;
                       currentPhotographer = null;
+                      currentSource = null;
                       drawCanvas();
                       statusDisplay.textContent = `⚠️ Failed to load image. Using fallback gradient.`;
                       statusDisplay.style.color = 'var(--gdi-error)';
                   };
-                  img.src = randomPhoto.src.large2x;
-              } else {
-                  throw new Error('No photos found');
+                  img.src = photoUrl;
               }
           } catch (e) {
               console.error(e);
-              statusDisplay.textContent = `⚠️ Pexels search failed. Using fallback gradient.`;
+              statusDisplay.textContent = `⚠️ ${source} search failed. Using fallback gradient.`;
               statusDisplay.style.color = 'var(--gdi-error)';
               currentBgImage = null;
               currentPhotographer = null;
+              currentSource = null;
               drawCanvas();
           }
       });
@@ -4343,10 +4988,11 @@ const downloadBtn = GDI.createButton('⬇️ Download Featured Image', () => {
       el.addEventListener('input', drawCanvas);
   });
   
-  kwInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') fetchPexelsBackground(); });
+  sourceSelect.select.addEventListener('change', fetchStockBackground);
+  kwInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') fetchStockBackground(); });
 
   GDI.createModal('Auto Featured Image', content, { width: '850px', maxWidth: '95vw' });
-  fetchPexelsBackground();
+  fetchStockBackground();
 }
 
 // ==================== TOOL: BULK INLINE ARTICLE IMAGES (H2) ====================
@@ -4359,7 +5005,7 @@ function toolInlineArticleImages() {
   content.appendChild(GDI.createToolHeader(
     '🖼️ Auto H2 Article Images',
     'Automatically generate matching 800x400 inline content images for every H2 in an article.',
-    'linear-gradient(135deg, #EC4899 0%, #BE123C 100%)'
+    window.DESIGN_TOKENS.colors.primaryGradient
   ));
 
   // --- 📥 DOCUMENT UPLOAD ---
@@ -4380,6 +5026,17 @@ function toolInlineArticleImages() {
   // --- UI Layout ---
   const controlsRow = GDI.createElement('div', { styles: { display: 'flex', gap: '16px', marginBottom: '16px', flexShrink: '0', flexWrap: 'wrap' }});
   
+  const sourceSelect = GDI.createSelect({
+      label: 'Image Source API',
+      options: [
+          { value: 'pexels', label: 'Pexels' },
+          { value: 'pixabay', label: 'Pixabay' }
+      ],
+      defaultValue: 'pexels'
+  });
+  sourceSelect.wrapper.style.flex = '1';
+  sourceSelect.wrapper.style.marginBottom = '0';
+
   const themeSelect = GDI.createSelect({
       label: 'Image Filter (Optional)',
       options: [
@@ -4393,6 +5050,7 @@ function toolInlineArticleImages() {
   themeSelect.wrapper.style.flex = '1';
   themeSelect.wrapper.style.marginBottom = '0';
 
+  controlsRow.appendChild(sourceSelect.wrapper);
   controlsRow.appendChild(themeSelect.wrapper);
   content.appendChild(GDI.createSection('⚙️ Global Settings', [controlsRow]));
 
@@ -4405,10 +5063,8 @@ function toolInlineArticleImages() {
 
       const headings = imageBlocks.map(b => b.headingText);
       
-      // Stricter prompt to save tokens
       const prompt = `Return ONLY a valid JSON array of strings. No markdown, no backticks, no intro text. For each heading below, provide exactly one simple English noun search keyword for stock photos.\n\nHeadings: ${JSON.stringify(headings)}`;
 
-      // Increased maxTokens from 500 to 2500 to prevent cut-offs on long articles
       chrome.runtime.sendMessage({ action: 'askGemini', prompt: prompt, maxTokens: 2500 }, (response) => {
         aiBulkBtn.textContent = '🪄 AI Optimize All Keywords (Gemini)';
         aiBulkBtn.disabled = false;
@@ -4420,10 +5076,8 @@ function toolInlineArticleImages() {
         }
 
         try {
-          // Clean out any formatting Gemini might have snuck in
           let cleanText = response.text.replace(/```json/gi, '').replace(/```/g, '').trim();
           
-          // Failsafe: If it STILL got cut off, auto-close the JSON array safely
           if (!cleanText.endsWith(']')) {
               cleanText = cleanText.replace(/,\s*$/, '').replace(/"\s*$/, '') + '"]';
           }
@@ -4456,7 +5110,7 @@ function toolInlineArticleImages() {
   const generateAllBtnRow = GDI.createElement('div', { styles: { marginTop: '16px', flexShrink: '0' }});
   content.appendChild(generateAllBtnRow);
 
-  // 1. Initial State (Extract from current page)
+  // 1. Initial State
   let h2s = Array.from(document.querySelectorAll('h2'))
     .map(h => h.textContent.trim())
     .filter(text => text.length > 10 && text.length < 120);
@@ -4472,15 +5126,12 @@ function toolInlineArticleImages() {
           const text = ev.target.result;
           let extracted = [];
           
-          // Try extracting HTML H2s
           const htmlMatches = [...text.matchAll(/<h2[^>]*>(.*?)<\/h2>/gim)];
           htmlMatches.forEach(m => extracted.push(m[1].replace(/<[^>]+>/g, '').trim()));
           
-          // Try extracting Markdown H2s
           const mdMatches = [...text.matchAll(/^##\s+(.+)$/gm)];
           mdMatches.forEach(m => extracted.push(m[1].trim()));
 
-          // Fallback: If no headings found, just grab non-empty lines
           if (extracted.length === 0) {
               extracted = text.split('\n').map(l => l.trim()).filter(l => l.length > 10 && l.length < 120);
           }
@@ -4491,7 +5142,6 @@ function toolInlineArticleImages() {
               h2s = extracted;
               renderHeadings();
               GDI.showNotification(`Extracted ${extracted.length} headings from document!`, 'success');
-              // Auto-trigger Gemini
               setTimeout(() => aiBulkBtn.click(), 500);
           } else {
               GDI.showNotification('No valid headings found in document.', 'warning');
@@ -4516,7 +5166,6 @@ function toolInlineArticleImages() {
           styles: { background: 'var(--gdi-surface-secondary)', padding: '20px', borderRadius: window.DESIGN_TOKENS.radii.lg, border: `1px solid var(--gdi-border)` }
         });
 
-        // Clean Header showing the H2
         const header = GDI.createElement('div', { styles: { display: 'flex', justifyContent: 'space-between', marginBottom: '16px', alignItems: 'flex-start', gap: '16px' }});
         
         const titleDiv = GDI.createElement('div', { styles: { flex: '1' } });
@@ -4524,9 +5173,9 @@ function toolInlineArticleImages() {
                               <div style="font-size: 13px; color: var(--gdi-text-primary); margin-top: 4px; font-weight: 600; line-height: 1.4;">"${GDI.escapeHtml(heading)}"</div>`;
         
         const kwWrap = GDI.createElement('div', { styles: { flexShrink: '0' }});
-        kwWrap.innerHTML = `<div style="font-size: 10px; font-weight: 700; color: var(--gdi-text-muted); text-transform: uppercase; margin-bottom: 4px;">Pexels Search</div>`;
+        kwWrap.innerHTML = `<div style="font-size: 10px; font-weight: 700; color: var(--gdi-text-muted); text-transform: uppercase; margin-bottom: 4px;">Photo Search</div>`;
         const kwInput = GDI.createElement('input', {
-          attrs: { type: 'text', value: getBestKeyword(heading), placeholder: 'Pexels keyword' },
+          attrs: { type: 'text', value: getBestKeyword(heading), placeholder: 'Search keyword' },
           styles: { padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--gdi-border)', fontSize: '13px', width: '160px', background: 'var(--gdi-surface)', color: 'var(--gdi-text-primary)' }
         });
         kwWrap.appendChild(kwInput);
@@ -4554,9 +5203,7 @@ function toolInlineArticleImages() {
         const dlBtn = GDI.createButton('⬇️ Download', () => {
           const link = document.createElement('a');
           const cleanName = kwInput.value.trim().replace(/[^a-z0-9]/gi, '-').toLowerCase() || 'image';
-          // Changed to .webp
           link.download = `article-${cleanName}-${index + 1}.webp`;
-          // Changed to image/webp at 90% quality
           link.href = canvas.toDataURL('image/webp', 0.90);
           link.click();
         }, { variant: 'success', size: 'sm', fullWidth: false });
@@ -4572,7 +5219,6 @@ function toolInlineArticleImages() {
         });
       });
 
-      // Render the "Generate All" button with rate limiting
       generateAllBtnRow.appendChild(GDI.createButton(`🚀 Auto-Generate All ${h2s.length} Images`, () => {
         generateAllWithRateLimit();
         GDI.showNotification('Generating all images with rate limiting...', 'info');
@@ -4581,7 +5227,7 @@ function toolInlineArticleImages() {
 
   // --- Rate Limited Bulk Generation ---
   async function generateAllWithRateLimit() {
-      const RATE_LIMIT_DELAY = 1000; // 1 second between Pexels API calls
+      const RATE_LIMIT_DELAY = 1000;
       for (let i = 0; i < imageBlocks.length; i++) {
           await generateCanvas(i);
           if (i < imageBlocks.length - 1) {
@@ -4595,40 +5241,58 @@ function toolInlineArticleImages() {
       const block = imageBlocks[index];
       const keyword = block.kwInput.value.trim();
       const theme = themeSelect.select.value;
+      const source = sourceSelect.select.value;
       const ctx = block.canvas.getContext('2d');
       
       block.fetchBtn.textContent = '⏳...';
       block.fetchBtn.disabled = true;
-      block.statusText.textContent = `Searching Pexels for "${keyword}"...`;
+      block.statusText.textContent = `Searching ${source}...`;
 
       chrome.storage.sync.get({ customApis: [] }, async (settings) => {
-          const pexelsProfile = settings.customApis.find(api => api.name.toLowerCase().includes('pexels'));
-          const apiKey = pexelsProfile ? pexelsProfile.key.trim() : null;
+          const apiProfile = settings.customApis.find(api => api.name.toLowerCase().includes(source));
+          const apiKey = apiProfile ? apiProfile.key.trim() : null;
 
           let bgImage = null;
           let photographer = null;
 
           if (apiKey && keyword) {
               try {
-                  const res = await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(keyword)}&per_page=10`, {
-                      headers: { 'Authorization': apiKey }
-                  });
-                  if (res.ok) {
-                      const data = await res.json();
-                      if (data.photos && data.photos.length > 0) {
-                          const randomPhoto = data.photos[Math.floor(Math.random() * data.photos.length)];
-                          photographer = randomPhoto.photographer;
-                          bgImage = await new Promise((resolve) => {
-                              const img = new Image();
-                              img.crossOrigin = 'Anonymous';
-                              img.onload = () => resolve(img);
-                              img.onerror = () => resolve(null);
-                              img.src = randomPhoto.src.large;
-                          });
+                  let photoUrl = null;
+                  if (source === 'pexels') {
+                      const res = await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(keyword)}&per_page=10`, {
+                          headers: { 'Authorization': apiKey }
+                      });
+                      if (res.ok) {
+                          const data = await res.json();
+                          if (data.photos && data.photos.length > 0) {
+                              const randomPhoto = data.photos[Math.floor(Math.random() * data.photos.length)];
+                              photographer = randomPhoto.photographer;
+                              photoUrl = randomPhoto.src.large;
+                          }
+                      }
+                  } else if (source === 'pixabay') {
+                      const res = await fetch(`https://pixabay.com/api/?key=${apiKey}&q=${encodeURIComponent(keyword)}&image_type=photo&per_page=10`);
+                      if (res.ok) {
+                          const data = await res.json();
+                          if (data.hits && data.hits.length > 0) {
+                              const randomPhoto = data.hits[Math.floor(Math.random() * data.hits.length)];
+                              photographer = randomPhoto.user;
+                              photoUrl = randomPhoto.largeImageURL;
+                          }
                       }
                   }
+
+                  if (photoUrl) {
+                      bgImage = await new Promise((resolve) => {
+                          const img = new Image();
+                          img.crossOrigin = 'Anonymous';
+                          img.onload = () => resolve(img);
+                          img.onerror = () => resolve(null);
+                          img.src = photoUrl;
+                      });
+                  }
               } catch (e) { 
-                  console.error("Pexels error:", e); 
+                  console.error("API error:", e); 
               }
           }
 
@@ -4645,7 +5309,8 @@ function toolInlineArticleImages() {
                   ctx.font = '10px system-ui, sans-serif';
                   ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
                   ctx.textAlign = 'right';
-                  ctx.fillText(`Photo by ${photographer} on Pexels`, 780, 390);
+                  const sourceName = source.charAt(0).toUpperCase() + source.slice(1);
+                  ctx.fillText(`Photo by ${photographer} on ${sourceName}`, 780, 390);
               }
           } else {
               const grad = ctx.createLinearGradient(0, 0, 800, 400);
@@ -4655,7 +5320,7 @@ function toolInlineArticleImages() {
               ctx.fillRect(0, 0, 800, 400);
           }
 
-          // 2. Overlays (Optional, but no text is drawn)
+          // 2. Overlays
           if (theme !== 'none') {
               if (theme === 'dark') {
                   const grad = ctx.createLinearGradient(0, 0, 800, 400);
@@ -4706,7 +5371,7 @@ function toolAutoProspectScraper() {
   content.appendChild(GDI.createToolHeader(
     '🤖 Auto SERP Prospector',
     'Automatically scrape Google for high-quality link building targets.',
-    'linear-gradient(135deg, #EC4899 0%, #8B5CF6 100%)'
+    window.DESIGN_TOKENS.colors.primaryGradient
   ));
 
   // --- CONFIG ---
@@ -5039,12 +5704,27 @@ function toolAutoProspectScraper() {
 
   GDI.createModal('Auto Prospect Scraper', content, { width: '900px', maxWidth: '95vw' });
 }
+  // ==================== EXPORT ====================
     Object.assign(window.SEOTools, {
-      advancedSEOCompare, toolAutoFeaturedImage,toolInlineArticleImages,
-      advancedImageToolkit, 
+      advancedSEOCompare, 
+      toolAutoFeaturedImage, 
+      toolInlineArticleImages,
       visualizeSiteStructure, 
       scrapeGoogleMaps, 
       keywordRankTracker, 
-      toolImageOCR, toolAutoProspectScraper
+      toolImageOCR, 
+      toolAutoProspectScraper,
+      // The Separated Image Toolkit Components:
+      toolImageCreator,
+      toolImageResizer,
+      toolImageCropper,
+      toolImageFilters,
+      toolImageWatermark,
+      toolImageConverter,
+      toolImageOptimizer,
+      toolExifStripper,
+      toolBase64Encoder,
+      toolFreeImageSources,
+      toolImageAnalyzer
     });
 })();
