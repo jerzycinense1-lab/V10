@@ -1406,12 +1406,15 @@
         case 'approved': return [
           { action: 'copy-domain', label: 'Copy Domain', icon: '📋', domain },
           { action: 'copy-email', label: 'Copy Email', icon: '📧', domain },
+          { action: 'verify-email', label: 'Verify Email', icon: '✅', domain },
           { action: 'open-site', label: 'Open Site', icon: '🌐', domain },
           { action: 'transfer-outreach', label: 'Move to Outreached', icon: '📨', domain },
           { action: 'delete-approved', label: 'Remove', icon: '🗑️', domain, danger: true }
         ];
         case 'outreached': return [
           { action: 'copy-domain', label: 'Copy Domain', icon: '📋', domain },
+          { action: 'copy-email', label: 'Copy Email', icon: '📧', domain },
+          { action: 'verify-email', label: 'Verify Email', icon: '✅', domain },
           { action: 'open-site', label: 'Open Site', icon: '🌐', domain },
           { action: 'delete-outreached', label: 'Remove', icon: '🗑️', domain, danger: true }
         ];
@@ -1438,8 +1441,26 @@
           break;
         }
         case 'copy-email': {
-          const approved = State.approvedEntries.find(e => e.domain === domain);
-          if (approved?.emails) navigator.clipboard.writeText(approved.emails).then(() => Toast.show('✅ Copied!', 'success'));
+          const entry = State.approvedEntries.find(e => e.domain === domain) || State.outreachedEntries.find(e => e.domain === domain);
+          if (entry?.emails) {
+            const cleanEmail = entry.emails.replace(/[✅❌⚠️❓]/g, '').trim();
+            navigator.clipboard.writeText(cleanEmail).then(() => Toast.show('✅ Copied!', 'success'));
+          }
+          break;
+        }
+        case 'verify-email': {
+          let isApproved = true;
+          let entry = State.approvedEntries.find(e => e.domain === domain);
+          if (!entry) {
+            entry = State.outreachedEntries.find(e => e.domain === domain);
+            isApproved = false;
+          }
+          
+          if (entry && entry.emails && entry.emails !== 'No email found' && entry.emails !== 'No email') {
+            this.verifyAndSaveEmails(entry, isApproved);
+          } else {
+            Toast.show('No emails to verify', 'warning');
+          }
           break;
         }
         case 'open-site': window.open(`https://${domain}`, '_blank'); break;
@@ -1505,6 +1526,58 @@
           });
           break;
       }
+    },
+
+    async verifyAndSaveEmails(entry, isApproved) {
+      const emails = entry.emails.split(',').map(e => e.trim()).filter(Boolean);
+      let updatedEmails = [];
+      let allValid = true;
+
+      Toast.show(`Verifying ${emails.length} email(s)...`, 'info');
+
+      for (let email of emails) {
+        let cleanEmail = email.replace(/[✅❌⚠️❓\s]/g, '').trim();
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        
+        if (!emailRegex.test(cleanEmail)) {
+          updatedEmails.push(`❌ ${cleanEmail}`);
+          allValid = false;
+          continue;
+        }
+
+        const domain = cleanEmail.split('@')[1];
+        try {
+          const res = await fetch(`https://dns.google/resolve?name=${domain}&type=MX`);
+          const data = await res.json();
+          if (data.Answer && data.Answer.length > 0) {
+            updatedEmails.push(`✅ ${cleanEmail}`);
+          } else {
+            updatedEmails.push(`⚠️ ${cleanEmail}`);
+            allValid = false;
+          }
+        } catch (err) {
+          updatedEmails.push(`❓ ${cleanEmail}`);
+          allValid = false;
+        }
+      }
+
+      const newEmailStr = updatedEmails.join(', ');
+      entry.emails = newEmailStr;
+      
+      chrome.storage.local.get([isApproved ? 'approvedSites' : 'outreachedSites'], (res) => {
+        const list = res[isApproved ? 'approvedSites' : 'outreachedSites'] || [];
+        const idx = list.findIndex(item => item.domain === entry.domain);
+        if (idx > -1) {
+          list[idx].emails = newEmailStr;
+          chrome.storage.local.set({ [isApproved ? 'approvedSites' : 'outreachedSites']: list }, () => {
+            if (isApproved) DataLoader.loadApproved();
+            else DataLoader.loadOutreached();
+            
+            if (allValid) Toast.show(`✅ Verification complete!`, 'success');
+            else Toast.show(`Verification complete (with warnings)`, 'warning');
+          });
+        }
+      });
     },
 
     toggleApprovedStatus(domain) {
