@@ -1,4 +1,4 @@
-// ==================== LINKTOOL INTELLIGENCE SUITE v2.2 ====================
+// ==================== LINKTOOL INTELLIGENCE SUITE v2.5 ====================
 
 (function() {
   'use strict';
@@ -152,7 +152,6 @@
   function makeCellEditable(tab, field, value, saveCallback) {
     let originalValue = value;
     
-    // FIX: Make emails use a single-line 'input' so the Enter key saves instantly
     const getInputType = (field) => {
       if (field === 'dummyEmail') return 'textarea';
       return 'input';
@@ -195,7 +194,6 @@
         inputEl.style.cssText = 'width: 100%; padding: 6px 8px; border: none; background: transparent; color: var(--text-primary); font-family: inherit; font-size: inherit; outline: none; box-sizing: border-box;';
       }
       
-      // Don't show placeholders when editing
       const cleanValue = (originalValue === '-' || originalValue === 'No email found' || originalValue === 'No email') ? '' : originalValue;
       inputEl.value = cleanValue;
       
@@ -224,7 +222,6 @@
         }
         State.editingCell = null;
         
-        // FIX: Compare properly against empty states
         if (newValue !== cleanValue) {
           saveCallback(newValue || (field === 'emails' ? 'No email found' : '-'));
           
@@ -662,6 +659,12 @@
           checkbox.className = 'custom-checkbox row-checkbox';
           checkbox.dataset.domain = entry.domain;
           checkbox.checked = isSelected;
+          checkbox.addEventListener('change', (e) => {
+            e.stopPropagation();
+            if (e.target.checked) State.selectedRows.add(entry.domain);
+            else State.selectedRows.delete(entry.domain);
+            this.updateBulkActionBar();
+          });
           tdCheck.appendChild(checkbox);
           tr.appendChild(tdCheck);
           
@@ -813,6 +816,12 @@
           checkbox.className = 'custom-checkbox row-checkbox';
           checkbox.dataset.domain = entry.domain;
           checkbox.checked = isSelected;
+          checkbox.addEventListener('change', (e) => {
+            e.stopPropagation();
+            if (e.target.checked) State.selectedRows.add(entry.domain);
+            else State.selectedRows.delete(entry.domain);
+            this.updateBulkActionBar();
+          });
           tdCheck.appendChild(checkbox);
           tr.appendChild(tdCheck);
           
@@ -977,6 +986,12 @@
           checkbox.className = 'custom-checkbox row-checkbox';
           checkbox.dataset.index = actualIndex;
           checkbox.checked = isSelected;
+          checkbox.addEventListener('change', (e) => {
+            e.stopPropagation();
+            if (e.target.checked) State.selectedRows.add(key);
+            else State.selectedRows.delete(key);
+            this.updateBulkActionBar();
+          });
           tdCheck.appendChild(checkbox);
           tr.appendChild(tdCheck);
           
@@ -1156,6 +1171,12 @@
           checkbox.className = 'custom-checkbox row-checkbox';
           checkbox.dataset.domain = entry.domain;
           checkbox.checked = isSelected;
+          checkbox.addEventListener('change', (e) => {
+            e.stopPropagation();
+            if (e.target.checked) State.selectedRows.add(entry.domain);
+            else State.selectedRows.delete(entry.domain);
+            this.updateBulkActionBar();
+          });
           tdCheck.appendChild(checkbox);
           tr.appendChild(tdCheck);
           
@@ -1360,8 +1381,22 @@
       const countEl = document.getElementById('selectedCount');
       if (!bar || !countEl) return;
       const count = State.selectedRows.size;
-      if (count > 0) { bar.classList.add('active'); countEl.textContent = `${count} selected`; }
-      else bar.classList.remove('active');
+      
+      if (count > 0) { 
+        bar.classList.add('active'); 
+        countEl.textContent = `${count} selected`; 
+        
+        // Show/Hide Email buttons based on active tab
+        const isEmailTab = State.activeTab === 'approved' || State.activeTab === 'outreached';
+        const verifyBtn = document.getElementById('btnBulkVerify');
+        const draftBtn = document.getElementById('btnBulkDraft');
+        
+        if (verifyBtn) verifyBtn.style.display = isEmailTab ? 'inline-block' : 'none';
+        if (draftBtn) draftBtn.style.display = isEmailTab ? 'inline-block' : 'none';
+        
+      } else {
+        bar.classList.remove('active');
+      }
     }
   };
 
@@ -1375,7 +1410,10 @@
       const menu = document.createElement('div');
       menu.className = 'action-menu open';
       menu.style.cssText = 'position:fixed;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);box-shadow:var(--shadow-lg);z-index:1000;min-width:180px;padding:4px;animation:fadeSlideIn 0.15s ease;';
-      menu.style.left = event.clientX - 160 + 'px';
+      
+      // Keep menu on screen
+      const x = Math.min(event.clientX - 160, window.innerWidth - 180);
+      menu.style.left = x + 'px';
       menu.style.top = event.clientY + 8 + 'px';
 
       const items = this.getMenuItems(State.activeTab, domain, index);
@@ -1413,6 +1451,7 @@
           { action: 'delete-db', label: 'Delete Entry', icon: '🗑️', domain, danger: true }
         ];
         case 'approved': return [
+          { action: 'compose-gmail', label: 'Draft in Gmail', icon: '✉️', domain },
           { action: 'copy-domain', label: 'Copy Domain', icon: '📋', domain },
           { action: 'copy-email', label: 'Copy Email', icon: '📧', domain },
           { action: 'verify-email', label: 'Verify Email', icon: '✅', domain },
@@ -1421,6 +1460,7 @@
           { action: 'delete-approved', label: 'Remove', icon: '🗑️', domain, danger: true }
         ];
         case 'outreached': return [
+          { action: 'compose-gmail', label: 'Draft in Gmail', icon: '✉️', domain },
           { action: 'copy-domain', label: 'Copy Domain', icon: '📋', domain },
           { action: 'copy-email', label: 'Copy Email', icon: '📧', domain },
           { action: 'verify-email', label: 'Verify Email', icon: '✅', domain },
@@ -1443,6 +1483,7 @@
 
     execute(action, domain, index) {
       switch (action) {
+        case 'compose-gmail': this.openGmailDrafter(domain); break;
         case 'copy-domain': navigator.clipboard.writeText(domain).then(() => Toast.show('✅ Copied!', 'success')); break;
         case 'copy-price': {
           const dbEntry = State.dbEntries.find(e => e.domain === domain);
@@ -1452,7 +1493,7 @@
         case 'copy-email': {
           const entry = State.approvedEntries.find(e => e.domain === domain) || State.outreachedEntries.find(e => e.domain === domain);
           if (entry?.emails) {
-            const cleanEmail = entry.emails.replace(/[✅❌⚠️❓]/g, '').trim();
+            const cleanEmail = entry.emails.split(',')[0].replace(/[✅❌⚠️❓\s]/g, '').trim();
             navigator.clipboard.writeText(cleanEmail).then(() => Toast.show('✅ Copied!', 'success'));
           }
           break;
@@ -1537,145 +1578,417 @@
       }
     },
 
-    async verifyAndSaveEmails(entry, isApproved) {
-      const emails = entry.emails.split(',').map(e => e.trim()).filter(Boolean);
-      let updatedEmails = [];
-      let allValid = true;
-
-      Toast.show(`Verifying ${emails.length} email(s)...`, 'info');
-
-      for (let email of emails) {
-        let cleanEmail = email.replace(/[✅❌⚠️❓\s]/g, '').trim();
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        
-        if (!emailRegex.test(cleanEmail)) {
-          updatedEmails.push(`❌ ${cleanEmail}`);
-          allValid = false;
-          continue;
-        }
-
-        const domain = cleanEmail.split('@')[1];
-        try {
-          const res = await fetch(`https://dns.google/resolve?name=${domain}&type=MX`);
-          const data = await res.json();
-          if (data.Answer && data.Answer.length > 0) {
-            updatedEmails.push(`✅ ${cleanEmail}`);
-          } else {
-            updatedEmails.push(`⚠️ ${cleanEmail}`);
-            allValid = false;
-          }
-        } catch (err) {
-          updatedEmails.push(`❓ ${cleanEmail}`);
-          allValid = false;
-        }
+    openGmailDrafter(domain) {
+      const entry = State.approvedEntries.find(e => e.domain === domain) || State.outreachedEntries.find(e => e.domain === domain);
+      let targetEmail = '';
+      if (entry && entry.emails && !entry.emails.includes('No email')) {
+          targetEmail = entry.emails.split(',')[0].replace(/[✅❌⚠️❓\s]/g, '').trim();
       }
 
-      const newEmailStr = updatedEmails.join(', ');
-      entry.emails = newEmailStr;
-      
-      chrome.storage.local.get([isApproved ? 'approvedSites' : 'outreachedSites'], (res) => {
-        const list = res[isApproved ? 'approvedSites' : 'outreachedSites'] || [];
-        const idx = list.findIndex(item => item.domain === entry.domain);
-        if (idx > -1) {
-          list[idx].emails = newEmailStr;
-          chrome.storage.local.set({ [isApproved ? 'approvedSites' : 'outreachedSites']: list }, () => {
-            if (isApproved) DataLoader.loadApproved();
-            else DataLoader.loadOutreached();
-            
-            if (allValid) Toast.show(`✅ Verification complete!`, 'success');
-            else Toast.show(`Verification complete (with warnings)`, 'warning');
-          });
-        }
-      });
-    },
+      chrome.storage.sync.get(['personas', 'customTemplates'], (res) => {
+          const personas = res.personas || [{ name: 'Your Name', email: '', isActive: true }];
+          const customTemplates = res.customTemplates || {};
 
-    toggleApprovedStatus(domain) {
-      chrome.storage.local.get(['approvedSites', 'outreachedSites'], (res) => {
-        let approved = res.approvedSites || [];
-        let outreached = res.outreachedSites || [];
-        const idx = approved.findIndex(item => item.domain === domain);
-        if (idx > -1) {
-          const site = approved[idx];
-          if (!outreached.find(o => o.domain === domain)) {
-            outreached.push({ domain: site.domain, emails: site.emails || 'No email found', date: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }), status: 'Outreached' });
+          const defaultTemplates = {
+              'outreach-standard': { name: 'Standard Outreach', subject: 'Collaboration Inquiry: {{website}}', content: "Hi {{webmaster}},\n\nI hope you're doing well! I'm reaching out to see if you're accepting guest post contributions on {{website}}.\n\nIf so, I'd be happy to share some topic ideas that would be a great fit for your audience.\n\nLooking forward to your response!\n\nBest,\n{{yourName}}" },
+              'outreach-pro': { name: 'Professional Pitch', subject: 'Content Contribution for {{website}}', content: "Hi {{webmaster}},\n\nI'm reaching out to ask if you currently accept guest contributions on {{website}}. I'd be happy to provide original, well-researched content that aligns with your audience's interests.\n\nIf guest submissions are welcome, I'd appreciate it if you could share your guidelines.\n\nThanks!\n\nBest regards,\n{{yourName}}" }
+          };
+          const allTemplates = { ...defaultTemplates, ...customTemplates };
+
+          // Build overlay & modal
+          const overlay = document.createElement('div');
+          overlay.style.cssText = 'position:fixed; inset:0; background:rgba(15, 23, 42, 0.65); backdrop-filter:blur(8px); z-index:10000; display:flex; align-items:center; justify-content:center; padding:20px; opacity:0; transition:opacity 0.2s;';
+          
+          const modal = document.createElement('div');
+          modal.style.cssText = 'background:var(--surface); width:100%; max-width:600px; border-radius:16px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.1); border:1px solid var(--border); display:flex; flex-direction:column; max-height:90vh; transform:translateY(20px); transition:transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);';
+
+          // Header
+          const header = document.createElement('div');
+          header.style.cssText = 'padding:20px 24px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; background:var(--surface-secondary); border-radius:16px 16px 0 0; flex-shrink:0;';
+          header.innerHTML = '<h2 style="margin:0; font-size:18px; color:var(--text-primary);">✉️ Gmail Draft Generator</h2>';
+          const closeBtn = document.createElement('button');
+          closeBtn.innerHTML = '✕';
+          closeBtn.style.cssText = 'background:var(--error-light); color:var(--error); border:none; width:32px; height:32px; border-radius:50%; cursor:pointer; font-weight:bold; display:flex; align-items:center; justify-content:center;';
+          const destroyModal = () => {
+              overlay.style.opacity = '0';
+              modal.style.transform = 'translateY(20px)';
+              setTimeout(() => overlay.remove(), 200);
+          };
+          closeBtn.onclick = destroyModal;
+          header.appendChild(closeBtn);
+
+          // Body
+          const body = document.createElement('div');
+          body.style.cssText = 'padding:24px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;';
+          
+          // Helper for select styles
+          const selectStyle = 'width:100%; padding:10px 14px; border-radius:8px; border:1.5px solid var(--border); background:var(--surface); color:var(--text-primary); outline:none; font-family:var(--font-sans); cursor:pointer;';
+          const inputStyle = 'width:100%; padding:10px 14px; border-radius:8px; border:1.5px solid var(--border); background:var(--surface); color:var(--text-primary); outline:none; font-family:var(--font-sans); box-sizing:border-box;';
+
+          // Settings Row
+          const settingsRow = document.createElement('div');
+          settingsRow.style.cssText = 'display:flex; gap:12px; flex-wrap:wrap;';
+
+          const personaWrapper = document.createElement('div');
+          personaWrapper.style.cssText = 'flex:1; min-width:150px;';
+          personaWrapper.innerHTML = `<label style="display:block; font-size:12px; font-weight:bold; color:var(--text-secondary); margin-bottom:6px;">👤 Sender Persona</label>
+            <select id="gm-persona" style="${selectStyle}">
+                ${personas.map((p, i) => `<option value="${i}" ${p.isActive ? 'selected' : ''}>${escapeHtml(p.name)} ${p.email ? `(${escapeHtml(p.email)})` : ''}</option>`).join('')}
+            </select>`;
+          
+          const templateWrapper = document.createElement('div');
+          templateWrapper.style.cssText = 'flex:1; min-width:150px;';
+          templateWrapper.innerHTML = `<label style="display:block; font-size:12px; font-weight:bold; color:var(--text-secondary); margin-bottom:6px;">📄 Outreach Template</label>
+            <select id="gm-template" style="${selectStyle}">
+                ${Object.entries(allTemplates).map(([id, t]) => `<option value="${id}">${escapeHtml(t.name)}</option>`).join('')}
+            </select>`;
+          
+          settingsRow.append(personaWrapper, templateWrapper);
+          body.appendChild(settingsRow);
+
+          // Email Fields
+          const fieldsWrap = document.createElement('div');
+          fieldsWrap.style.cssText = 'background:var(--surface-secondary); padding:20px; border-radius:12px; border:1px solid var(--border); display:flex; flex-direction:column; gap:16px;';
+          
+          let moveCheckboxHtml = '';
+          if (State.approvedEntries.some(e => e.domain === domain)) {
+             moveCheckboxHtml = `
+               <div style="margin-top: 8px; padding: 12px; background: var(--info-light); border: 1px solid var(--info); border-radius: 8px;">
+                 <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12px; font-weight:bold; color:var(--info);">
+                    <input type="checkbox" id="gm-move-outreached" checked style="width:16px; height:16px; accent-color:var(--info);">
+                    Move to 'Outreached' in CRM after opening
+                 </label>
+               </div>
+             `;
           }
-          approved.splice(idx, 1);
-          chrome.storage.local.set({ approvedSites: approved, outreachedSites: outreached }, () => {
-            State.selectedRows.delete(domain);
-            DataLoader.loadApproved();
-            DataLoader.loadOutreached();
-            Toast.show('✅ Transferred to Outreached tab!', 'success');
+
+          fieldsWrap.innerHTML = `
+            <div>
+              <label style="display:block; font-size:12px; font-weight:bold; color:var(--text-secondary); margin-bottom:6px;">To:</label>
+              <input type="email" id="gm-to" value="${escapeHtml(targetEmail)}" style="${inputStyle}">
+            </div>
+            <div>
+              <label style="display:block; font-size:12px; font-weight:bold; color:var(--text-secondary); margin-bottom:6px;">Subject:</label>
+              <input type="text" id="gm-subject" style="${inputStyle}">
+            </div>
+            <div>
+              <label style="display:block; font-size:12px; font-weight:bold; color:var(--text-secondary); margin-bottom:6px;">Message Body:</label>
+              <textarea id="gm-body" rows="8" style="${inputStyle} resize:vertical; min-height:150px;"></textarea>
+            </div>
+            ${moveCheckboxHtml}
+          `;
+          body.appendChild(fieldsWrap);
+          
+          const tip = document.createElement('div');
+          tip.style.cssText = 'font-size:11px; color:var(--text-muted); text-align:center;';
+          tip.innerHTML = '💡 <b>Tip:</b> If you manage multiple emails, Gmail allows you to select your "From" address directly in the compose window.';
+          body.appendChild(tip);
+
+          modal.append(header, body);
+
+          // Footer & Action Button
+          const footer = document.createElement('div');
+          footer.style.cssText = 'padding:16px 24px; border-top:1px solid var(--border); background:var(--surface-secondary); border-radius:0 0 16px 16px; display:flex; gap:10px; flex-shrink:0;';
+          
+          const openBtn = document.createElement('button');
+          openBtn.className = 'btn btn-primary';
+          openBtn.style.flex = '1';
+          openBtn.style.padding = '12px';
+          openBtn.style.fontSize = '14px';
+          openBtn.innerHTML = '🚀 Open Draft in Gmail';
+          
+          footer.appendChild(openBtn);
+          modal.appendChild(footer);
+          overlay.appendChild(modal);
+          document.body.appendChild(overlay);
+
+          // Update Logic
+          const updatePreview = () => {
+              const pIdx = document.getElementById('gm-persona').value;
+              const tId = document.getElementById('gm-template').value;
+              const persona = personas[pIdx];
+              const template = allTemplates[tId] || defaultTemplates['outreach-standard'];
+              
+              let webmaster = 'Webmaster';
+              const toEmail = document.getElementById('gm-to').value.trim();
+              if (toEmail) {
+                  const namePart = toEmail.split('@')[0];
+                  webmaster = namePart.charAt(0).toUpperCase() + namePart.slice(1).replace(/[^a-zA-Z]/g, '');
+              }
+
+              const mapVars = (str) => {
+                  if (!str) return '';
+                  return str
+                      .replace(/\{\{website\}\}/g, domain)
+                      .replace(/\{\{yourName\}\}/g, persona.name || 'Your Name')
+                      .replace(/\{\{webmaster\}\}/g, webmaster);
+              };
+
+              document.getElementById('gm-subject').value = mapVars(template.subject || template.name);
+              document.getElementById('gm-body').value = mapVars(template.content);
+          };
+
+          // Bind Events
+          document.getElementById('gm-persona').addEventListener('change', updatePreview);
+          document.getElementById('gm-template').addEventListener('change', updatePreview);
+          document.getElementById('gm-to').addEventListener('input', updatePreview);
+
+          // Trigger animation
+          requestAnimationFrame(() => {
+              overlay.style.opacity = '1';
+              modal.style.transform = 'translateY(0)';
           });
-        }
+          
+          updatePreview(); // Initial render
+
+          // Open Action
+          openBtn.onclick = () => {
+              const to = document.getElementById('gm-to').value.trim();
+              const subject = document.getElementById('gm-subject').value.trim();
+              const bodyText = document.getElementById('gm-body').value.trim();
+              
+              const moveCheckbox = document.getElementById('gm-move-outreached');
+              const shouldMove = moveCheckbox ? moveCheckbox.checked : false;
+
+              const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyText)}`;
+              window.open(gmailUrl, '_blank');
+              
+              if (shouldMove) {
+                  ActionHandler.toggleApprovedStatus(domain);
+              }
+              destroyModal();
+          };
       });
     },
 
-    toggleOutreachedStatus(domain) {
-      chrome.storage.local.get(['outreachedSites'], (res) => {
-        const list = res.outreachedSites || [];
-        const idx = list.findIndex(item => item.domain === domain);
-        if (idx > -1) {
-          const current = list[idx].status || 'Outreached';
-          let next = 'Outreached';
-          if (current === 'Outreached') next = 'Replied';
-          else if (current === 'Replied') next = 'Needs Follow-Up';
-          list[idx].status = next;
-          chrome.storage.local.set({ outreachedSites: list }, () => {
-            DataLoader.loadOutreached();
-            Toast.show(`Status: ${next}`, 'info');
-          });
-        }
-      });
-    },
-
-    bulkDelete() {
+    async bulkVerify() {
       if (State.selectedRows.size === 0) return;
-      if (!confirm(`Delete ${State.selectedRows.size} selected items? This cannot be undone.`)) return;
+      const domains = Array.from(State.selectedRows);
+      const isApproved = State.activeTab === 'approved';
+      const list = isApproved ? State.approvedEntries : State.outreachedEntries;
 
-      const tab = State.activeTab;
-      const selected = Array.from(State.selectedRows);
+      const entriesToVerify = list.filter(e => domains.includes(e.domain) && e.emails && !e.emails.includes('No email'));
 
-      switch (tab) {
-        case 'db':
-          chrome.storage.local.get(['linktoolDB'], (res) => {
-            const db = res.linktoolDB || {};
-            selected.forEach(domain => delete db[domain]);
-            chrome.storage.local.set({ linktoolDB: db }, () => {
-              State.selectedRows.clear();
-              DataLoader.loadMasterDB();
-              Toast.show(`✅ Deleted ${selected.length} entries`, 'success');
-            });
-          });
-          break;
-        case 'approved':
-          chrome.storage.local.get(['approvedSites'], (res) => {
-            const list = (res.approvedSites || []).filter(item => !selected.includes(item.domain));
-            chrome.storage.local.set({ approvedSites: list }, () => { State.selectedRows.clear(); DataLoader.loadApproved(); Toast.show(`✅ Removed ${selected.length} targets`, 'success'); });
-          });
-          break;
-        case 'outreached':
-          chrome.storage.local.get(['outreachedSites'], (res) => {
-            const list = (res.outreachedSites || []).filter(item => !selected.includes(item.domain));
-            chrome.storage.local.set({ outreachedSites: list }, () => { State.selectedRows.clear(); DataLoader.loadOutreached(); Toast.show(`✅ Removed ${selected.length} items`, 'success'); });
-          });
-          break;
-        case 'closedDeals':
-          chrome.storage.local.get(['closedDeals'], (res) => {
-            const list = res.closedDeals || [];
-            const indices = selected.map(k => parseInt(k.replace('closed-', ''))).sort((a, b) => b - a);
-            indices.forEach(idx => list.splice(idx, 1));
-            chrome.storage.local.set({ closedDeals: list }, () => { State.selectedRows.clear(); DataLoader.loadClosedDeals(); Toast.show(`✅ Removed ${indices.length} deals`, 'success'); });
-          });
-          break;
-        case 'pbn':
-          chrome.storage.local.get(['pbnBlacklist'], (res) => {
-            let list = (res.pbnBlacklist || []).map(item => typeof item === 'string' ? { domain: item } : item);
-            list = list.filter(item => !selected.includes(item.domain));
-            chrome.storage.local.set({ pbnBlacklist: list }, () => { State.selectedRows.clear(); DataLoader.loadPBN(); Toast.show(`✅ Unflagged ${selected.length} domains`, 'success'); });
-          });
-          break;
+      if (entriesToVerify.length === 0) {
+        Toast.show('No valid emails to verify among selected rows.', 'warning');
+        return;
       }
+
+      Toast.show(`Verifying ${entriesToVerify.length} sites... Please wait.`, 'info');
+
+      let verifiedCount = 0;
+      for (let entry of entriesToVerify) {
+        const emails = entry.emails.split(',').map(e => e.trim()).filter(Boolean);
+        let updatedEmails = [];
+
+        for (let email of emails) {
+          let cleanEmail = email.replace(/[✅❌⚠️❓\s]/g, '').trim();
+          const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+          if (!emailRegex.test(cleanEmail)) {
+            updatedEmails.push(`❌ ${cleanEmail}`);
+            continue;
+          }
+
+          const domain = cleanEmail.split('@')[1];
+          try {
+            const res = await fetch(`https://dns.google/resolve?name=${domain}&type=MX`);
+            const data = await res.json();
+            if (data.Answer && data.Answer.length > 0) {
+              updatedEmails.push(`✅ ${cleanEmail}`);
+            } else {
+              updatedEmails.push(`⚠️ ${cleanEmail}`);
+            }
+          } catch (err) {
+            updatedEmails.push(`❓ ${cleanEmail}`);
+          }
+        }
+
+        entry.emails = updatedEmails.join(', ');
+        verifiedCount++;
+      }
+
+      chrome.storage.local.get([isApproved ? 'approvedSites' : 'outreachedSites'], (res) => {
+        const savedList = res[isApproved ? 'approvedSites' : 'outreachedSites'] || [];
+        entriesToVerify.forEach(verifiedEntry => {
+          const idx = savedList.findIndex(item => item.domain === verifiedEntry.domain);
+          if (idx > -1) savedList[idx].emails = verifiedEntry.emails;
+        });
+
+        chrome.storage.local.set({ [isApproved ? 'approvedSites' : 'outreachedSites']: savedList }, () => {
+          if (isApproved) DataLoader.loadApproved();
+          else DataLoader.loadOutreached();
+          Toast.show(`✅ Bulk verification complete for ${verifiedCount} sites!`, 'success');
+        });
+      });
+    },
+
+    bulkDrafts() {
+      if (State.selectedRows.size === 0) return;
+      const domains = Array.from(State.selectedRows);
+      const isApproved = State.activeTab === 'approved';
+      const list = isApproved ? State.approvedEntries : State.outreachedEntries;
+
+      const entriesToDraft = list.filter(e => domains.includes(e.domain) && e.emails && !e.emails.includes('No email'));
+
+      if (entriesToDraft.length === 0) {
+        Toast.show('No valid emails to draft among selected rows.', 'warning');
+        return;
+      }
+
+      chrome.storage.sync.get(['personas', 'customTemplates'], (res) => {
+        const personas = res.personas || [{ name: 'Your Name', email: '', isActive: true }];
+        const customTemplates = res.customTemplates || {};
+
+        const defaultTemplates = {
+            'outreach-standard': { name: 'Standard Outreach', subject: 'Collaboration Inquiry: {{website}}', content: "Hi {{webmaster}},\n\nI hope you're doing well! I'm reaching out to see if you're accepting guest post contributions on {{website}}.\n\nIf so, I'd be happy to share some topic ideas that would be a great fit for your audience.\n\nLooking forward to your response!\n\nBest,\n{{yourName}}" },
+            'outreach-pro': { name: 'Professional Pitch', subject: 'Content Contribution for {{website}}', content: "Hi {{webmaster}},\n\nI'm reaching out to ask if you currently accept guest contributions on {{website}}. I'd be happy to provide original, well-researched content that aligns with your audience's interests.\n\nIf guest submissions are welcome, I'd appreciate it if you could share your guidelines.\n\nThanks!\n\nBest regards,\n{{yourName}}" }
+        };
+        const allTemplates = { ...defaultTemplates, ...customTemplates };
+
+        const overlay = document.createElement('div');
+        overlay.style.cssText = 'position:fixed; inset:0; background:rgba(15, 23, 42, 0.65); backdrop-filter:blur(8px); z-index:10000; display:flex; align-items:center; justify-content:center; padding:20px; opacity:0; transition:opacity 0.2s;';
+
+        const modal = document.createElement('div');
+        modal.style.cssText = 'background:var(--surface); width:100%; max-width:500px; border-radius:16px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.1); border:1px solid var(--border); display:flex; flex-direction:column; max-height:90vh; transform:translateY(20px); transition:transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);';
+
+        const header = document.createElement('div');
+        header.style.cssText = 'padding:20px 24px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; background:var(--surface-secondary); border-radius:16px 16px 0 0; flex-shrink:0;';
+        header.innerHTML = `<h2 style="margin:0; font-size:18px; color:var(--text-primary);">✉️ Bulk Gmail Drafts (${entriesToDraft.length} targets)</h2>`;
+        const closeBtn = document.createElement('button');
+        closeBtn.innerHTML = '✕';
+        closeBtn.style.cssText = 'background:var(--error-light); color:var(--error); border:none; width:32px; height:32px; border-radius:50%; cursor:pointer; font-weight:bold; display:flex; align-items:center; justify-content:center;';
+        const destroyModal = () => { overlay.style.opacity = '0'; modal.style.transform = 'translateY(20px)'; setTimeout(() => overlay.remove(), 200); };
+        closeBtn.onclick = destroyModal;
+        header.appendChild(closeBtn);
+
+        const body = document.createElement('div');
+        body.style.cssText = 'padding:24px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;';
+
+        const selectStyle = 'width:100%; padding:10px 14px; border-radius:8px; border:1.5px solid var(--border); background:var(--surface); color:var(--text-primary); outline:none; font-family:var(--font-sans); cursor:pointer;';
+
+        body.innerHTML = `
+          <div style="background:var(--warning-light); color:var(--warning); padding:12px; border-radius:8px; border:1px solid var(--warning); font-size:13px; font-weight:bold;">
+            ⚠️ Warning: Opening ${entriesToDraft.length} tabs at once may trigger pop-up blockers. Make sure you allow pop-ups for this extension! Tabs will open with a slight delay.
+          </div>
+          <div>
+            <label style="display:block; font-size:12px; font-weight:bold; color:var(--text-secondary); margin-bottom:6px;">👤 Sender Persona</label>
+            <select id="bgm-persona" style="${selectStyle}">
+                ${personas.map((p, i) => `<option value="${i}" ${p.isActive ? 'selected' : ''}>${escapeHtml(p.name)} ${p.email ? `(${escapeHtml(p.email)})` : ''}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label style="display:block; font-size:12px; font-weight:bold; color:var(--text-secondary); margin-bottom:6px;">📄 Outreach Template</label>
+            <select id="bgm-template" style="${selectStyle}">
+                ${Object.entries(allTemplates).map(([id, t]) => `<option value="${id}">${escapeHtml(t.name)}</option>`).join('')}
+            </select>
+          </div>
+          ${isApproved ? `
+          <div style="margin-top: 8px; padding: 12px; background: var(--info-light); border: 1px solid var(--info); border-radius: 8px;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12px; font-weight:bold; color:var(--info);">
+               <input type="checkbox" id="bgm-move-outreached" checked style="width:16px; height:16px; accent-color:var(--info);">
+               Move all to 'Outreached' in CRM after opening
+            </label>
+          </div>` : ''}
+        `;
+
+        modal.append(header, body);
+
+        const footer = document.createElement('div');
+        footer.style.cssText = 'padding:16px 24px; border-top:1px solid var(--border); background:var(--surface-secondary); border-radius:0 0 16px 16px; display:flex; gap:10px; flex-shrink:0;';
+
+        const openBtn = document.createElement('button');
+        openBtn.className = 'btn btn-primary';
+        openBtn.style.flex = '1';
+        openBtn.style.padding = '12px';
+        openBtn.style.fontSize = '14px';
+        openBtn.innerHTML = `🚀 Open ${entriesToDraft.length} Drafts`;
+
+        footer.appendChild(openBtn);
+        modal.appendChild(footer);
+        overlay.appendChild(modal);
+        document.body.appendChild(overlay);
+
+        requestAnimationFrame(() => { overlay.style.opacity = '1'; modal.style.transform = 'translateY(0)'; });
+
+        openBtn.onclick = () => {
+          const pIdx = document.getElementById('bgm-persona').value;
+          const tId = document.getElementById('bgm-template').value;
+          const persona = personas[pIdx];
+          const template = allTemplates[tId];
+          
+          const moveCheckbox = document.getElementById('bgm-move-outreached');
+          const shouldMove = moveCheckbox ? moveCheckbox.checked : false;
+
+          let openedCount = 0;
+          let movedDomains = [];
+
+          entriesToDraft.forEach((entry, i) => {
+            setTimeout(() => {
+              let toEmail = entry.emails.split(',')[0].replace(/[✅❌⚠️❓\s]/g, '').trim();
+              let webmaster = 'Webmaster';
+              if (toEmail) {
+                const namePart = toEmail.split('@')[0];
+                webmaster = namePart.charAt(0).toUpperCase() + namePart.slice(1).replace(/[^a-zA-Z]/g, '');
+              }
+
+              const mapVars = (str) => {
+                return str ? str.replace(/\{\{website\}\}/g, entry.domain)
+                                .replace(/\{\{yourName\}\}/g, persona.name || 'Your Name')
+                                .replace(/\{\{webmaster\}\}/g, webmaster) : '';
+              };
+
+              const subject = mapVars(template.subject || template.name);
+              const bodyText = mapVars(template.content);
+
+              const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(toEmail)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyText)}`;
+              window.open(gmailUrl, '_blank');
+              
+              if (isApproved && shouldMove) {
+                movedDomains.push(entry.domain);
+              }
+              
+              openedCount++;
+
+              if (openedCount === entriesToDraft.length) {
+                if (movedDomains.length > 0) {
+                   chrome.storage.local.get(['approvedSites', 'outreachedSites'], (res) => {
+                     let approved = res.approvedSites || [];
+                     let outreached = res.outreachedSites || [];
+
+                     movedDomains.forEach(dom => {
+                       const idx = approved.findIndex(item => item.domain === dom);
+                       if (idx > -1) {
+                         const site = approved[idx];
+                         if (!outreached.find(o => o.domain === dom)) {
+                           outreached.push({ domain: site.domain, emails: site.emails || 'No email found', date: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }), status: 'Outreached' });
+                         }
+                         approved.splice(idx, 1);
+                       }
+                     });
+
+                     chrome.storage.local.set({ approvedSites: approved, outreachedSites: outreached }, () => {
+                       DataLoader.loadApproved();
+                       DataLoader.loadOutreached();
+                       State.selectedRows.clear();
+                       Renderer.updateBulkActionBar();
+                       Toast.show('✅ Transferred to Outreached tab!', 'success');
+                     });
+                   });
+                } else {
+                    State.selectedRows.clear();
+                    Renderer.updateBulkActionBar();
+                }
+              }
+            }, i * 800); 
+          });
+
+          destroyModal();
+          Toast.show(`Opening ${entriesToDraft.length} drafts... Please allow popups if prompted.`, 'info');
+        };
+      });
     }
+
   };
 
   // ==================== AUTO-SCRAPER LOGIC ====================
@@ -1699,7 +2012,7 @@
     const scrapeEmailsFromUrl = async (url) => {
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 6000); // 6s timeout per page
+        const timeoutId = setTimeout(() => controller.abort(), 6000); 
         const res = await fetch(url, { 
           signal: controller.signal, 
           headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' } 
@@ -1739,14 +2052,11 @@
           const cleanEmails = [...new Set(emails.map(e => e.toLowerCase()))].filter(email => {
             const domainPart = email.split('@')[1];
             if (!domainPart) return false;
-            // Filter dummy domains
             if (invalidDomains.some(d => domainPart.includes(d))) return false;
-            // Filter image extensions that matched regex
             if (invalidExtensions.some(ext => email.endsWith(ext))) return false;
-            // Filter bad parsing artifacts
             if (email.startsWith('u003e') || email.startsWith('u003c')) return false;
             return true;
-          }).slice(0, 3); // Max 3 emails per domain
+          }).slice(0, 3);
 
           if (cleanEmails.length > 0) {
             entry.emails = cleanEmails.join(', ');
@@ -1779,11 +2089,30 @@
 
   // ==================== INITIALIZATION ====================
   function initialize() {
-    console.log('🗄️ Initializing Linktool Intelligence Suite v2.2');
+    console.log('🗄️ Initializing Linktool Intelligence Suite v2.5');
+
+    // Inject Bulk Buttons dynamically BEFORE loading data
+    const bulkActionBar = document.getElementById('bulkActionBar');
+    if (bulkActionBar && !document.getElementById('btnBulkVerify')) {
+      const verifyBtn = document.createElement('button');
+      verifyBtn.id = 'btnBulkVerify';
+      verifyBtn.innerHTML = '✅ Verify Emails';
+      verifyBtn.onclick = () => ActionHandler.bulkVerify();
+      verifyBtn.style.display = 'none'; // Hidden by default
+
+      const draftBtn = document.createElement('button');
+      draftBtn.id = 'btnBulkDraft';
+      draftBtn.innerHTML = '✉️ Create Drafts';
+      draftBtn.onclick = () => ActionHandler.bulkDrafts();
+      draftBtn.style.display = 'none'; // Hidden by default
+
+      bulkActionBar.insertBefore(verifyBtn, document.getElementById('btnBulkExport'));
+      bulkActionBar.insertBefore(draftBtn, document.getElementById('btnBulkExport'));
+    }
 
     DataLoader.loadAll();
 
-    // Event delegation for sortable headers (CSP-compliant)
+    // Event delegation for sortable headers
     document.addEventListener('click', (e) => {
       const th = e.target.closest('th[data-sort-tab][data-sort-field]');
       if (!th) return;
@@ -1925,7 +2254,7 @@
       });
     }
 
-    console.log('✅ Linktool Intelligence Suite v2.2 ready');
+    console.log('✅ Linktool Intelligence Suite v2.5 ready');
   }
 
   // ==================== IMPORT FUNCTIONS ====================
