@@ -152,8 +152,9 @@
   function makeCellEditable(tab, field, value, saveCallback) {
     let originalValue = value;
     
+    // FIX: Make emails use a single-line 'input' so the Enter key saves instantly
     const getInputType = (field) => {
-      if (field === 'emails' || field === 'dummyEmail') return 'textarea';
+      if (field === 'dummyEmail') return 'textarea';
       return 'input';
     };
     
@@ -194,7 +195,9 @@
         inputEl.style.cssText = 'width: 100%; padding: 6px 8px; border: none; background: transparent; color: var(--text-primary); font-family: inherit; font-size: inherit; outline: none; box-sizing: border-box;';
       }
       
-      inputEl.value = (value === '-' || value === 'No email found' || value === 'No email') ? '' : value;
+      // Don't show placeholders when editing
+      const cleanValue = (originalValue === '-' || originalValue === 'No email found' || originalValue === 'No email') ? '' : originalValue;
+      inputEl.value = cleanValue;
       
       const parent = displaySpan.parentNode;
       parent.classList.add('editing');
@@ -205,7 +208,7 @@
       State.editingCell = {
         cancelEditing: () => {
           parent.classList.remove('editing');
-          if (inputEl.parentNode) {
+          if (inputEl.parentNode === parent) {
             parent.replaceChild(displaySpan, inputEl);
           }
           State.editingCell = null;
@@ -215,13 +218,19 @@
       function saveEdit() {
         const newValue = inputEl.value.trim();
         parent.classList.remove('editing');
-        parent.replaceChild(displaySpan, inputEl);
+        
+        if (inputEl.parentNode === parent) {
+            parent.replaceChild(displaySpan, inputEl);
+        }
         State.editingCell = null;
         
-        if (newValue !== originalValue && newValue !== (originalValue === '-' ? '' : originalValue)) {
-          saveCallback(newValue);
-          displaySpan.textContent = newValue || '-';
+        // FIX: Compare properly against empty states
+        if (newValue !== cleanValue) {
+          saveCallback(newValue || (field === 'emails' ? 'No email found' : '-'));
+          
+          displaySpan.textContent = newValue || (field === 'emails' ? 'No email found' : '-');
           displaySpan.appendChild(editIcon);
+          originalValue = newValue || (field === 'emails' ? 'No email found' : '-');
         }
       }
       
@@ -682,7 +691,7 @@
               const list = res.approvedSites || [];
               const idx = list.findIndex(item => item.domain === entry.domain);
               if (idx > -1) {
-                list[idx].emails = newValue;
+                list[idx].emails = newValue || 'No email found';
                 chrome.storage.local.set({ approvedSites: list }, () => {
                   DataLoader.loadApproved();
                   Toast.show('✅ Updated!', 'success');
@@ -833,7 +842,7 @@
               const list = res.outreachedSites || [];
               const idx = list.findIndex(item => item.domain === entry.domain);
               if (idx > -1) {
-                list[idx].emails = newValue;
+                list[idx].emails = newValue || 'No email found';
                 chrome.storage.local.set({ outreachedSites: list }, () => {
                   DataLoader.loadOutreached();
                   Toast.show('✅ Updated!', 'success');

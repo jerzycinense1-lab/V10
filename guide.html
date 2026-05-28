@@ -119,7 +119,7 @@
       <div style="width: 44px; height: 44px; background: var(--primary-gradient); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; color: white; box-shadow: var(--shadow-md);">📖</div>
       <div>
         <h1 style="margin:0; font-size: 20px; font-weight: 800; color: var(--text-primary); letter-spacing: -0.3px;">Documentation & Guide</h1>
-        <div style="font-size: 11px; color: var(--text-muted); font-weight: 600; margin-top: 1px;">The Ultimate Manual for SEO Tools Pro v5.0.0</div>
+        <div style="font-size: 11px; color: var(--text-muted); font-weight: 600; margin-top: 1px;">The Ultimate Manual for SEO Tools Pro</div>
       </div>
     </div>
     <button id="closeBtn" class="btn-secondary" style="padding: 10px 20px; font-size: 13px;">Close Guide</button>
@@ -319,37 +319,30 @@
 
         <div class="grid-2">
           <div class="feature-block">
-            <h3>🥷 ZenRows Key (Premium Proxies)</h3>
-            <p>Provides 1,000 free API credits to bypass the strictest bot protections.</p>
+            <h3>📸 Pexels Key (Auto Images)</h3>
+            <p>Pexels provides high-quality, royalty-free stock photos directly into the Image Generator tool.</p>
             <ol>
-              <li>Go to <a href="https://www.zenrows.com/" target="_blank" style="color: var(--primary);">zenrows.com</a> and sign up.</li>
-              <li>Copy your API key from the dashboard.</li>
-              <li>Open SEO Tools Pro <strong>⚙️ Settings</strong> -> <strong>🔌 API Integrations</strong> and paste it into the <strong>ZenRows API Key</strong> box.</li>
+              <li>Go to <a href="https://www.pexels.com/api/" target="_blank" style="color: var(--primary);">pexels.com/api/</a> and create a free account.</li>
+              <li>Once logged in, click on <strong>"Your API Key"</strong>.</li>
+              <li>Copy the generated key.</li>
+              <li>Open SEO Tools Pro <strong>⚙️ Settings</strong> -> <strong>🔌 API Integrations</strong>.</li>
+              <li>Under <strong>Elastic Custom LLM Proxies</strong>, click <strong>➕ Add Custom API Node</strong>.</li>
+              <li>Type <strong>Pexels</strong> as the Profile Name, and paste your key into the Authentication Key box.</li>
             </ol>
           </div>
 
           <div class="feature-block">
-            <h3>🐝 ScrapingBee Key (Google SERP Native)</h3>
-            <p>Offers 1,000 free requests perfectly calibrated for Google Search results.</p>
+            <h3>📸 Pixabay Key (More Auto Images)</h3>
+            <p>Pixabay provides illustrations, vectors, and millions of extra photos.</p>
             <ol>
-              <li>Go to <a href="https://www.scrapingbee.com/" target="_blank" style="color: var(--primary);">scrapingbee.com</a> and sign up.</li>
-              <li>Copy your API key from the top of the dashboard.</li>
-              <li>Open SEO Tools Pro <strong>⚙️ Settings</strong> -> <strong>🔌 API Integrations</strong> and paste it into the <strong>ScrapingBee API Key</strong> box.</li>
+              <li>Go to <a href="https://pixabay.com/api/docs/" target="_blank" style="color: var(--primary);">pixabay.com/api/docs/</a> and sign in.</li>
+              <li>Look for the green <strong>"key"</strong> parameter in the URL documentation area.</li>
+              <li>Copy that key.</li>
+              <li>Open SEO Tools Pro <strong>⚙️ Settings</strong> -> <strong>🔌 API Integrations</strong>.</li>
+              <li>Under <strong>Elastic Custom LLM Proxies</strong>, click <strong>➕ Add Custom API Node</strong>.</li>
+              <li>Type <strong>Pixabay</strong> as the Profile Name, and paste your key into the Authentication Key box.</li>
             </ol>
           </div>
-        </div>
-
-        <div class="feature-block">
-          <h3>📸 Pexels Key (Auto Featured Image)</h3>
-          <p>Pexels provides high-quality, royalty-free stock photos directly into the Image Generator tool.</p>
-          <ol>
-            <li>Go to <a href="https://www.pexels.com/api/" target="_blank" style="color: var(--primary);">pexels.com/api/</a> and create a free account.</li>
-            <li>Once logged in, click on <strong>"Your API Key"</strong>.</li>
-            <li>Copy the generated key.</li>
-            <li>Open SEO Tools Pro <strong>⚙️ Settings</strong> -> <strong>🔌 API Integrations</strong>.</li>
-            <li>Under <strong>Elastic Custom LLM Proxies</strong>, click <strong>➕ Add Custom API Node</strong>.</li>
-            <li>Type <strong>Pexels</strong> as the Profile Name, and paste your key into the Authentication Key box.</li>
-          </ol>
         </div>
 
       </div>
@@ -420,7 +413,17 @@
               <div class="desc">Toxic Spam Sites (Avoid at all costs!)</div>
             </div>
           </div>
-
+        </div>
+        
+        <div class="feature-block">
+          <h3>✅ Free Email Verification (No API Needed)</h3>
+          <p>Don't waste time sending pitches to dead email addresses! The database includes a built-in email verifier that costs $0 and requires no API keys.</p>
+          <p>Inside the <strong>Approved</strong> or <strong>Outreached</strong> tabs, click the action menu (⋮) next to any site and select <strong>Verify Email</strong>. The tool will silently check Google's DNS servers to see if the website actually has a Mail Server configured.</p>
+          <ul>
+            <li>✅ <strong>Deliverable:</strong> The domain has an active Mail Exchange (MX) record.</li>
+            <li>⚠️ <strong>Risky:</strong> No mail server found. The email will likely bounce.</li>
+            <li>❌ <strong>Invalid:</strong> The email syntax is broken (e.g. missing an @ symbol).</li>
+          </ul>
         </div>
 
         <div class="feature-block">
@@ -621,19 +624,25 @@ function doOptions(e) {
 
       <div id="guide-media" class="guide-panel">
         <h2>🎨 Images & Design (Media)</h2>
-        <p class="lead">Your built-in art studio. It helps you make beautiful pictures and fix broken images so your site looks amazing.</p>
+        <p class="lead">Your built-in art studio. We've completely overhauled the Image Tools into high-speed, standalone professional modals so your computer stays fast!</p>
 
         <div class="feature-block">
-          <h3>🖼️ How the Tools Work</h3>
+          <h3>🖼️ How the Pro Image Tools Work</h3>
           <ul>
-            <li><strong>🎨 Auto Featured Image:</strong> Reads the title of your article, finds a free background picture on Pexels, and creates a beautiful blog cover image for you automatically!</li>
-            <li><strong>🖼️ Auto H2 Images:</strong> Does the same thing as the Featured Image tool, but generates a unique picture for every single section (H2) of your article!</li>
-            <li><strong>✨ Advanced Image Toolkit:</strong> Lets you shrink heavy pictures so they load faster, or change them into the super-fast WebP format.</li>
-            <li><strong>👁️ Image OCR Pro:</strong> Reads the text written inside a picture so you can copy and paste it like normal text. It even enhances blurry images automatically!</li>
-            <li><strong>🎨 Color Theme Extractor:</strong> Tells you exactly what colors a website is using so you can match their style perfectly.</li>
-            <li><strong>🔤 Typography Inspector:</strong> Scans the page and tells you exactly what fonts they are using.</li>
-            <li><strong>📱 Multi-Device Emulator:</strong> Shows you what the website looks like on a phone, a tablet, and a computer all at the exact same time!</li>
-            <li><strong>🐦 Social Card Preview:</strong> Shows you exactly how your webpage will look when someone shares it on Facebook or Twitter.</li>
+            <li><strong>🎨 Design Studio:</strong> Build entirely new featured images, logos, and app icons from scratch.</li>
+            <li><strong>✨ Auto Featured Image:</strong> Enter your blog title, and AI will automatically source a royalty-free background from Pexels or Pixabay and overlay your text beautifully. Supports Video still-frames and Vectors!</li>
+            <li><strong>🖼️ Auto H2 Images:</strong> Upload a `.txt` article, and this tool will generate custom Pexels/Pixabay images for every single H2 subheading in one click.</li>
+            <li><strong>📐 Image Resizer Pro:</strong> Features 1-click presets so you can instantly slice an image into the perfect size for Instagram, YouTube, Facebook, or X.</li>
+            <li><strong>✂️ Smart Cropper:</strong> Added Rotation and Flipping tools so you can orient your image perfectly before running a center crop.</li>
+            <li><strong>🪄 Image Filters Pro:</strong> Apply professional 1-click color grades like <i>Noir, Vintage, Moody, and Vibrant</i>, or adjust the CSS sliders manually.</li>
+            <li><strong>©️ Watermark Engine Pro:</strong> Protect your images! You can now upload your own transparent PNG logo and stamp it onto your photos instead of just using text.</li>
+            <li><strong>🔄 Image Converter Pro:</strong> Quickly convert bulky PNGs into compressed JPEGs, or turn images into `ICO` files to use as favicons!</li>
+            <li><strong>⚡ WebP Optimizer Pro:</strong> Drastically reduce file sizes to boost Core Web Vitals. Features a toggle between Lossy (max compression) and Lossless (perfect quality, keeps transparency) modes.</li>
+            <li><strong>🕵️ EXIF Stripper Pro:</strong> A cybersecurity tool that purges hidden GPS data, camera models, and tracking metadata from photos taken on smartphones.</li>
+            <li><strong>💻 Base64 Encoder Pro:</strong> Converts small icons into raw text. The tool auto-generates the raw string, the ready-to-use HTML `<img src="">` tag, and the CSS `background-image` code.</li>
+            <li><strong>📷 Stock Media Explorer:</strong> Don't leave the extension! Search Pexels and Pixabay directly inside the popup. Click an image to open the high-res Lightbox, or play Stock Videos instantly.</li>
+            <li><strong>🔍 On-Page Image Audit:</strong> Click the new "Highlight Missing Alts" button, and it will draw flashing red borders around every broken image on the live webpage so you can fix them!</li>
+            <li><strong>👁️ Image OCR Pro:</strong> Reads the text written inside a picture so you can copy and paste it like normal text. Features auto-enhancement for blurry photos.</li>
           </ul>
         </div>
       </div>

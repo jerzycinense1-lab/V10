@@ -3,7 +3,7 @@
   <img src="https://img.shields.io/badge/Platform-Chrome_%26_Edge-green?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Platform">
   <img src="https://img.shields.io/badge/Manifest-V3-orange?style=for-the-badge" alt="Manifest V3">
   <img src="https://img.shields.io/badge/Tools-90+-red?style=for-the-badge" alt="90+ Tools">
-  <img src="https://img.shields.io/badge/AI-Gemini_%7C_Groq_%7C_Ollama-purple?style=for-the-badge&logo=googlegemini&logoColor=white" alt="AI Powered">
+  <img src="https://img.shields.io/badge/AI-Gemini_%7C_Groq-purple?style=for-the-badge&logo=googlegemini&logoColor=white" alt="AI Powered">
 </p>
 
 <br>
@@ -35,10 +35,10 @@
 We completely rebuilt SEO Tools Pro from the ground up to be faster, smarter, and infinitely customizable.
 
 * 🚀 **Perfect Zero-Bloat Architecture:** Achieved a perfect 10/10 performance score. Tools are now strictly lazy-loaded via dynamic injection. The extension uses **0MB of background memory** during your normal browsing.
-* 🎛️ **Global Settings Workspace:** A brand-new, full-page settings dashboard to configure your entire SEO environment.
-* 🎭 **Sender Personas:** Create infinite outreach identities (Name, Email, Phone, LinkedIn) and switch between them. The active persona automatically populates your AI pitch writers and contact form fillers.
-* 🔌 **Custom LLM Endpoints:** Bring your own API keys for Gemini, Anthropic (Claude), Groq, or even route local models via Ollama and LM Studio for completely free, private AI analysis.
-* 🎈 **Advanced Widget Control:** You can now scale the floating widget (85% to 115%), set idle opacity, enable smart auto-hide on scroll, and blacklist specific domains (like your CRM) where it should never inject.
+* 🖼️ **The "Pro" Image Suite:** The Image tools have been rebuilt as standalone high-speed modals. Featuring 1-click Social Media resizing presets, Lossless WebP compression, PNG Watermarking, and a Cyber Security EXIF stripping dashboard.
+* 🎬 **Video & Pixabay Support:** The Stock Media Explorer and Auto-Image Generators now natively hook into both Pexels and Pixabay. You can now search for and download high-res Videos, Illustrations, and Vectors without leaving your tab. 
+* 📧 **Free DNS Email Verification:** The built-in CRM Database now features a zero-cost, API-free email verifier. Click "Verify" to ping Google's DNS servers and instantly check if an outreach target's email domain has a valid Mail Server.
+* 🎛️ **Global Settings Workspace:** A brand-new, full-page settings dashboard to configure your entire SEO environment, manage sender Personas, and route Custom LLM/Scraping endpoints.
 
 ---
 
@@ -123,25 +123,6 @@ A sleek, draggable, customizable floating bar that mounts to the top or bottom o
 
 ---
 
-## 🏗️ 10/10 Performance Architecture
-
-SEO Tools Pro utilizes an advanced **Strict Lazy Loading Engine**.
-
-Unlike other heavy SEO extensions that inject thousands of lines of code into every webpage you visit (slowing down your browser), SEO Tools Pro injects **nothing but a tiny message router**.
-
-The heavy processing scripts (`seo-tools.js` and `tools-advanced.js`) are stored safely in the background and are only dynamically injected into your active tab via `chrome.scripting.executeScript` *at the exact millisecond you click a tool button*.
-
-```mermaid
-graph TB
-    A[Chrome Browser] -->|Zero Impact on Load| B[Tiny Router]
-    B -->|User Clicks Tool| C[Service Worker]
-    C -->|Dynamically Injects| D[Advanced SEO Tools]
-    D -->|Executes Analysis| E[Page DOM]
-
-```
-
----
-
 ## 📊 Comprehensive Tool Catalog
 
 Below is the full index of all 90+ tools included in the extension.
@@ -169,18 +150,25 @@ Below is the full index of all 90+ tools included in the extension.
 * **Broken Link Checker:** Scans the page and highlights 404/500 errors in real-time.
 * **Hreflang Generator:** Bulk generates internationalization HTML tags and CSV mapping files.
 
-### 🖼️ Media & UI Inspection
+### 🖼️ Media & UI Inspection (The Pro Suite)
 
-* **Advanced Image Toolkit:** Resize, crop, convert (to WebP), and compress images directly in the browser.
+* **Stock Media Explorer:** Search Pexels and Pixabay directly inside the popup. Click an image to open the high-res Lightbox, or play Stock Videos instantly.
+* **Auto Featured & H2 Images:** AI automatically sources royalty-free backgrounds (or video stills) and overlays your text beautifully.
+* **Image Resizer Pro:** Features 1-click presets so you can instantly slice an image into the perfect size for Instagram, YouTube, Facebook, or X.
+* **Smart Cropper & Rotator:** Rotate 90-degrees and flip images horizontally/vertically before running a perfect center crop.
+* **Image Filters Pro:** Apply professional 1-click color grades like *Noir, Vintage, Moody, and Vibrant*, or adjust the CSS sliders manually.
+* **Watermark Engine Pro:** Protect your images! You can now upload your own transparent PNG logo and stamp it onto your photos instead of just using text.
+* **WebP Optimizer Pro:** Drastically reduce file sizes. Features a toggle between Lossy (max compression) and Lossless (perfect quality, keeps transparency) modes.
+* **EXIF Stripper Pro:** A cybersecurity tool that purges hidden GPS data, camera models, and tracking metadata from photos.
+* **Base64 Encoder Pro:** Auto-generates the raw string, the ready-to-use HTML `<img src="">` tag, and the CSS `background-image` code for instant copying.
+* **On-Page Image Audit:** Click "Highlight Missing Alts" to inject flashing red borders around every broken image on the live webpage so you can visually spot them!
 * **Image OCR Extractor Pro:** Extracts text from images using high-contrast binarization filters and external APIs.
-* **Social Card Preview:** Live debugger for Open Graph (`og:`) and Twitter card meta tags.
-* **Color Theme & Typography Extractor:** Maps the visual dominance of colors and font families used across a domain.
 * **Multi-Device Emulator:** Tests responsive design simultaneously on Mobile, Tablet, and Desktop breakpoints.
 
 ### 🗄️ Standalone Web Apps
 
 * **Bulk URL Opener:** Paste hundreds of URLs and open them safely with staggered delay protection to prevent browser freezing.
-* **Linktool Memory Database:** A fully offline CRM to track pricing history, approved domains, and toxic PBNs.
+* **Linktool CRM Database:** A fully offline CRM to track pricing history, approved domains, toxic PBNs, and perform 1-click DNS Email Validation.
 * **Password Vault:** A fully offline, AES-256 encrypted credential manager with built-in K-anonymity breach checking.
 * **Agency Report Builder:** Generates white-label PDF reports with GA4-style charts and keyword rank tracking.
 
@@ -198,7 +186,7 @@ Below is the full index of all 90+ tools included in the extension.
 | `scripting` | Required for the zero-bloat dynamic lazy-loading architecture. |
 | `contextMenus` | Provide right-click access to your favorite pinned tools. |
 
-*Note: The only external transmissions occur when you explicitly use third-party tools (e.g., generating text via Google Gemini, scanning images via OCR.space, or checking live currency exchange rates).*
+*Note: The only external transmissions occur when you explicitly use third-party tools (e.g., generating text via Google Gemini, pulling stock photos from Pexels/Pixabay, or checking live currency exchange rates).*
 
 ---
 
