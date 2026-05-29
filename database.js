@@ -1,4 +1,4 @@
-// ==================== LINKTOOL INTELLIGENCE SUITE v2.5 ====================
+// ==================== LINKTOOL INTELLIGENCE SUITE v2.6 ====================
 
 (function() {
   'use strict';
@@ -258,14 +258,75 @@
     return displaySpan;
   }
 
-  // ==================== DATA LOADING ====================
+  // ==================== DATA LOADING & SANITIZATION ====================
   const DataLoader = {
+    sanitizeDatabase(callback) {
+      chrome.storage.local.get(['approvedSites', 'outreachedSites', 'closedDeals', 'pbnBlacklist'], (res) => {
+        let changed = false;
+        
+        const pbnSet = new Set();
+        const pbnClean = [];
+        (res.pbnBlacklist || []).forEach(item => {
+            const obj = typeof item === 'string' ? { domain: item, date: 'Legacy' } : item;
+            const d = cleanDomain(obj.domain);
+            if(d && !pbnSet.has(d)) { pbnSet.add(d); obj.domain = d; pbnClean.push(obj); }
+            else changed = true;
+        });
+
+        const closedSet = new Set();
+        const closedClean = [];
+        (res.closedDeals || []).forEach(item => {
+            const d = cleanDomain(item.domain || '');
+            if(d && !closedSet.has(d)) { closedSet.add(d); item.domain = d; closedClean.push(item); }
+            else changed = true;
+        });
+
+        const outreachedSet = new Set();
+        const outreachedClean = [];
+        (res.outreachedSites || []).forEach(item => {
+            const d = cleanDomain(item.domain);
+            if(d && !outreachedSet.has(d)) {
+                outreachedSet.add(d);
+                item.domain = d;
+                outreachedClean.push(item);
+            } else changed = true;
+        });
+
+        const approvedSet = new Set();
+        const approvedClean = [];
+        (res.approvedSites || []).forEach(item => {
+            const d = cleanDomain(item.domain);
+            if(d && !pbnSet.has(d) && !closedSet.has(d) && !outreachedSet.has(d) && !approvedSet.has(d)) {
+                approvedSet.add(d);
+                item.domain = d;
+                approvedClean.push(item);
+            } else changed = true;
+        });
+
+        if (changed) {
+            console.log('🧹 Sanitize Engine ran. Legacy duplicates scrubbed.');
+            chrome.storage.local.set({
+                pbnBlacklist: pbnClean,
+                closedDeals: closedClean,
+                outreachedSites: outreachedClean,
+                approvedSites: approvedClean
+            }, () => {
+                if(callback) callback();
+            });
+        } else {
+            if(callback) callback();
+        }
+      });
+    },
+
     loadAll() {
-      this.loadMasterDB();
-      this.loadApproved();
-      this.loadOutreached();
-      this.loadClosedDeals();
-      this.loadPBN();
+      this.sanitizeDatabase(() => {
+        this.loadMasterDB();
+        this.loadApproved();
+        this.loadOutreached();
+        this.loadClosedDeals();
+        this.loadPBN();
+      });
     },
 
     loadMasterDB() {
@@ -1987,8 +2048,147 @@
           Toast.show(`Opening ${entriesToDraft.length} drafts... Please allow popups if prompted.`, 'info');
         };
       });
-    }
+    },
 
+    async verifyAndSaveEmails(entry, isApproved) {
+      const emails = entry.emails.split(',').map(e => e.trim()).filter(Boolean);
+      let updatedEmails = [];
+      let allValid = true;
+
+      Toast.show(`Verifying ${emails.length} email(s)...`, 'info');
+
+      for (let email of emails) {
+        let cleanEmail = email.replace(/[✅❌⚠️❓\s]/g, '').trim();
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        
+        if (!emailRegex.test(cleanEmail)) {
+          updatedEmails.push(`❌ ${cleanEmail}`);
+          allValid = false;
+          continue;
+        }
+
+        const domain = cleanEmail.split('@')[1];
+        try {
+          const res = await fetch(`https://dns.google/resolve?name=${domain}&type=MX`);
+          const data = await res.json();
+          if (data.Answer && data.Answer.length > 0) {
+            updatedEmails.push(`✅ ${cleanEmail}`);
+          } else {
+            updatedEmails.push(`⚠️ ${cleanEmail}`);
+            allValid = false;
+          }
+        } catch (err) {
+          updatedEmails.push(`❓ ${cleanEmail}`);
+          allValid = false;
+        }
+      }
+
+      const newEmailStr = updatedEmails.join(', ');
+      entry.emails = newEmailStr;
+      
+      chrome.storage.local.get([isApproved ? 'approvedSites' : 'outreachedSites'], (res) => {
+        const list = res[isApproved ? 'approvedSites' : 'outreachedSites'] || [];
+        const idx = list.findIndex(item => item.domain === entry.domain);
+        if (idx > -1) {
+          list[idx].emails = newEmailStr;
+          chrome.storage.local.set({ [isApproved ? 'approvedSites' : 'outreachedSites']: list }, () => {
+            if (isApproved) DataLoader.loadApproved();
+            else DataLoader.loadOutreached();
+            
+            if (allValid) Toast.show(`✅ Verification complete!`, 'success');
+            else Toast.show(`Verification complete (with warnings)`, 'warning');
+          });
+        }
+      });
+    },
+
+    toggleApprovedStatus(domain) {
+      chrome.storage.local.get(['approvedSites', 'outreachedSites'], (res) => {
+        let approved = res.approvedSites || [];
+        let outreached = res.outreachedSites || [];
+        const idx = approved.findIndex(item => item.domain === domain);
+        if (idx > -1) {
+          const site = approved[idx];
+          if (!outreached.find(o => o.domain === domain)) {
+            outreached.push({ domain: site.domain, emails: site.emails || 'No email found', date: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }), status: 'Outreached' });
+          }
+          approved.splice(idx, 1);
+          chrome.storage.local.set({ approvedSites: approved, outreachedSites: outreached }, () => {
+            State.selectedRows.delete(domain);
+            DataLoader.loadApproved();
+            DataLoader.loadOutreached();
+            Toast.show('✅ Transferred to Outreached tab!', 'success');
+          });
+        }
+      });
+    },
+
+    toggleOutreachedStatus(domain) {
+      chrome.storage.local.get(['outreachedSites'], (res) => {
+        const list = res.outreachedSites || [];
+        const idx = list.findIndex(item => item.domain === domain);
+        if (idx > -1) {
+          const current = list[idx].status || 'Outreached';
+          let next = 'Outreached';
+          if (current === 'Outreached') next = 'Replied';
+          else if (current === 'Replied') next = 'Needs Follow-Up';
+          list[idx].status = next;
+          chrome.storage.local.set({ outreachedSites: list }, () => {
+            DataLoader.loadOutreached();
+            Toast.show(`Status: ${next}`, 'info');
+          });
+        }
+      });
+    },
+
+    bulkDelete() {
+      if (State.selectedRows.size === 0) return;
+      if (!confirm(`Delete ${State.selectedRows.size} selected items? This cannot be undone.`)) return;
+
+      const tab = State.activeTab;
+      const selected = Array.from(State.selectedRows);
+
+      switch (tab) {
+        case 'db':
+          chrome.storage.local.get(['linktoolDB'], (res) => {
+            const db = res.linktoolDB || {};
+            selected.forEach(domain => delete db[domain]);
+            chrome.storage.local.set({ linktoolDB: db }, () => {
+              State.selectedRows.clear();
+              DataLoader.loadMasterDB();
+              Toast.show(`✅ Deleted ${selected.length} entries`, 'success');
+            });
+          });
+          break;
+        case 'approved':
+          chrome.storage.local.get(['approvedSites'], (res) => {
+            const list = (res.approvedSites || []).filter(item => !selected.includes(item.domain));
+            chrome.storage.local.set({ approvedSites: list }, () => { State.selectedRows.clear(); DataLoader.loadApproved(); Toast.show(`✅ Removed ${selected.length} targets`, 'success'); });
+          });
+          break;
+        case 'outreached':
+          chrome.storage.local.get(['outreachedSites'], (res) => {
+            const list = (res.outreachedSites || []).filter(item => !selected.includes(item.domain));
+            chrome.storage.local.set({ outreachedSites: list }, () => { State.selectedRows.clear(); DataLoader.loadOutreached(); Toast.show(`✅ Removed ${selected.length} items`, 'success'); });
+          });
+          break;
+        case 'closedDeals':
+          chrome.storage.local.get(['closedDeals'], (res) => {
+            const list = res.closedDeals || [];
+            const indices = selected.map(k => parseInt(k.replace('closed-', ''))).sort((a, b) => b - a);
+            indices.forEach(idx => list.splice(idx, 1));
+            chrome.storage.local.set({ closedDeals: list }, () => { State.selectedRows.clear(); DataLoader.loadClosedDeals(); Toast.show(`✅ Removed ${indices.length} deals`, 'success'); });
+          });
+          break;
+        case 'pbn':
+          chrome.storage.local.get(['pbnBlacklist'], (res) => {
+            let list = (res.pbnBlacklist || []).map(item => typeof item === 'string' ? { domain: item } : item);
+            list = list.filter(item => !selected.includes(item.domain));
+            chrome.storage.local.set({ pbnBlacklist: list }, () => { State.selectedRows.clear(); DataLoader.loadPBN(); Toast.show(`✅ Unflagged ${selected.length} domains`, 'success'); });
+          });
+          break;
+      }
+    }
   };
 
   // ==================== AUTO-SCRAPER LOGIC ====================
@@ -2089,7 +2289,7 @@
 
   // ==================== INITIALIZATION ====================
   function initialize() {
-    console.log('🗄️ Initializing Linktool Intelligence Suite v2.5');
+    console.log('🗄️ Initializing Linktool Intelligence Suite v2.6');
 
     // Inject Bulk Buttons dynamically BEFORE loading data
     const bulkActionBar = document.getElementById('bulkActionBar');
@@ -2254,7 +2454,7 @@
       });
     }
 
-    console.log('✅ Linktool Intelligence Suite v2.5 ready');
+    console.log('✅ Linktool Intelligence Suite v2.6 ready');
   }
 
   // ==================== IMPORT FUNCTIONS ====================
@@ -2329,9 +2529,13 @@
     const text = document.getElementById('textInputApproved')?.value?.trim();
     if (!text) { Toast.show('Please paste data first.', 'warning'); return; }
     const lines = text.split('\n').filter(l => l.trim());
-    chrome.storage.local.get(['approvedSites', 'pbnBlacklist'], (res) => {
+    chrome.storage.local.get(['approvedSites', 'pbnBlacklist', 'outreachedSites', 'closedDeals', 'linktoolDB'], (res) => {
       const pbns = (res.pbnBlacklist || []).map(item => typeof item === 'string' ? { domain: item } : item);
+      const outreached = res.outreachedSites || [];
+      const closed = res.closedDeals || [];
+      const masterDb = res.linktoolDB || {};
       const approved = res.approvedSites || [];
+      
       let added = 0, skipped = 0;
       const dateStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
       lines.forEach(line => {
@@ -2339,19 +2543,26 @@
         if (parts.length === 0) return;
         const domain = cleanDomain(parts[0]);
         if (!domain || !domain.includes('.')) return;
-        if (pbns.some(p => p.domain === domain)) { skipped++; return; }
+        
+        if (pbns.some(p => p.domain === domain) || 
+            outreached.some(o => o.domain === domain) || 
+            closed.some(c => (c.domain || '').toLowerCase() === domain) || 
+            masterDb[domain]) { 
+            skipped++; return; 
+        }
+        
         const emails = parts.slice(1).join(', ') || 'No email found';
         const existing = approved.findIndex(item => item.domain === domain);
         if (existing > -1) { approved[existing].emails = emails; approved[existing].date = dateStr; }
-        else approved.push({ domain, emails, date: dateStr, status: 'Pending' });
-        added++;
+        else { approved.push({ domain, emails, date: dateStr, status: 'Pending' }); added++; }
       });
+      
       chrome.storage.local.set({ approvedSites: approved }, () => {
         document.getElementById('textInputApproved').value = '';
         State.currentPages.approved = 1;
         DataLoader.loadApproved();
         let msg = `✅ Added: ${added}`;
-        if (skipped > 0) msg += ` | Skipped: ${skipped} (PBN)`;
+        if (skipped > 0) msg += ` | Skipped: ${skipped} (Already contacted/in DB)`;
         Toast.show(msg, 'success');
       });
     });
@@ -2361,8 +2572,9 @@
     const text = document.getElementById('textInputOutreached')?.value?.trim();
     if (!text) { Toast.show('Please paste data first.', 'warning'); return; }
     const lines = text.split('\n').filter(l => l.trim());
-    chrome.storage.local.get(['outreachedSites'], (res) => {
+    chrome.storage.local.get(['outreachedSites', 'approvedSites'], (res) => {
       const outreached = res.outreachedSites || [];
+      const approved = res.approvedSites || [];
       let added = 0;
       const dateStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
       lines.forEach(line => {
@@ -2375,11 +2587,15 @@
           outreached.push({ domain, emails, date: dateStr, status: 'Outreached' });
           added++;
         }
+        // Auto-remove from Approved if it's there
+        const appIdx = approved.findIndex(a => a.domain === domain);
+        if (appIdx > -1) approved.splice(appIdx, 1);
       });
-      chrome.storage.local.set({ outreachedSites: outreached }, () => {
+      chrome.storage.local.set({ outreachedSites: outreached, approvedSites: approved }, () => {
         document.getElementById('textInputOutreached').value = '';
         State.currentPages.outreached = 1;
         DataLoader.loadOutreached();
+        DataLoader.loadApproved(); 
         Toast.show(`✅ Added: ${added}`, 'success');
       });
     });
@@ -2389,21 +2605,32 @@
     const text = document.getElementById('textInputClosed')?.value?.trim();
     if (!text) { Toast.show('Please paste data first.', 'warning'); return; }
     const lines = text.split('\n').filter(l => l.trim());
-    chrome.storage.local.get(['closedDeals'], (res) => {
+    chrome.storage.local.get(['closedDeals', 'approvedSites', 'outreachedSites'], (res) => {
       const list = res.closedDeals || [];
+      const approved = res.approvedSites || [];
+      const outreached = res.outreachedSites || [];
       let added = 0;
       lines.forEach(line => {
         const parts = line.includes('\t') ? line.split('\t') : line.split(/ {2,}|,(?=(?:[^"]*"[^"]*")*[^"]*$)/);
         if (parts.length >= 2) {
-          list.push({ category: (parts[0] || '').trim(), domain: cleanDomain(parts[1] || ''), contact: (parts[2] || '').trim(), price: (parts[3] || '').trim().replace(/[^0-9.]/g, ''), dummyEmail: (parts[4] || '').trim() });
+          const domain = cleanDomain(parts[1] || '');
+          list.push({ category: (parts[0] || '').trim(), domain: domain, contact: (parts[2] || '').trim(), price: (parts[3] || '').trim().replace(/[^0-9.]/g, ''), dummyEmail: (parts[4] || '').trim() });
           added++;
+          
+          // Clean up from earlier pipeline stages
+          const appIdx = approved.findIndex(a => a.domain === domain);
+          if (appIdx > -1) approved.splice(appIdx, 1);
+          const outIdx = outreached.findIndex(a => a.domain === domain);
+          if (outIdx > -1) outreached.splice(outIdx, 1);
         }
       });
       if (added > 0) {
-        chrome.storage.local.set({ closedDeals: list }, () => {
+        chrome.storage.local.set({ closedDeals: list, approvedSites: approved, outreachedSites: outreached }, () => {
           document.getElementById('textInputClosed').value = '';
           State.currentPages.closedDeals = 1;
           DataLoader.loadClosedDeals();
+          DataLoader.loadApproved();
+          DataLoader.loadOutreached();
           Toast.show(`✅ Added: ${added}`, 'success');
         });
       } else Toast.show('Could not parse any deals.', 'error');
