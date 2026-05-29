@@ -4631,734 +4631,650 @@ function getBestKeyword(text) {
 }
 
 // ==================== TOOL: AUTO FEATURED IMAGE GENERATOR ====================
-
 function toolAutoFeaturedImage() {
-  const content = GDI.createElement('div', {
-    styles: { display: 'flex', flexDirection: 'column', gap: '16px' }
-  });
+  const content = GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', height: '85vh', overflow: 'hidden', background: 'var(--gdi-surface)' } });
 
-  // 1. Auto-Extract Data from the current page
   const pageTitle = document.querySelector('h1')?.textContent?.trim() || document.title.split(/[-|]/)[0].trim() || 'Awesome Article Title';
   const domain = window.location.hostname.replace(/^www\./, '');
-  
-  // Use improved keyword extraction
   const mainKeyword = getBestKeyword(pageTitle) || 'technology';
 
   content.appendChild(GDI.createToolHeader(
     '🎨 Auto Featured Image',
     'AI automatically generates an Open Graph (1200x630) image based on the page title.',
-    window.DESIGN_TOKENS.colors.primaryGradient
+    'var(--gdi-primary-gradient)'
   ));
 
-  // --- Layout ---
-  const layout = GDI.createElement('div', { styles: { display: 'flex', gap: '20px', flexWrap: 'wrap' }});
-  const controlsCol = GDI.createElement('div', { styles: { flex: '1', minWidth: '300px', display: 'flex', flexDirection: 'column', gap: '12px' }});
-  const previewCol = GDI.createElement('div', { styles: { flex: '2', minWidth: '400px', display: 'flex', flexDirection: 'column', gap: '16px', alignItems: 'center' }});
-
-  // --- 📥 DOCUMENT UPLOAD ---
-  const docUploadWrap = GDI.createElement('div', { 
-    styles: { marginBottom: '16px', padding: '16px', background: 'var(--gdi-surface-secondary)', border: '1px dashed var(--gdi-border)', borderRadius: window.DESIGN_TOKENS.radii.lg }
+  // --- TOP DASHBOARD (Compact & Organized) ---
+  const topDashboard = GDI.createElement('div', { 
+      styles: { padding: '20px 24px', background: 'var(--gdi-surface-secondary)', borderBottom: '1px solid var(--gdi-border)', flexShrink: '0', display: 'flex', flexDirection: 'column', gap: '16px' }
   });
-  docUploadWrap.innerHTML = `
-    <label style="display:block; font-size:13px; font-weight:bold; margin-bottom:6px; color:var(--gdi-text-primary);">📥 Import Article (.txt, .md, .html)</label>
-    <input type="file" id="afi-doc-upload" accept=".txt,.md,.html" style="width:100%; font-size: 13px; color: var(--gdi-text-secondary); cursor: pointer;">
-    <div style="font-size:11px; color:var(--gdi-text-muted); margin-top:6px;">Upload your draft to auto-extract the H1 Title.</div>
-  `;
-  controlsCol.appendChild(docUploadWrap);
 
-  // --- Controls ---
-  const { wrapper: titleWrap, textarea: titleInput } = GDI.createTextarea({ label: 'Article Title', id: 'afi-title', defaultValue: pageTitle, rows: 3 });
-  
-  const kwRow = GDI.createElement('div', { styles: { display: 'flex', gap: '8px', alignItems: 'flex-end', marginBottom: '16px' } });
+  // Action Row: Upload Document
+  const uploadBtnWrap = GDI.createElement('div', { 
+    styles: { position: 'relative', overflow: 'hidden', background: 'var(--gdi-surface)', border: '1px dashed var(--gdi-primary)', borderRadius: '8px', padding: '10px 16px', cursor: 'pointer', transition: 'all 0.2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' },
+    html: `<span style="font-size:18px;">📥</span> <span style="font-size:13px; font-weight:bold; color:var(--gdi-primary);">Import Article (.txt, .md, .html) to auto-extract H1 Title</span>
+           <input type="file" id="afi-doc-upload" accept=".txt,.md,.html" style="position:absolute; top:0; left:0; width:100%; height:100%; opacity:0; cursor:pointer;">`
+  });
+  uploadBtnWrap.addEventListener('mouseenter', () => uploadBtnWrap.style.background = 'var(--gdi-primary-light)');
+  uploadBtnWrap.addEventListener('mouseleave', () => uploadBtnWrap.style.background = 'var(--gdi-surface)');
+
+  // Inputs Row: Title & Brand
+  const inputsRow = GDI.createElement('div', { styles: { display: 'flex', gap: '12px' } });
+  const { wrapper: titleWrap, textarea: titleInput } = GDI.createTextarea({ label: 'Article Title', id: 'afi-title', defaultValue: pageTitle, rows: 2 });
+  const { wrapper: brandWrap, input: brandInput } = GDI.createInputField({ label: 'Brand / Author', id: 'afi-brand', defaultValue: domain });
+  titleWrap.style.flex = '2'; titleWrap.style.marginBottom = '0'; 
+  brandWrap.style.flex = '1'; brandWrap.style.marginBottom = '0';
+  brandInput.style.height = '42px'; // Align with textarea
+  inputsRow.append(titleWrap, brandWrap);
+
+  // Keyword Row
+  const kwRow = GDI.createElement('div', { styles: { display: 'flex', gap: '12px', alignItems: 'flex-end' } });
   const { wrapper: kwWrap, input: kwInput } = GDI.createInputField({ label: 'Background Keyword', id: 'afi-kw', defaultValue: mainKeyword });
-  kwWrap.style.flex = '1';
-  kwWrap.style.marginBottom = '0';
+  kwWrap.style.flex = '1'; kwWrap.style.marginBottom = '0';
   
-  // Gemini AI Button for Single Title
-  const aiOptimizeBtn = GDI.createButton('🪄 AI Optimize (Gemini)', () => {
-      aiOptimizeBtn.textContent = '⏳...';
-      aiOptimizeBtn.disabled = true;
-      
+  const aiOptimizeBtn = GDI.createButton('🪄 AI Optimize Keyword (Gemini)', () => {
+      aiOptimizeBtn.textContent = '⏳...'; aiOptimizeBtn.disabled = true;
       const prompt = `You are a stock photo researcher. Provide exactly one search keyword (a broad, simple English noun) for this article heading to find a relevant background image on stock photo sites. Return ONLY the single word string. No quotes, no markdown, no intro text.\n\nHeading: "${titleInput.value}"`;
 
       chrome.runtime.sendMessage({ action: 'askGemini', prompt: prompt, maxTokens: 50 }, (response) => {
-        aiOptimizeBtn.textContent = '🪄 AI Optimize (Gemini)';
-        aiOptimizeBtn.disabled = false;
-
-        if (chrome.runtime.lastError || !response || !response.success) {
-          console.error("Gemini error:", chrome.runtime.lastError || response?.error);
-          GDI.showNotification(response?.error || '❌ Failed to optimize keyword.', 'error');
-          return;
-        }
-
+        aiOptimizeBtn.textContent = '🪄 AI Optimize Keyword (Gemini)'; aiOptimizeBtn.disabled = false;
+        if (chrome.runtime.lastError || !response || !response.success) { GDI.showNotification(response?.error || '❌ Failed to optimize keyword.', 'error'); return; }
         const keyword = response.text.trim().replace(/[^a-zA-Z]/g, '');
-        if (keyword) {
-          kwInput.value = keyword;
-          GDI.showNotification('✅ Keyword optimized by Gemini!', 'success');
-          fetchStockBackground(); 
-        }
+        if (keyword) { kwInput.value = keyword; GDI.showNotification('✅ Keyword optimized by Gemini!', 'success'); fetchStockBackground(); }
       });
   }, { variant: 'primary', fullWidth: false });
-  aiOptimizeBtn.style.marginBottom = '2px';
-  aiOptimizeBtn.style.padding = '12px 14px';
+  aiOptimizeBtn.style.padding = '12px 20px';
+  kwRow.append(kwWrap, aiOptimizeBtn);
 
-  kwRow.appendChild(kwWrap);
-  kwRow.appendChild(aiOptimizeBtn);
-
-  const sourceSelect = GDI.createSelect({
-      label: 'Image Source API',
-      options: [
-          { value: 'pexels', label: 'Pexels' },
-          { value: 'pixabay', label: 'Pixabay' }
-      ],
-      defaultValue: 'pexels'
-  });
-
-  const { wrapper: brandWrap, input: brandInput } = GDI.createInputField({ label: 'Brand / Author', id: 'afi-brand', defaultValue: domain });
+  // Settings Grid
+  const settingsGrid = GDI.createElement('div', { styles: { display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '12px' }});
   
-  const themeSelect = GDI.createSelect({
-      label: 'Overlay Theme',
-      options: [
-          { value: 'dark', label: 'Dark Gradient Overlay' },
-          { value: 'primary', label: 'Brand Color Overlay' },
-          { value: 'glass', label: 'Glassmorphism Box' }
-      ]
+  const typeSelect = GDI.createSelect({ label: 'Media Type', options: [ { value: 'photo', label: '📷 Photo' }, { value: 'video', label: '🎥 Video' }, { value: 'illustration', label: '🎨 Art' }, { value: 'vector', label: '✒️ Vector' } ], defaultValue: 'photo' });
+  const sourceSelect = GDI.createSelect({ label: 'API Source', options: [ { value: 'pexels', label: 'Pexels' }, { value: 'pixabay', label: 'Pixabay' } ], defaultValue: 'pexels' });
+  const themeSelect = GDI.createSelect({ label: 'Overlay Theme', options: [ { value: 'dark', label: 'Dark Gradient' }, { value: 'primary', label: 'Brand Color' }, { value: 'glass', label: 'Glassmorphism' } ], defaultValue: 'dark' });
+  const formatSelect = GDI.createSelect({ label: 'Format', options: [ { value: 'image/webp', label: 'WebP' }, { value: 'image/jpeg', label: 'JPEG' }, { value: 'image/png', label: 'PNG' } ], defaultValue: 'image/webp' });
+  const qualitySelect = GDI.createSelect({ label: 'Resolution', options: [ { value: '1|0.85', label: '1x (1200x630)' }, { value: '2|1.0', label: '2x Retina' }, { value: '3|1.0', label: '3x Ultra HD' } ], defaultValue: '2|1.0' });
+
+  [typeSelect, sourceSelect, themeSelect, formatSelect, qualitySelect].forEach(sel => {
+      sel.wrapper.style.marginBottom = '0';
+      const labelEl = sel.wrapper.querySelector('label');
+      if (labelEl) labelEl.style.fontSize = '11px';
+      sel.select.style.padding = '8px 10px';
+      sel.select.style.fontSize = '12px';
+      settingsGrid.appendChild(sel.wrapper);
   });
 
-  const generateBtn = GDI.createButton('🔄 Fetch New Background', () => fetchStockBackground(), { variant: 'secondary' });
+  qualitySelect.select.addEventListener('change', () => { GDI.showNotification('Click "Fetch New Background" to apply the new resolution.', 'info'); });
 
-  controlsCol.appendChild(titleWrap);
-  controlsCol.appendChild(kwRow);
-  controlsCol.appendChild(sourceSelect.wrapper);
-  controlsCol.appendChild(brandWrap);
-  controlsCol.appendChild(themeSelect.wrapper);
-  controlsCol.appendChild(generateBtn);
+  topDashboard.append(uploadBtnWrap, inputsRow, kwRow, settingsGrid);
+  content.appendChild(topDashboard);
 
-  // --- File Upload Logic ---
-  docUploadWrap.querySelector('input').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
+  // --- MAIN CANVAS AREA ---
+  const resultsArea = GDI.createElement('div', { 
+      styles: { flex: '1', overflowY: 'auto', padding: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--gdi-surface)' }, 
+      attrs: { className: 'gdi-scrollbar' } 
+  });
+  
+  const canvasWrap = GDI.createElement('div', { styles: { width: '100%', maxWidth: '800px', borderRadius: '12px', overflow: 'hidden', border: '1px solid var(--gdi-border)', background: 'var(--gdi-surface-tertiary)', boxShadow: '0 10px 25px rgba(0,0,0,0.1)' } });
+  const canvas = document.createElement('canvas'); 
+  canvas.style.width = '100%'; canvas.style.display = 'block'; 
+  canvasWrap.appendChild(canvas);
+  resultsArea.appendChild(canvasWrap);
+  content.appendChild(resultsArea);
+
+  // --- STICKY BOTTOM ACTION BAR ---
+  const stickyFooter = GDI.createElement('div', { 
+      styles: { padding: '16px 24px', background: 'var(--gdi-surface-secondary)', borderTop: '1px solid var(--gdi-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: '0', boxShadow: '0 -4px 10px rgba(0,0,0,0.02)', zIndex: '10' }
+  });
+
+  const statusText = GDI.createElement('div', { styles: { fontSize: '13px', color: 'var(--gdi-text-muted)', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '8px' }, html: '<span>⚪</span> Waiting' }); 
+
+  const actionRow = GDI.createElement('div', { styles: { display: 'flex', gap: '12px' }});
+
+  const generateBtn = GDI.createButton('🔄 Fetch New Background', () => fetchStockBackground(), { variant: 'secondary', fullWidth: false });
+  generateBtn.style.padding = '12px 20px'; generateBtn.style.fontSize = '14px';
+
+  const downloadBtn = GDI.createButton('⬇️ Download Image', () => {
+      const format = formatSelect.select.value;
+      const [scaleStr, qStr] = qualitySelect.select.value.split('|');
+      const quality = parseFloat(qStr);
+      const ext = format === 'image/jpeg' ? 'jpg' : format.split('/')[1];
+      
+      if (format === 'image/jpeg') {
+          const ctx = canvas.getContext('2d');
+          ctx.globalCompositeOperation = 'destination-over';
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, canvas.width, canvas.height); 
+          ctx.globalCompositeOperation = 'source-over';
+      }
+
+      const link = document.createElement('a'); 
+      link.download = `featured-${kwInput.value.trim().replace(/[^a-z0-9]/gi, '-')}-${Date.now()}.${ext}`; 
+      link.href = canvas.toDataURL(format, quality); 
+      link.click();
+  }, { variant: 'success', fullWidth: false });
+  downloadBtn.style.padding = '12px 20px'; downloadBtn.style.fontSize = '14px';
+  downloadBtn.disabled = true;
+
+  actionRow.append(generateBtn, downloadBtn);
+  stickyFooter.append(statusText, actionRow);
+  content.appendChild(stickyFooter);
+
+  // --- LOGIC & STATE ---
+  let currentBgImage = null; let currentPhotographer = null; let currentSource = null;
+
+  uploadBtnWrap.querySelector('input').addEventListener('change', (e) => {
+      const file = e.target.files[0]; if (!file) return;
       const reader = new FileReader();
       reader.onload = (ev) => {
-          const text = ev.target.result;
-          let title = '';
-          const h1Html = text.match(/<h1[^>]*>(.*?)<\/h1>/i);
-          const h1Md = text.match(/^#\s+(.+)$/m);
-          
-          if (h1Html) title = h1Html[1].replace(/<[^>]+>/g, '').trim();
-          else if (h1Md) title = h1Md[1].trim();
-          else title = text.split('\n').find(l => l.trim().length > 5)?.trim() || '';
-          
-          if (title) {
-              titleInput.value = title;
-              // Update keyword based on new title
-              const newKeyword = getBestKeyword(title);
-              kwInput.value = newKeyword;
-              aiOptimizeBtn.click();
-              GDI.showNotification('Article imported! Title extracted.', 'success');
-          } else {
-              GDI.showNotification('Could not detect a title in the document.', 'warning');
-          }
+          const text = ev.target.result; let title = '';
+          const h1Html = text.match(/<h1[^>]*>(.*?)<\/h1>/i); const h1Md = text.match(/^#\s+(.+)$/m);
+          if (h1Html) title = h1Html[1].replace(/<[^>]+>/g, '').trim(); else if (h1Md) title = h1Md[1].trim(); else title = text.split('\n').find(l => l.trim().length > 5)?.trim() || '';
+          if (title) { titleInput.value = title; kwInput.value = getBestKeyword(title); aiOptimizeBtn.click(); GDI.showNotification('Article imported!', 'success'); } 
+          else { GDI.showNotification('Could not detect a title in the document.', 'warning'); }
       };
       reader.readAsText(file);
   });
 
-  // --- Canvas Preview ---
-  const canvas = document.createElement('canvas');
-  canvas.width = 1200;
-  canvas.height = 630;
-  canvas.style.width = '100%';
-  canvas.style.maxWidth = '600px';
-  canvas.style.borderRadius = '8px';
-  canvas.style.boxShadow = '0 10px 25px rgba(0,0,0,0.15)';
-  
-  const statusDisplay = GDI.createElement('div', {
-    styles: { fontSize: '13px', fontWeight: 'bold', color: 'var(--gdi-primary)' },
-    text: '⏳ Generating image...'
-  });
-
-  const downloadBtn = GDI.createButton('⬇️ Download Featured Image', () => {
-      const link = document.createElement('a');
-      link.download = `featured-${kwInput.value.trim()}-${Date.now()}.webp`;
-      link.href = canvas.toDataURL('image/webp', 0.90); 
-      link.click();
-  }, { variant: 'success', fullWidth: false });
-
-  previewCol.appendChild(statusDisplay);
-  previewCol.appendChild(canvas);
-  previewCol.appendChild(downloadBtn);
-
-  layout.appendChild(controlsCol);
-  layout.appendChild(previewCol);
-  content.appendChild(layout);
-
-  // --- Rendering Engine ---
-  let currentBgImage = null;
-  let currentPhotographer = null;
-  let currentSource = null;
+  function drawPlaceholder() {
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(1, 0, 0, 1, 0, 0); 
+      canvas.width = 1200; canvas.height = 630;
+      
+      const isDark = (document.documentElement.getAttribute('data-gdi-theme') === 'dark');
+      const bg1 = isDark ? '#1E293B' : '#F8FAFC';
+      const bg2 = isDark ? '#334155' : '#F1F5F9';
+      const border = isDark ? '#475569' : '#CBD5E1';
+      const textCol = isDark ? '#94A3B8' : '#9CA3AF';
+      
+      const grad = ctx.createLinearGradient(0, 0, 1200, 630);
+      grad.addColorStop(0, bg1);
+      grad.addColorStop(1, bg2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1200, 630);
+      
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 6;
+      ctx.setLineDash([20, 20]);
+      ctx.strokeRect(20, 20, 1160, 590);
+      
+      ctx.fillStyle = textCol;
+      ctx.font = 'bold 36px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🖼️ Waiting to Generate...', 600, 315);
+      ctx.setLineDash([]);
+  }
 
   function wrapTextCanvas(ctx, text, x, y, maxWidth, lineHeight) {
-      const words = text.split(' ');
-      let line = '';
+      const words = text.split(' '); let line = '';
       for(let n = 0; n < words.length; n++) {
-          let testLine = line + words[n] + ' ';
-          let metrics = ctx.measureText(testLine);
-          if (metrics.width > maxWidth && n > 0) {
-              ctx.fillText(line, x, y);
-              line = words[n] + ' ';
-              y += lineHeight;
-          } else {
-              line = testLine;
-          }
+          let testLine = line + words[n] + ' '; let metrics = ctx.measureText(testLine);
+          if (metrics.width > maxWidth && n > 0) { ctx.fillText(line, x, y); line = words[n] + ' '; y += lineHeight; } else { line = testLine; }
       }
       ctx.fillText(line, x, y);
   }
 
   function drawCanvas() {
-      const ctx = canvas.getContext('2d');
+      const [scaleStr, qStr] = qualitySelect.select.value.split('|');
+      const scale = parseInt(scaleStr);
+      
+      canvas.width = 1200 * scale; 
+      canvas.height = 630 * scale;
+      
+      const ctx = canvas.getContext('2d'); 
+      ctx.scale(scale, scale); 
       ctx.clearRect(0, 0, 1200, 630);
-
+      
       if (currentBgImage) {
-          const scale = Math.max(1200 / currentBgImage.width, 630 / currentBgImage.height);
-          const w = currentBgImage.width * scale;
-          const h = currentBgImage.height * scale;
+          const imgScale = Math.max(1200 / currentBgImage.width, 630 / currentBgImage.height);
+          const w = currentBgImage.width * imgScale; const h = currentBgImage.height * imgScale;
           ctx.drawImage(currentBgImage, (1200 - w) / 2, (630 - h) / 2, w, h);
-          
-          // Add attribution
-          if (currentPhotographer && currentSource) {
-              ctx.font = '12px system-ui, sans-serif';
-              ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
-              ctx.textAlign = 'right';
-              const sourceName = currentSource.charAt(0).toUpperCase() + currentSource.slice(1);
-              ctx.fillText(`Photo by ${currentPhotographer} on ${sourceName}`, 1160, 610);
-          }
+          if (currentPhotographer && currentSource) { ctx.font = '14px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255, 255, 255, 0.7)'; ctx.textAlign = 'right'; ctx.fillText(`Background by ${currentPhotographer} on ${currentSource.charAt(0).toUpperCase() + currentSource.slice(1)}`, 1160, 600); }
       } else {
-          const grad = ctx.createLinearGradient(0, 0, 1200, 630);
-          grad.addColorStop(0, '#0F172A');
-          grad.addColorStop(1, '#1E293B');
-          ctx.fillStyle = grad;
-          ctx.fillRect(0, 0, 1200, 630);
+          const grad = ctx.createLinearGradient(0, 0, 1200, 630); grad.addColorStop(0, '#0F172A'); grad.addColorStop(1, '#1E293B'); ctx.fillStyle = grad; ctx.fillRect(0, 0, 1200, 630);
       }
 
       const theme = themeSelect.select.value;
+      if (theme === 'dark') { const grad = ctx.createLinearGradient(0, 0, 1200, 630); grad.addColorStop(0, 'rgba(15, 23, 42, 0.9)'); grad.addColorStop(1, 'rgba(15, 23, 42, 0.4)'); ctx.fillStyle = grad; ctx.fillRect(0, 0, 1200, 630); } 
+      else if (theme === 'primary') { const grad = ctx.createLinearGradient(0, 0, 1200, 630); grad.addColorStop(0, GDI.ThemeEngine.token('colors.primary') || '#2563EB'); grad.addColorStop(1, 'rgba(0,0,0,0.8)'); ctx.globalAlpha = 0.85; ctx.fillStyle = grad; ctx.fillRect(0, 0, 1200, 630); ctx.globalAlpha = 1.0; } 
+      else if (theme === 'glass') { ctx.fillStyle = 'rgba(0, 0, 0, 0.6)'; ctx.beginPath(); ctx.roundRect(80, 80, 1040, 470, 24); ctx.fill(); ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)'; ctx.lineWidth = 2; ctx.stroke(); }
 
-      if (theme === 'dark') {
-          const grad = ctx.createLinearGradient(0, 0, 1200, 630);
-          grad.addColorStop(0, 'rgba(15, 23, 42, 0.9)');
-          grad.addColorStop(1, 'rgba(15, 23, 42, 0.4)');
-          ctx.fillStyle = grad;
-          ctx.fillRect(0, 0, 1200, 630);
-      } else if (theme === 'primary') {
-          const primaryColor = GDI.ThemeEngine.token('colors.primary') || '#2563EB';
-          const grad = ctx.createLinearGradient(0, 0, 1200, 630);
-          grad.addColorStop(0, primaryColor);
-          grad.addColorStop(1, 'rgba(0,0,0,0.8)');
-          ctx.globalAlpha = 0.85;
-          ctx.fillStyle = grad;
-          ctx.fillRect(0, 0, 1200, 630);
-          ctx.globalAlpha = 1.0;
-      } else if (theme === 'glass') {
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
-          ctx.beginPath();
-          ctx.roundRect(80, 80, 1040, 470, 24);
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
-          ctx.lineWidth = 2;
-          ctx.stroke();
-      }
-
-      const title = titleInput.value.trim();
-      const brand = brandInput.value.trim();
-
-      ctx.fillStyle = '#FFFFFF';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
+      const title = titleInput.value.trim(); const brand = brandInput.value.trim();
+      ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
 
       if (brand) {
-          ctx.font = 'bold 24px system-ui, sans-serif';
-          ctx.fillStyle = GDI.ThemeEngine.token('colors.primary') || '#3B82F6';
-          const metrics = ctx.measureText(brand.toUpperCase());
-          
-          ctx.beginPath();
-          ctx.roundRect(120, 120, metrics.width + 40, 46, 8);
-          ctx.fill();
-
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillText(brand.toUpperCase(), 140, 130);
+          ctx.font = 'bold 24px system-ui, sans-serif'; ctx.fillStyle = GDI.ThemeEngine.token('colors.primary') || '#3B82F6';
+          const metrics = ctx.measureText(brand.toUpperCase()); ctx.beginPath(); ctx.roundRect(120, 120, metrics.width + 40, 46, 8); ctx.fill();
+          ctx.fillStyle = '#FFFFFF'; ctx.fillText(brand.toUpperCase(), 140, 130);
       }
 
       if (title) {
-          ctx.fillStyle = '#FFFFFF';
-          ctx.font = '900 84px system-ui, -apple-system, sans-serif';
-          ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
-          ctx.shadowBlur = 4;
-          ctx.shadowOffsetX = 0;
-          ctx.shadowOffsetY = 4;
-          wrapTextCanvas(ctx, title, 120, 220, 960, 105);
-          ctx.shadowColor = 'transparent'; 
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '900 84px system-ui, -apple-system, sans-serif'; ctx.shadowColor = 'rgba(0, 0, 0, 0.5)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 4;
+          wrapTextCanvas(ctx, title, 120, 220, 960, 105); ctx.shadowColor = 'transparent'; 
       }
   }
 
   async function fetchStockBackground() {
       const keyword = kwInput.value.trim();
       const source = sourceSelect.select.value;
-      statusDisplay.textContent = `⏳ Searching ${source}...`;
-      statusDisplay.style.color = 'var(--gdi-warning)';
+      const type = typeSelect.select.value;
+      statusText.innerHTML = `<span style="color:var(--gdi-warning);">🟡</span> Searching ${source}...`;
+      generateBtn.textContent = '⏳...'; generateBtn.disabled = true; downloadBtn.disabled = true;
       
       chrome.storage.sync.get({ customApis: [] }, async (settings) => {
           const apiProfile = settings.customApis.find(api => api.name.toLowerCase().includes(source));
           const apiKey = apiProfile ? apiProfile.key.trim() : null;
 
           if (!apiKey) {
-              statusDisplay.innerHTML = `⚠️ No API Key found for <b>${source.charAt(0).toUpperCase() + source.slice(1)}</b>. Using fallback gradient.`;
-              statusDisplay.style.color = 'var(--gdi-error)';
-              drawCanvas();
-              return;
+              statusText.innerHTML = `<span style="color:var(--gdi-error);">🔴</span> No API Key found for <b>${source.charAt(0).toUpperCase() + source.slice(1)}</b>.`;
+              currentBgImage = null; currentPhotographer = null; currentSource = null;
+              drawCanvas(); generateBtn.textContent = '🔄 Fetch New Background'; generateBtn.disabled = false; downloadBtn.disabled = false; return;
           }
 
           try {
-              let photoUrl = null;
-              let photographerName = null;
+              let photoUrl = null; let photographerName = null;
 
               if (source === 'pexels') {
-                  const res = await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(keyword)}&per_page=15`, {
-                      headers: { 'Authorization': apiKey }
-                  });
-                  if (!res.ok) throw new Error('API Error');
-                  const data = await res.json();
-                  if (data.photos && data.photos.length > 0) {
-                      const randomPhoto = data.photos[Math.floor(Math.random() * data.photos.length)];
-                      photographerName = randomPhoto.photographer;
-                      photoUrl = randomPhoto.src.large2x;
-                  } else throw new Error('No photos found');
+                  if (type === 'video') {
+                      const res = await fetch(`https://api.pexels.com/videos/search?query=${encodeURIComponent(keyword)}&per_page=15`, { headers: { 'Authorization': apiKey } });
+                      if (res.ok) { const data = await res.json(); if (data.videos && data.videos.length > 0) { const randomObj = data.videos[Math.floor(Math.random() * data.videos.length)]; photographerName = randomObj.user.name; photoUrl = randomObj.image; } }
+                  } else {
+                      const res = await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(keyword)}&per_page=15`, { headers: { 'Authorization': apiKey } });
+                      if (res.ok) { const data = await res.json(); if (data.photos && data.photos.length > 0) { const randomObj = data.photos[Math.floor(Math.random() * data.photos.length)]; photographerName = randomObj.photographer; photoUrl = randomObj.src.original; } } 
+                  }
               } else if (source === 'pixabay') {
-                  const res = await fetch(`https://pixabay.com/api/?key=${apiKey}&q=${encodeURIComponent(keyword)}&image_type=photo&per_page=15`);
-                  if (!res.ok) throw new Error('Pixabay API Error');
-                  const data = await res.json();
-                  if (data.hits && data.hits.length > 0) {
-                      const randomPhoto = data.hits[Math.floor(Math.random() * data.hits.length)];
-                      photographerName = randomPhoto.user;
-                      photoUrl = randomPhoto.largeImageURL;
-                  } else throw new Error('No photos found');
+                  if (type === 'video') {
+                      const res = await fetch(`https://pixabay.com/api/videos/?key=${apiKey}&q=${encodeURIComponent(keyword)}&per_page=15`);
+                      if (res.ok) { const data = await res.json(); if (data.hits && data.hits.length > 0) { const randomObj = data.hits[Math.floor(Math.random() * data.hits.length)]; photographerName = randomObj.user; photoUrl = randomObj.picture_id ? `https://i.vimeocdn.com/video/${randomObj.picture_id}_640x360.jpg` : ''; } }
+                  } else {
+                      const res = await fetch(`https://pixabay.com/api/?key=${apiKey}&q=${encodeURIComponent(keyword)}&image_type=${type}&per_page=15`);
+                      if (res.ok) { const data = await res.json(); if (data.hits && data.hits.length > 0) { const randomObj = data.hits[Math.floor(Math.random() * data.hits.length)]; photographerName = randomObj.user; photoUrl = randomObj.largeImageURL; } }
+                  }
               }
 
               if (photoUrl) {
-                  const img = new Image();
-                  img.crossOrigin = 'Anonymous'; 
-                  img.onload = () => {
-                      currentBgImage = img;
-                      currentPhotographer = photographerName;
-                      currentSource = source;
-                      drawCanvas();
-                      statusDisplay.textContent = `✅ Generated using photo by ${currentPhotographer}`;
-                      statusDisplay.style.color = 'var(--gdi-success)';
+                  const img = new Image(); img.crossOrigin = 'Anonymous'; 
+                  img.onload = () => { 
+                      currentBgImage = img; currentPhotographer = photographerName; currentSource = source; 
+                      drawCanvas(); 
+                      statusText.innerHTML = `<span style="color:var(--gdi-success);">🟢</span> Generated - Frame by ${currentPhotographer}`; 
+                      generateBtn.textContent = '🔄 Fetch New Background'; generateBtn.disabled = false; downloadBtn.disabled = false;
                   };
-                  img.onerror = () => { 
-                      currentBgImage = null;
-                      currentPhotographer = null;
-                      currentSource = null;
-                      drawCanvas();
-                      statusDisplay.textContent = `⚠️ Failed to load image. Using fallback gradient.`;
-                      statusDisplay.style.color = 'var(--gdi-error)';
-                  };
+                  img.onerror = () => { throw new Error('CORS Error'); };
                   img.src = photoUrl;
-              }
+              } else throw new Error('No media found');
           } catch (e) {
-              console.error(e);
-              statusDisplay.textContent = `⚠️ ${source} search failed. Using fallback gradient.`;
-              statusDisplay.style.color = 'var(--gdi-error)';
-              currentBgImage = null;
-              currentPhotographer = null;
-              currentSource = null;
-              drawCanvas();
+              console.error(e); 
+              currentBgImage = null; currentPhotographer = null; currentSource = null; 
+              drawCanvas(); 
+              statusText.innerHTML = `<span style="color:var(--gdi-warning);">🟠</span> Gradient fallback used (${e.message})`;
+              generateBtn.textContent = '🔄 Fetch New Background'; generateBtn.disabled = false; downloadBtn.disabled = false;
           }
       });
   }
 
-  // Update keyword when title changes
-  titleInput.addEventListener('input', () => {
-      const newKeyword = getBestKeyword(titleInput.value);
-      if (newKeyword && newKeyword !== kwInput.value) {
-          kwInput.value = newKeyword;
-      }
-      drawCanvas();
-  });
-
-  [brandInput, themeSelect.select].forEach(el => {
-      el.addEventListener('input', drawCanvas);
-  });
-  
-  sourceSelect.select.addEventListener('change', fetchStockBackground);
+  titleInput.addEventListener('input', () => { const newKeyword = getBestKeyword(titleInput.value); if (newKeyword && newKeyword !== kwInput.value) { kwInput.value = newKeyword; } drawCanvas(); });
+  [brandInput, themeSelect.select, qualitySelect.select].forEach(el => { el.addEventListener('input', drawCanvas); });
+  [sourceSelect.select, typeSelect.select].forEach(el => { el.addEventListener('change', fetchStockBackground); });
   kwInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') fetchStockBackground(); });
 
-  GDI.createModal('Auto Featured Image', content, { width: '850px', maxWidth: '95vw' });
-  fetchStockBackground();
+  drawPlaceholder(); // Draw initial empty state
+  GDI.createModal('Auto Featured Image', content, { width: '1000px', maxWidth: '95vw' });
 }
 
 // ==================== TOOL: BULK INLINE ARTICLE IMAGES (H2) ====================
-
 function toolInlineArticleImages() {
-  const content = GDI.createElement('div', {
-    styles: { display: 'flex', flexDirection: 'column', height: '80vh', overflow: 'hidden' }
+  const content = GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', height: '85vh', overflow: 'hidden', background: 'var(--gdi-surface)' } });
+  content.appendChild(GDI.createToolHeader('🖼️ Auto H2 Article Images', 'Automatically generate matching inline content images for every H2 in an article.', 'var(--gdi-primary-gradient)'));
+
+  // --- TOP DASHBOARD (Compact & Organized) ---
+  const topDashboard = GDI.createElement('div', { 
+      styles: { padding: '20px 24px', background: 'var(--gdi-surface-secondary)', borderBottom: '1px solid var(--gdi-border)', flexShrink: '0', display: 'flex', flexDirection: 'column', gap: '16px' }
   });
 
-  content.appendChild(GDI.createToolHeader(
-    '🖼️ Auto H2 Article Images',
-    'Automatically generate matching 800x400 inline content images for every H2 in an article.',
-    window.DESIGN_TOKENS.colors.primaryGradient
-  ));
-
-  // --- 📥 DOCUMENT UPLOAD ---
-  const uploadRow = GDI.createElement('div', { 
-    styles: { display: 'flex', gap: '16px', marginBottom: '16px', flexShrink: '0', background: 'var(--gdi-surface-secondary)', padding: '16px', borderRadius: window.DESIGN_TOKENS.radii.lg, border: '1px dashed var(--gdi-primary)' }
-  });
-  uploadRow.innerHTML = `
-    <div style="flex:1;">
-        <div style="font-weight:bold; font-size:14px; margin-bottom:4px; color:var(--gdi-text-primary);">📥 Import Article Document (.txt, .md, .html)</div>
-        <div style="font-size:12px; color:var(--gdi-text-muted);">Extracts H2 subheadings from the uploaded file instead of the current webpage.</div>
-    </div>
-    <div style="display:flex; align-items:center;">
-        <input type="file" id="h2-doc-upload" accept=".txt,.md,.html" style="font-size: 13px; color: var(--gdi-text-primary); cursor: pointer;">
-    </div>
-  `;
-  content.appendChild(uploadRow);
-
-  // --- UI Layout ---
-  const controlsRow = GDI.createElement('div', { styles: { display: 'flex', gap: '16px', marginBottom: '16px', flexShrink: '0', flexWrap: 'wrap' }});
+  // Action Row: Upload + AI Optimize
+  const topActionRow = GDI.createElement('div', { styles: { display: 'flex', gap: '12px', alignItems: 'center' } });
   
-  const sourceSelect = GDI.createSelect({
-      label: 'Image Source API',
-      options: [
-          { value: 'pexels', label: 'Pexels' },
-          { value: 'pixabay', label: 'Pixabay' }
-      ],
-      defaultValue: 'pexels'
+  const uploadBtnWrap = GDI.createElement('div', { 
+    styles: { flex: '1', position: 'relative', overflow: 'hidden', background: 'var(--gdi-surface)', border: '1px dashed var(--gdi-primary)', borderRadius: '8px', padding: '10px 16px', cursor: 'pointer', transition: 'all 0.2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' },
+    html: `<span style="font-size:18px;">📥</span> <span style="font-size:13px; font-weight:bold; color:var(--gdi-primary);">Import Article (.txt, .md, .html)</span>
+           <input type="file" id="h2-doc-upload" accept=".txt,.md,.html" style="position:absolute; top:0; left:0; width:100%; height:100%; opacity:0; cursor:pointer;">`
   });
-  sourceSelect.wrapper.style.flex = '1';
-  sourceSelect.wrapper.style.marginBottom = '0';
+  uploadBtnWrap.addEventListener('mouseenter', () => uploadBtnWrap.style.background = 'var(--gdi-primary-light)');
+  uploadBtnWrap.addEventListener('mouseleave', () => uploadBtnWrap.style.background = 'var(--gdi-surface)');
 
-  const themeSelect = GDI.createSelect({
-      label: 'Image Filter (Optional)',
-      options: [
-          { value: 'none', label: 'None (Pure Image)' },
-          { value: 'dark', label: 'Dark Tint Overlay' },
-          { value: 'primary', label: 'Brand Color Tint' },
-          { value: 'glass', label: 'Glassmorphism Border' }
-      ],
-      defaultValue: 'none'
-  });
-  themeSelect.wrapper.style.flex = '1';
-  themeSelect.wrapper.style.marginBottom = '0';
-
-  controlsRow.appendChild(sourceSelect.wrapper);
-  controlsRow.appendChild(themeSelect.wrapper);
-  content.appendChild(GDI.createSection('⚙️ Global Settings', [controlsRow]));
-
- // --- 🪄 GEMINI AI BULK OPTIMIZE BUTTON ---
-  const aiBulkBtn = GDI.createButton('🪄 AI Optimize All Keywords (Gemini)', () => {
-      if (imageBlocks.length === 0) return;
-
-      aiBulkBtn.textContent = '⏳ Thinking...';
-      aiBulkBtn.disabled = true;
-
+  const aiBulkBtn = GDI.createButton('🪄 AI Optimize Keywords', () => {
+      if (imageBlocks.length === 0) { GDI.showNotification('No H2s found. Import a document first.', 'warning'); return; }
+      aiBulkBtn.textContent = '⏳ Thinking...'; aiBulkBtn.disabled = true;
       const headings = imageBlocks.map(b => b.headingText);
-      
       const prompt = `Return ONLY a valid JSON array of strings. No markdown, no backticks, no intro text. For each heading below, provide exactly one simple English noun search keyword for stock photos.\n\nHeadings: ${JSON.stringify(headings)}`;
-
       chrome.runtime.sendMessage({ action: 'askGemini', prompt: prompt, maxTokens: 2500 }, (response) => {
-        aiBulkBtn.textContent = '🪄 AI Optimize All Keywords (Gemini)';
-        aiBulkBtn.disabled = false;
-
-        if (chrome.runtime.lastError || !response || !response.success) {
-          console.error("Gemini bulk error:", chrome.runtime.lastError || response?.error);
-          GDI.showNotification(response?.error || '❌ Failed to optimize keywords.', 'error');
-          return;
-        }
-
+        aiBulkBtn.innerHTML = '🪄 AI Optimize Keywords'; aiBulkBtn.disabled = false;
+        if (chrome.runtime.lastError || !response || !response.success) { GDI.showNotification(response?.error || '❌ Failed to optimize keywords.', 'error'); return; }
         try {
           let cleanText = response.text.replace(/```json/gi, '').replace(/```/g, '').trim();
-          
-          if (!cleanText.endsWith(']')) {
-              cleanText = cleanText.replace(/,\s*$/, '').replace(/"\s*$/, '') + '"]';
-          }
-          
+          if (!cleanText.endsWith(']')) { cleanText = cleanText.replace(/,\s*$/, '').replace(/"\s*$/, '') + '"]'; }
           const keywords = JSON.parse(cleanText);
-          
           if (Array.isArray(keywords)) {
-            imageBlocks.forEach((b, i) => {
-              if (keywords[i]) b.kwInput.value = keywords[i].replace(/[^a-zA-Z\s]/g, '').trim();
-            });
+            imageBlocks.forEach((b, i) => { if (keywords[i]) b.kwInput.value = keywords[i].replace(/[^a-zA-Z\s]/g, '').trim(); });
             GDI.showNotification(`✅ Optimized ${keywords.length} keywords!`, 'success');
           }
-        } catch (e) {
-          console.error("Failed to parse Gemini response:", response.text);
-          GDI.showNotification('❌ Gemini returned an invalid format.', 'error');
-        }
+        } catch (e) { GDI.showNotification('❌ Gemini returned an invalid format.', 'error'); }
       });
-  }, { variant: 'secondary', fullWidth: true });
-  
-  const aiWrap = GDI.createElement('div', { styles: { marginBottom: '16px', flexShrink: '0' } });
-  aiWrap.appendChild(aiBulkBtn);
-  content.appendChild(aiWrap);
+  }, { variant: 'primary', fullWidth: false });
+  aiBulkBtn.style.flex = '1'; aiBulkBtn.style.padding = '12px';
 
-  const resultsArea = GDI.createElement('div', {
-    styles: { flex: '1', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '20px', paddingRight: '4px' },
-    attrs: { className: 'gdi-scrollbar' }
+  topActionRow.append(uploadBtnWrap, aiBulkBtn);
+
+  // Settings Grid
+  const settingsGrid = GDI.createElement('div', { styles: { display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '12px' }});
+  
+  const typeSelect = GDI.createSelect({ label: 'Media Type', options: [ { value: 'photo', label: '📷 Photos' }, { value: 'video', label: '🎥 Videos' }, { value: 'illustration', label: '🎨 Art' }, { value: 'vector', label: '✒️ Vectors' } ], defaultValue: 'photo' });
+  const sourceSelect = GDI.createSelect({ label: 'API Source', options: [ { value: 'pexels', label: 'Pexels' }, { value: 'pixabay', label: 'Pixabay' } ], defaultValue: 'pexels' });
+  const themeSelect = GDI.createSelect({ label: 'CSS Filter', options: [ { value: 'none', label: 'None (Pure)' }, { value: 'dark', label: 'Dark Tint' }, { value: 'primary', label: 'Brand Color' }, { value: 'glass', label: 'Glassmorphism' } ], defaultValue: 'none' });
+  const formatSelect = GDI.createSelect({ label: 'Format', options: [ { value: 'image/webp', label: 'WebP' }, { value: 'image/jpeg', label: 'JPEG' }, { value: 'image/png', label: 'PNG' } ], defaultValue: 'image/webp' });
+  const qualitySelect = GDI.createSelect({ label: 'Resolution', options: [ { value: '1|0.85', label: '1x (800x400)' }, { value: '2|1.0', label: '2x Retina' }, { value: '3|1.0', label: '3x Ultra HD' } ], defaultValue: '2|1.0' });
+
+  [typeSelect, sourceSelect, themeSelect, formatSelect, qualitySelect].forEach(sel => {
+      sel.wrapper.style.marginBottom = '0';
+      // FIX: Query the label element safely since it isn't returned natively by createSelect
+      const labelEl = sel.wrapper.querySelector('label');
+      if (labelEl) labelEl.style.fontSize = '11px';
+      sel.select.style.padding = '8px 10px';
+      sel.select.style.fontSize = '12px';
+      settingsGrid.appendChild(sel.wrapper);
+  });
+
+  qualitySelect.select.addEventListener('change', () => { GDI.showNotification('Click "Regenerate All" to apply the new resolution.', 'info'); });
+
+  topDashboard.append(topActionRow, settingsGrid);
+  content.appendChild(topDashboard);
+
+  // --- SCROLLABLE RESULTS AREA ---
+  const resultsArea = GDI.createElement('div', { 
+      styles: { flex: '1', overflowY: 'auto', padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px', background: 'var(--gdi-surface)' }, 
+      attrs: { className: 'gdi-scrollbar' } 
   });
   content.appendChild(resultsArea);
 
-  const generateAllBtnRow = GDI.createElement('div', { styles: { marginTop: '16px', flexShrink: '0' }});
-  content.appendChild(generateAllBtnRow);
+  // --- STICKY BOTTOM ACTION BAR ---
+  const stickyFooter = GDI.createElement('div', { 
+      styles: { padding: '16px 24px', background: 'var(--gdi-surface-secondary)', borderTop: '1px solid var(--gdi-border)', display: 'flex', gap: '16px', flexShrink: '0', boxShadow: '0 -4px 10px rgba(0,0,0,0.02)', zIndex: '10' }
+  });
 
-  // 1. Initial State
-  let h2s = Array.from(document.querySelectorAll('h2'))
-    .map(h => h.textContent.trim())
-    .filter(text => text.length > 10 && text.length < 120);
+  const generateAllBtn = GDI.createButton(`🚀 Auto-Generate All Images`, () => {
+    if(imageBlocks.length === 0) return;
+    generateAllWithRateLimit(); 
+  }, { variant: 'primary', fullWidth: true });
+  generateAllBtn.style.padding = '14px'; generateAllBtn.style.fontSize = '14px';
 
+  const downloadAllBtn = GDI.createButton(`⬇️ Download All`, async () => {
+    if(imageBlocks.length === 0) return;
+    const format = formatSelect.select.value;
+    const [scaleStr, qStr] = qualitySelect.select.value.split('|');
+    const quality = parseFloat(qStr);
+    const ext = format === 'image/jpeg' ? 'jpg' : format.split('/')[1];
+
+    GDI.showNotification('Preparing bulk download. Please allow multiple downloads if prompted!', 'info');
+
+    downloadAllBtn.textContent = '⏳ Downloading...'; downloadAllBtn.disabled = true;
+
+    for (let i = 0; i < imageBlocks.length; i++) {
+        const block = imageBlocks[i];
+        if (format === 'image/jpeg') {
+            const ctx = block.canvas.getContext('2d');
+            ctx.globalCompositeOperation = 'destination-over';
+            ctx.fillStyle = '#FFFFFF';
+            // Use block.canvas.width to safely fill scaled/multiplied resolutions
+            ctx.fillRect(0, 0, block.canvas.width, block.canvas.height); 
+            ctx.globalCompositeOperation = 'source-over';
+        }
+        const cleanName = block.kwInput.value.trim().replace(/[^a-z0-9]/gi, '-').toLowerCase() || 'image';
+        const link = document.createElement('a');
+        link.download = `article-${cleanName}-${i + 1}.${ext}`;
+        link.href = block.canvas.toDataURL(format, quality);
+        link.click();
+        await new Promise(r => setTimeout(r, 500)); // Stagger to prevent browser blocking
+    }
+    
+    downloadAllBtn.innerHTML = '⬇️ Download All'; downloadAllBtn.disabled = false;
+    GDI.showNotification('All images successfully downloaded!', 'success');
+  }, { variant: 'success', fullWidth: true });
+  downloadAllBtn.style.padding = '14px'; downloadAllBtn.style.fontSize = '14px';
+
+  stickyFooter.append(generateAllBtn, downloadAllBtn);
+  content.appendChild(stickyFooter);
+
+  // --- LOGIC & STATE ---
+  let h2s = Array.from(document.querySelectorAll('h2')).map(h => h.textContent.trim()).filter(text => text.length > 10 && text.length < 120);
   let imageBlocks = [];
 
-  // --- File Upload Logic ---
-  uploadRow.querySelector('input').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
+  uploadBtnWrap.querySelector('input').addEventListener('change', (e) => {
+      const file = e.target.files[0]; if (!file) return;
       const reader = new FileReader();
       reader.onload = (ev) => {
-          const text = ev.target.result;
-          let extracted = [];
-          
-          const htmlMatches = [...text.matchAll(/<h2[^>]*>(.*?)<\/h2>/gim)];
-          htmlMatches.forEach(m => extracted.push(m[1].replace(/<[^>]+>/g, '').trim()));
-          
-          const mdMatches = [...text.matchAll(/^##\s+(.+)$/gm)];
-          mdMatches.forEach(m => extracted.push(m[1].trim()));
-
-          if (extracted.length === 0) {
-              extracted = text.split('\n').map(l => l.trim()).filter(l => l.length > 10 && l.length < 120);
-          }
-
+          const text = ev.target.result; let extracted = [];
+          const htmlMatches = [...text.matchAll(/<h2[^>]*>(.*?)<\/h2>/gim)]; htmlMatches.forEach(m => extracted.push(m[1].replace(/<[^>]+>/g, '').trim()));
+          const mdMatches = [...text.matchAll(/^##\s+(.+)$/gm)]; mdMatches.forEach(m => extracted.push(m[1].trim()));
+          if (extracted.length === 0) { extracted = text.split('\n').map(l => l.trim()).filter(l => l.length > 10 && l.length < 120); }
           extracted = [...new Set(extracted)].filter(t => t.length > 5 && t.length < 120);
-
-          if (extracted.length > 0) {
-              h2s = extracted;
-              renderHeadings();
-              GDI.showNotification(`Extracted ${extracted.length} headings from document!`, 'success');
-              setTimeout(() => aiBulkBtn.click(), 500);
-          } else {
-              GDI.showNotification('No valid headings found in document.', 'warning');
+          if (extracted.length > 0) { 
+              h2s = extracted; renderHeadings(); 
+              GDI.showNotification(`Extracted ${extracted.length} headings from document!`, 'success'); 
+              setTimeout(() => aiBulkBtn.click(), 600); 
+          } else { 
+              GDI.showNotification('No valid H2 headings found in document.', 'warning'); 
           }
       };
       reader.readAsText(file);
   });
 
-  // --- Render Headings ---
-  function renderHeadings() {
-      resultsArea.innerHTML = '';
-      imageBlocks = [];
-      generateAllBtnRow.innerHTML = '';
+  function drawPlaceholder(canvas) {
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(1, 0, 0, 1, 0, 0); 
+      canvas.width = 800; canvas.height = 400;
+      
+      // FIX: Use explicit Hex codes so Canvas doesn't crash on CSS Variables
+      const isDark = (document.documentElement.getAttribute('data-gdi-theme') === 'dark');
+      const bg1 = isDark ? '#1E293B' : '#F8FAFC';
+      const bg2 = isDark ? '#334155' : '#F1F5F9';
+      const border = isDark ? '#475569' : '#CBD5E1';
+      const textCol = isDark ? '#94A3B8' : '#9CA3AF';
+      
+      const grad = ctx.createLinearGradient(0, 0, 800, 400);
+      grad.addColorStop(0, bg1);
+      grad.addColorStop(1, bg2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 800, 400);
+      
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 4;
+      ctx.setLineDash([15, 15]);
+      ctx.strokeRect(10, 10, 780, 380);
+      
+      ctx.fillStyle = textCol;
+      ctx.font = 'bold 24px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🖼️ Waiting to Generate...', 400, 200);
+      ctx.setLineDash([]);
+  }
 
-      if (h2s.length === 0) {
-          resultsArea.innerHTML = '<div style="text-align:center; padding:40px; color:var(--gdi-text-muted);"><h3>No H2 headings found.</h3><p>Upload a document above or run this tool on a blog post.</p></div>';
-          return;
+  function renderHeadings() {
+      resultsArea.innerHTML = ''; imageBlocks = [];
+      
+      if (h2s.length === 0) { 
+          resultsArea.innerHTML = `
+            <div style="text-align:center; padding:60px 20px; color:var(--gdi-text-muted); display:flex; flex-direction:column; align-items:center;">
+                <div style="font-size:48px; margin-bottom:16px; opacity:0.5;">📄</div>
+                <h3 style="margin:0 0 8px; color:var(--gdi-text-primary); font-size:18px;">No H2 headings found</h3>
+                <p style="margin:0; font-size:14px; max-width:300px; line-height:1.5;">Import a text/markdown document above, or run this tool directly on a live blog post.</p>
+            </div>`; 
+          generateAllBtn.disabled = true; downloadAllBtn.disabled = true;
+          return; 
       }
+      
+      generateAllBtn.disabled = false; downloadAllBtn.disabled = false;
+      generateAllBtn.innerHTML = `🚀 Auto-Generate All ${h2s.length} Images`;
 
       h2s.forEach((heading, index) => {
-        const block = GDI.createElement('div', {
-          styles: { background: 'var(--gdi-surface-secondary)', padding: '20px', borderRadius: window.DESIGN_TOKENS.radii.lg, border: `1px solid var(--gdi-border)` }
+        const block = GDI.createElement('div', { 
+            styles: { background: 'var(--gdi-surface)', padding: '24px', borderRadius: window.DESIGN_TOKENS.radii.xl, border: `1px solid var(--gdi-border)`, boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' } 
         });
-
-        const header = GDI.createElement('div', { styles: { display: 'flex', justifyContent: 'space-between', marginBottom: '16px', alignItems: 'flex-start', gap: '16px' }});
+        
+        // Header Row
+        const header = GDI.createElement('div', { styles: { display: 'flex', justifyContent: 'space-between', marginBottom: '20px', alignItems: 'center', gap: '20px' }});
         
         const titleDiv = GDI.createElement('div', { styles: { flex: '1' } });
-        titleDiv.innerHTML = `<h4 style="margin: 0; font-size: 14px; color: var(--gdi-primary);">H2 #${index + 1}</h4>
-                              <div style="font-size: 13px; color: var(--gdi-text-primary); margin-top: 4px; font-weight: 600; line-height: 1.4;">"${GDI.escapeHtml(heading)}"</div>`;
+        titleDiv.innerHTML = `
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                <span style="background:var(--gdi-primary-light); color:var(--gdi-primary-dark); padding:2px 8px; border-radius:12px; font-size:10px; font-weight:800;">H2 #${index + 1}</span>
+            </div>
+            <div style="font-size: 15px; color: var(--gdi-text-primary); font-weight: 700; line-height: 1.4;">${GDI.escapeHtml(heading)}</div>`;
         
-        const kwWrap = GDI.createElement('div', { styles: { flexShrink: '0' }});
-        kwWrap.innerHTML = `<div style="font-size: 10px; font-weight: 700; color: var(--gdi-text-muted); text-transform: uppercase; margin-bottom: 4px;">Photo Search</div>`;
-        const kwInput = GDI.createElement('input', {
-          attrs: { type: 'text', value: getBestKeyword(heading), placeholder: 'Search keyword' },
-          styles: { padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--gdi-border)', fontSize: '13px', width: '160px', background: 'var(--gdi-surface)', color: 'var(--gdi-text-primary)' }
+        const kwWrap = GDI.createElement('div', { styles: { flexShrink: '0', background: 'var(--gdi-surface-secondary)', padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--gdi-border)', display: 'flex', alignItems: 'center', gap: '10px' }});
+        kwWrap.innerHTML = `<div style="font-size: 11px; font-weight: 700; color: var(--gdi-text-secondary); text-transform: uppercase;">🔍 Keyword:</div>`;
+        
+        const kwInput = GDI.createElement('input', { 
+            attrs: { type: 'text', value: getBestKeyword(heading), placeholder: 'Search...' }, 
+            styles: { border: 'none', borderBottom: '2px solid var(--gdi-primary)', background: 'transparent', fontSize: '14px', width: '140px', color: 'var(--gdi-text-primary)', outline: 'none', padding: '2px 0', fontWeight: 'bold' } 
         });
-        kwWrap.appendChild(kwInput);
+        kwInput.addEventListener('focus', () => kwInput.style.borderColor = 'var(--gdi-success)');
+        kwInput.addEventListener('blur', () => kwInput.style.borderColor = 'var(--gdi-primary)');
         
-        header.appendChild(titleDiv);
-        header.appendChild(kwWrap);
-        block.appendChild(header);
+        kwWrap.appendChild(kwInput); 
+        header.appendChild(titleDiv); header.appendChild(kwWrap); block.appendChild(header);
 
-        const canvas = document.createElement('canvas');
-        canvas.width = 800; // Standard inline blog width
-        canvas.height = 400; // 2:1 aspect ratio
-        canvas.style.width = '100%';
-        canvas.style.borderRadius = '8px';
-        canvas.style.background = '#0F172A';
-        block.appendChild(canvas);
+        // Canvas Area
+        const canvasWrap = GDI.createElement('div', { styles: { width: '100%', borderRadius: '12px', overflow: 'hidden', border: '1px solid var(--gdi-border)', background: 'var(--gdi-surface-tertiary)' } });
+        const canvas = document.createElement('canvas'); 
+        canvas.style.width = '100%'; canvas.style.display = 'block'; 
+        drawPlaceholder(canvas);
+        canvasWrap.appendChild(canvas);
+        block.appendChild(canvasWrap);
 
-        const statusText = GDI.createElement('div', {
-          styles: { fontSize: '11px', color: 'var(--gdi-text-muted)', marginTop: '8px', minHeight: '16px' }
-        });
-        block.appendChild(statusText);
-
-        const actionRow = GDI.createElement('div', { styles: { display: 'flex', gap: '8px', marginTop: '12px' }});
+        // Footer Row
+        const footerRow = GDI.createElement('div', { styles: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px' }});
+        const statusText = GDI.createElement('div', { styles: { fontSize: '12px', color: 'var(--gdi-text-muted)', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '6px' }, html: '<span>⚪</span> Waiting' }); 
         
-        const fetchBtn = GDI.createButton('🔄 Generate Image', () => generateCanvas(index), { variant: 'secondary', size: 'sm', fullWidth: false });
-        const dlBtn = GDI.createButton('⬇️ Download', () => {
-          const link = document.createElement('a');
+        const actionRow = GDI.createElement('div', { styles: { display: 'flex', gap: '8px' }});
+        const fetchBtn = GDI.createButton('🔄 Generate', () => generateCanvas(index), { variant: 'secondary', size: 'sm', fullWidth: false });
+        
+        const dlBtn = GDI.createButton('⬇️ Save', () => {
+          const format = formatSelect.select.value;
+          const [scaleStr, qStr] = qualitySelect.select.value.split('|');
+          const quality = parseFloat(qStr);
+          const ext = format === 'image/jpeg' ? 'jpg' : format.split('/')[1];
+          
+          if (format === 'image/jpeg') {
+              const ctx = canvas.getContext('2d');
+              ctx.globalCompositeOperation = 'destination-over';
+              ctx.fillStyle = '#FFFFFF';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              ctx.globalCompositeOperation = 'source-over';
+          }
+
+          const link = document.createElement('a'); 
           const cleanName = kwInput.value.trim().replace(/[^a-z0-9]/gi, '-').toLowerCase() || 'image';
-          link.download = `article-${cleanName}-${index + 1}.webp`;
-          link.href = canvas.toDataURL('image/webp', 0.90);
+          link.download = `article-${cleanName}-${index + 1}.${ext}`; 
+          link.href = canvas.toDataURL(format, quality); 
           link.click();
         }, { variant: 'success', size: 'sm', fullWidth: false });
+        dlBtn.style.display = 'none'; 
         
-        actionRow.appendChild(fetchBtn);
-        actionRow.appendChild(dlBtn);
-        block.appendChild(actionRow);
-
+        actionRow.appendChild(fetchBtn); actionRow.appendChild(dlBtn); 
+        footerRow.appendChild(statusText); footerRow.appendChild(actionRow);
+        block.appendChild(footerRow);
+        
         resultsArea.appendChild(block);
-
-        imageBlocks.push({
-          canvas, kwInput, headingText: heading, fetchBtn, statusText
-        });
+        imageBlocks.push({ canvas, kwInput, headingText: heading, fetchBtn, dlBtn, statusText });
       });
-
-      generateAllBtnRow.appendChild(GDI.createButton(`🚀 Auto-Generate All ${h2s.length} Images`, () => {
-        generateAllWithRateLimit();
-        GDI.showNotification('Generating all images with rate limiting...', 'info');
-      }, { variant: 'primary', fullWidth: true }));
   }
 
-  // --- Rate Limited Bulk Generation ---
   async function generateAllWithRateLimit() {
-      const RATE_LIMIT_DELAY = 1000;
+      generateAllBtn.textContent = '⏳ Generating...';
+      generateAllBtn.disabled = true;
       for (let i = 0; i < imageBlocks.length; i++) {
           await generateCanvas(i);
-          if (i < imageBlocks.length - 1) {
-              await new Promise(resolve => setTimeout(resolve, RATE_LIMIT_DELAY));
-          }
+          if (i < imageBlocks.length - 1) await new Promise(resolve => setTimeout(resolve, 800));
       }
+      generateAllBtn.innerHTML = `🚀 Auto-Generate All ${h2s.length} Images`;
+      generateAllBtn.disabled = false;
+      GDI.showNotification('All images generated successfully!', 'success');
   }
 
-  // --- Rendering Engine ---
   async function generateCanvas(index) {
-      const block = imageBlocks[index];
-      const keyword = block.kwInput.value.trim();
-      const theme = themeSelect.select.value;
-      const source = sourceSelect.select.value;
-      const ctx = block.canvas.getContext('2d');
+      const block = imageBlocks[index]; const keyword = block.kwInput.value.trim(); const theme = themeSelect.select.value; 
+      const source = sourceSelect.select.value; const type = typeSelect.select.value; 
       
-      block.fetchBtn.textContent = '⏳...';
-      block.fetchBtn.disabled = true;
-      block.statusText.textContent = `Searching ${source}...`;
+      const [scaleStr, qStr] = qualitySelect.select.value.split('|');
+      const scale = parseInt(scaleStr);
+      
+      block.canvas.width = 800 * scale; 
+      block.canvas.height = 400 * scale; 
+      const ctx = block.canvas.getContext('2d');
+      ctx.scale(scale, scale);
+      
+      block.fetchBtn.textContent = '⏳...'; block.fetchBtn.disabled = true; 
+      block.statusText.innerHTML = `<span style="color:var(--gdi-warning);">🟡</span> Searching ${source}...`;
 
       chrome.storage.sync.get({ customApis: [] }, async (settings) => {
           const apiProfile = settings.customApis.find(api => api.name.toLowerCase().includes(source));
           const apiKey = apiProfile ? apiProfile.key.trim() : null;
-
-          let bgImage = null;
-          let photographer = null;
+          let bgImage = null; let photographer = null;
 
           if (apiKey && keyword) {
               try {
                   let photoUrl = null;
                   if (source === 'pexels') {
-                      const res = await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(keyword)}&per_page=10`, {
-                          headers: { 'Authorization': apiKey }
-                      });
-                      if (res.ok) {
-                          const data = await res.json();
-                          if (data.photos && data.photos.length > 0) {
-                              const randomPhoto = data.photos[Math.floor(Math.random() * data.photos.length)];
-                              photographer = randomPhoto.photographer;
-                              photoUrl = randomPhoto.src.large;
-                          }
+                      if (type === 'video') {
+                          const res = await fetch(`https://api.pexels.com/videos/search?query=${encodeURIComponent(keyword)}&per_page=10`, { headers: { 'Authorization': apiKey } });
+                          if (res.ok) { const data = await res.json(); if (data.videos && data.videos.length > 0) { const randomObj = data.videos[Math.floor(Math.random() * data.videos.length)]; photographer = randomObj.user.name; photoUrl = randomObj.image; } }
+                      } else {
+                          const res = await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(keyword)}&per_page=10`, { headers: { 'Authorization': apiKey } });
+                          if (res.ok) { const data = await res.json(); if (data.photos && data.photos.length > 0) { const randomObj = data.photos[Math.floor(Math.random() * data.photos.length)]; photographer = randomObj.photographer; photoUrl = randomObj.src.original; } }
                       }
                   } else if (source === 'pixabay') {
-                      const res = await fetch(`https://pixabay.com/api/?key=${apiKey}&q=${encodeURIComponent(keyword)}&image_type=photo&per_page=10`);
-                      if (res.ok) {
-                          const data = await res.json();
-                          if (data.hits && data.hits.length > 0) {
-                              const randomPhoto = data.hits[Math.floor(Math.random() * data.hits.length)];
-                              photographer = randomPhoto.user;
-                              photoUrl = randomPhoto.largeImageURL;
-                          }
+                      if (type === 'video') {
+                          const res = await fetch(`https://pixabay.com/api/videos/?key=${apiKey}&q=${encodeURIComponent(keyword)}&per_page=10`);
+                          if (res.ok) { const data = await res.json(); if (data.hits && data.hits.length > 0) { const randomObj = data.hits[Math.floor(Math.random() * data.hits.length)]; photographer = randomObj.user; photoUrl = randomObj.picture_id ? `https://i.vimeocdn.com/video/${randomObj.picture_id}_640x360.jpg` : ''; } }
+                      } else {
+                          const res = await fetch(`https://pixabay.com/api/?key=${apiKey}&q=${encodeURIComponent(keyword)}&image_type=${type}&per_page=10`);
+                          if (res.ok) { const data = await res.json(); if (data.hits && data.hits.length > 0) { const randomObj = data.hits[Math.floor(Math.random() * data.hits.length)]; photographer = randomObj.user; photoUrl = randomObj.largeImageURL; } }
                       }
                   }
 
                   if (photoUrl) {
-                      bgImage = await new Promise((resolve) => {
-                          const img = new Image();
-                          img.crossOrigin = 'Anonymous';
-                          img.onload = () => resolve(img);
-                          img.onerror = () => resolve(null);
-                          img.src = photoUrl;
-                      });
+                      bgImage = await new Promise((resolve) => { const img = new Image(); img.crossOrigin = 'Anonymous'; img.onload = () => resolve(img); img.onerror = () => resolve(null); img.src = photoUrl; });
                   }
-              } catch (e) { 
-                  console.error("API error:", e); 
-              }
+              } catch (e) {}
           }
 
-          // 1. Draw Background
           ctx.clearRect(0, 0, 800, 400);
           if (bgImage) {
-              const scale = Math.max(800 / bgImage.width, 400 / bgImage.height);
-              const w = bgImage.width * scale;
-              const h = bgImage.height * scale;
+              const imgScale = Math.max(800 / bgImage.width, 400 / bgImage.height); 
+              const w = bgImage.width * imgScale; const h = bgImage.height * imgScale;
               ctx.drawImage(bgImage, (800 - w) / 2, (400 - h) / 2, w, h);
-              
-              // Add attribution
-              if (photographer) {
-                  ctx.font = '10px system-ui, sans-serif';
-                  ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
-                  ctx.textAlign = 'right';
-                  const sourceName = source.charAt(0).toUpperCase() + source.slice(1);
-                  ctx.fillText(`Photo by ${photographer} on ${sourceName}`, 780, 390);
-              }
+              if (photographer) { ctx.font = '10px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255, 255, 255, 0.5)'; ctx.textAlign = 'right'; ctx.fillText(`Frame by ${photographer} on ${source.charAt(0).toUpperCase() + source.slice(1)}`, 780, 390); }
           } else {
-              const grad = ctx.createLinearGradient(0, 0, 800, 400);
-              grad.addColorStop(0, '#1E293B');
-              grad.addColorStop(1, '#0F172A');
-              ctx.fillStyle = grad;
-              ctx.fillRect(0, 0, 800, 400);
+              const grad = ctx.createLinearGradient(0, 0, 800, 400); grad.addColorStop(0, '#1E293B'); grad.addColorStop(1, '#0F172A'); ctx.fillStyle = grad; ctx.fillRect(0, 0, 800, 400);
           }
 
-          // 2. Overlays
           if (theme !== 'none') {
-              if (theme === 'dark') {
-                  const grad = ctx.createLinearGradient(0, 0, 800, 400);
-                  grad.addColorStop(0, 'rgba(15, 23, 42, 0.4)');
-                  grad.addColorStop(1, 'rgba(15, 23, 42, 0.1)');
-                  ctx.fillStyle = grad;
-                  ctx.fillRect(0, 0, 800, 400);
-              } else if (theme === 'primary') {
-                  const grad = ctx.createLinearGradient(0, 0, 800, 400);
-                  grad.addColorStop(0, GDI.ThemeEngine.token('colors.primary') || '#2563EB');
-                  grad.addColorStop(1, 'rgba(0,0,0,0.2)');
-                  ctx.globalAlpha = 0.3;
-                  ctx.fillStyle = grad;
-                  ctx.fillRect(0, 0, 800, 400);
-                  ctx.globalAlpha = 1.0;
-              } else if (theme === 'glass') {
-                  ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
-                  ctx.beginPath();
-                  ctx.roundRect(40, 40, 720, 320, 16);
-                  ctx.fill();
-                  ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
-                  ctx.lineWidth = 2;
-                  ctx.stroke();
-              }
+              if (theme === 'dark') { const grad = ctx.createLinearGradient(0, 0, 800, 400); grad.addColorStop(0, 'rgba(15, 23, 42, 0.4)'); grad.addColorStop(1, 'rgba(15, 23, 42, 0.1)'); ctx.fillStyle = grad; ctx.fillRect(0, 0, 800, 400); } 
+              else if (theme === 'primary') { const grad = ctx.createLinearGradient(0, 0, 800, 400); grad.addColorStop(0, GDI.ThemeEngine.token('colors.primary') || '#2563EB'); grad.addColorStop(1, 'rgba(0,0,0,0.2)'); ctx.globalAlpha = 0.3; ctx.fillStyle = grad; ctx.fillRect(0, 0, 800, 400); ctx.globalAlpha = 1.0; } 
+              else if (theme === 'glass') { ctx.fillStyle = 'rgba(0, 0, 0, 0.15)'; ctx.beginPath(); ctx.roundRect(40, 40, 720, 320, 16); ctx.fill(); ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)'; ctx.lineWidth = 2; ctx.stroke(); }
           }
-
-          block.fetchBtn.textContent = '🔄 Regenerate';
-          block.fetchBtn.disabled = false;
-          block.statusText.textContent = photographer ? 
-              `✅ Generated - Photo by ${photographer}` : 
-              '✅ Generated with gradient fallback';
+          
+          block.fetchBtn.textContent = '🔄 Regenerate'; block.fetchBtn.disabled = false; 
+          block.dlBtn.style.display = 'block'; 
+          block.statusText.innerHTML = photographer ? `<span style="color:var(--gdi-success);">🟢</span> Photo by ${photographer}` : '<span style="color:var(--gdi-warning);">🟠</span> Gradient fallback used';
       });
   }
 
-  // Initialize
   renderHeadings();
-
-  GDI.createModal('Auto H2 Article Images', content, { width: '850px', maxWidth: '95vw' });
+  GDI.createModal('Auto H2 Article Images', content, { width: '900px', maxWidth: '95vw' });
 }
 
 // ==================== TOOL: AUTO PROSPECT SCRAPER (MULTI-ENGINE) ====================
