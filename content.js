@@ -201,6 +201,141 @@
       return true;
     });
   }
+// --- 🔥 NEW: AUTO-NUMBERING ENGINE (PERSISTENT ACROSS PAGES) ---
+  function autoNumberGoogleResults() {
+    if (!window.location.hostname.includes('google.')) return;
+    if (sessionStorage.getItem('gdi_auto_number') !== 'true') return;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const query = (urlParams.get('q') || '').toLowerCase().trim();
+    const currentStart = parseInt(urlParams.get('start')) || 0;
+    
+    // 1. SMART MEMORY: Load previous page count tallies
+    let tracker;
+    try { tracker = JSON.parse(sessionStorage.getItem('gdi_rank_tracker')); } catch(e) {}
+    if (!tracker || tracker.query !== query) {
+        tracker = { query: query, pages: {} }; // Reset if you searched a new keyword
+    }
+
+    // Determine the exact starting rank for the current page
+    let baseRank = 0;
+    if (currentStart === 0) {
+        baseRank = 0;
+    } else if (tracker.pages[currentStart] !== undefined) {
+        baseRank = tracker.pages[currentStart];
+    } else {
+        baseRank = currentStart; // Fallback if user jumped pages
+    }
+    
+    const targetDomain = sessionStorage.getItem('gdi_target_domain') || '';
+    
+    let validIndex = 0;
+    const seenUrls = new Set();
+    
+    const EXCLUDE_PATTERNS = [
+      /google\.(com|co\.|ca|de|fr|it|es|co\.uk|com\.au|co\.jp)/i,
+      /youtube\.com/i, /youtu\.be/i, /vimeo\.com/i, /dailymotion\.com/i,
+      /facebook\.com/i, /twitter\.com/i, /x\.com/i, /instagram\.com/i,
+      /linkedin\.com/i, /pinterest\.com/i, /reddit\.com/i, /quora\.com/i, /tiktok\.com/i,
+      /maps\.google/i, /webcache\.googleusercontent/i, /translate\.google/i,
+      /books\.google/i, /scholar\.google/i, /patents\.google/i, /support\.google/i,
+      /news\.google/i, /shopping\.google/i, /flights\.google/i
+    ];
+
+    document.querySelectorAll('h3').forEach((h3) => {
+      const linkElement = h3.closest('a') || h3.parentElement.closest('a') || h3.parentElement.querySelector('a');
+      if (!linkElement || !linkElement.href) return;
+      
+      if (h3.closest('#pfa, #botstuff, .ads, #tads, [data-text-ad], .related-question-pair, [jsname="yEVEwb"]')) return;
+      
+      const container = h3.closest('.g') || h3.parentElement;
+      if (!container) return;
+      const containerText = container.textContent.toLowerCase();
+      if (containerText.includes('sponsored') || containerText.includes('ad ·')) return;
+
+      let url = linkElement.href;
+      if (url.includes('/url?q=')) {
+        const match = url.match(/url\?q=(.+?)&/);
+        if (match && match[1]) url = decodeURIComponent(match[1]).split('#')[0];
+        else url = url.split('&')[0].split('#')[0];
+      } else {
+        url = url.split('&')[0].split('#')[0];
+      }
+
+      const title = h3.textContent.trim();
+      if (/^Images for |^Videos for |^News for |^Shopping results for |^More results|^Related searches|^People also ask|^Sponsored|^Ad\s|duration:|\d+:\d+/i.test(title)) return;
+      if (EXCLUDE_PATTERNS.some(pattern => pattern.test(url))) return;
+      if (seenUrls.has(url)) return;
+
+      seenUrls.add(url);
+      validIndex++;
+      const rankNum = baseRank + validIndex;
+
+      let badge = h3.querySelector('.gdi-rank-badge');
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'gdi-rank-badge';
+        badge.style.cssText = 'background: #2563EB; color: white; padding: 2px 8px; border-radius: 12px; margin-right: 8px; font-size: 14px; font-weight: bold; display: inline-block; vertical-align: middle; line-height: 1.2; box-shadow: 0 2px 4px rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.2);';
+        h3.prepend(badge);
+      }
+      
+      // Update badge dynamically
+      badge.textContent = `#${rankNum}`;
+
+      // Highlight target domain if requested
+      if (targetDomain) {
+        try {
+          const domain = new URL(url).hostname.replace(/^www\./, '').toLowerCase();
+          if (domain.includes(targetDomain.toLowerCase())) {
+            badge.style.background = '#10B981';
+            if (container && container.classList.contains('g')) {
+              container.style.borderLeft = '4px solid #10B981';
+              container.style.paddingLeft = '12px';
+              container.style.background = 'rgba(16, 185, 129, 0.05)';
+              container.style.borderRadius = '8px';
+            }
+          }
+        } catch(e) {}
+      }
+    });
+
+    // 2. SMART MEMORY: Save the calculated offset for the NEXT page
+    if (validIndex > 0) {
+        const nextLink = document.querySelector('a#pnnext');
+        let nextStart = currentStart + 10; 
+        if (nextLink) {
+            try {
+                const nextUrl = new URL(nextLink.href);
+                const p = parseInt(nextUrl.searchParams.get('start'));
+                if (!isNaN(p)) nextStart = p;
+            } catch(e) {}
+        }
+        // Example: If baseRank is 0 and validIndex is 7, the next page gets baseRank = 7
+        tracker.pages[nextStart] = baseRank + validIndex;
+        sessionStorage.setItem('gdi_rank_tracker', JSON.stringify(tracker));
+    }
+  }
+
+  // Run automatically on page load & continuous scroll
+  autoNumberGoogleResults();
+  setInterval(autoNumberGoogleResults, 1500);
+
+  // Listen for manual trigger from the popup tool
+  window.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'GDI_RUN_AUTO_NUMBER') {
+          autoNumberGoogleResults();
+      }
+  });
+
+  // Keep alive
+  try {
+    chrome.alarms.create('keepAlive', { periodInMinutes: 1 });
+    chrome.alarms.onAlarm.addListener((alarm) => {
+      if (alarm.name === 'keepAlive') {
+        console.log('🔧 SEO Tools Pro - Service Worker Active');
+      }
+    });
+  } catch (e) {}
 
   initializeRouter();
 })();

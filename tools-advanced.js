@@ -3765,42 +3765,18 @@ function keywordRankTracker() {
 
   const EXCLUDE_PATTERNS = [
     /google\.(com|co\.|ca|de|fr|it|es|co\.uk|com\.au|co\.jp)/i,
-    /youtube\.com\/(watch|channel|user|c\/|playlist)/i,
-    /youtu\.be\//i,
-    /vimeo\.com\//i,
-    /dailymotion\.com\//i,
-    /maps\.google/i,
-    /webcache\.googleusercontent/i,
-    /translate\.google/i,
-    /books\.google/i,
-    /scholar\.google/i,
-    /patents\.google/i,
-    /support\.google/i,
-    /news\.google/i,
-    /shopping\.google/i,
-    /flights\.google/i,
-    /^javascript:/i,
-    /^mailto:/i,
-    /^tel:/i,
-    /\.(jpg|jpeg|png|gif|bmp|webp|svg|ico|tiff)(\?|$)/i,
-    /\.(mp4|avi|mov|wmv|flv|webm|mkv)(\?|$)/i,
-    /\.(mp3|wav|flac|aac|ogg)(\?|$)/i,
-    /\/images\//i,
-    /\/video\//i
+    /youtube\.com/i, /youtu\.be/i, /vimeo\.com/i, /dailymotion\.com/i,
+    /facebook\.com/i, /twitter\.com/i, /x\.com/i, /instagram\.com/i,
+    /linkedin\.com/i, /pinterest\.com/i, /reddit\.com/i, /quora\.com/i, /tiktok\.com/i,
+    /maps\.google/i, /webcache\.googleusercontent/i, /translate\.google/i,
+    /books\.google/i, /scholar\.google/i, /patents\.google/i, /support\.google/i,
+    /news\.google/i, /shopping\.google/i, /flights\.google/i
   ];
 
   const INVALID_TITLE_PATTERNS = [
-    /^Images for /i,
-    /^Videos for /i,
-    /^News for /i,
-    /^Shopping results for /i,
-    /^More results/i,
-    /^Related searches/i,
-    /^People also ask/i,
-    /^Sponsored/i,
-    /^Ad\s/i,
-    /duration:/i,
-    /\d+:\d+/i
+    /^Images for /i, /^Videos for /i, /^News for /i, /^Shopping results for /i,
+    /^More results/i, /^Related searches/i, /^People also ask/i, /^Sponsored/i,
+    /^Ad\s/i, /duration:/i, /\d+:\d+/i
   ];
 
   let allResults = [];
@@ -3829,25 +3805,19 @@ function keywordRankTracker() {
     return url.split('&')[0].split('#')[0];
   }
 
-  // --- UPGRADED, BULLETPROOF SEARCH PARSER ---
   function extractRankings(doc = document, pageNumber = 1) {
     const extracted = [];
     const seenUrls = new Set(allResults.map(r => r.url));
-    
-    // Look at all H3 tags, as they are the most consistent marker of an organic Google search result
     const headings = doc.querySelectorAll('h3');
     
     headings.forEach((h3) => {
       if (allResults.length >= CONFIG.MAX_RESULTS) return;
       
-      // Find the closest anchor tag that wraps or is associated with this H3
       const linkElement = h3.closest('a') || h3.parentElement.closest('a') || h3.parentElement.querySelector('a');
       if (!linkElement || !linkElement.href) return;
       
-      // Skip obvious ads and "People Also Ask" sections
       if (h3.closest('#pfa, #botstuff, .ads, #tads, [data-text-ad], .related-question-pair, [jsname="yEVEwb"]')) return;
       
-      // Skip "Sponsored" blocks
       const containerText = (h3.closest('.g') || h3.parentElement).textContent.toLowerCase();
       if (containerText.includes('sponsored') || containerText.includes('ad ·')) return;
 
@@ -3862,8 +3832,9 @@ function keywordRankTracker() {
         const domain = urlObj.hostname.replace(/^www\./, '').toLowerCase();
 
         if (isValidResult(url, title) && !seenUrls.has(url)) {
+          const rankNum = allResults.length + 1;
           const result = {
-            rank: allResults.length + 1,
+            rank: rankNum,
             url,
             domain,
             title,
@@ -3927,20 +3898,16 @@ function keywordRankTracker() {
 
   function updateStatus(statusDiv, message, progress = null) {
     if (!statusDiv?.parentNode) return;
-    
     const msgEl = statusDiv.querySelector('#status-message');
     const progressBar = statusDiv.querySelector('#status-progress-bar');
-    
     if (msgEl) msgEl.textContent = message;
-    if (progressBar && progress !== null) {
-      progressBar.style.width = `${Math.min(progress, 100)}%`;
-    }
+    if (progressBar && progress !== null) progressBar.style.width = `${Math.min(progress, 100)}%`;
   }
 
   function promptForTargetDomain() {
     return new Promise((resolve) => {
         const content = GDI.createElement('div', {
-            styles: { padding: '20px', textAlign: 'center' }
+            styles: { padding: '10px 20px', textAlign: 'center' }
         });
 
         const { wrapper, input } = GDI.createInputField({
@@ -3948,33 +3915,49 @@ function keywordRankTracker() {
             id: 'targetDomainInput',
             placeholder: 'e.g., example.com or amazon.com'
         });
+        
+        const { wrapper: countWrapper, input: countInput } = GDI.createInputField({
+            label: 'Number of results to track (For CSV Report)',
+            id: 'maxResultsInput',
+            type: 'text',
+            defaultValue: '100'
+        });
+        countInput.addEventListener('input', function() { this.value = this.value.replace(/[^0-9]/g, ''); });
 
         content.appendChild(wrapper);
+        content.appendChild(countWrapper);
 
-        const btnRow = GDI.createElement('div', {
-            styles: { display: 'flex', gap: '10px', justifyContent: 'center', marginTop: '20px' }
+        const btnGroup = GDI.createElement('div', {
+            styles: { display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '24px' }
         });
 
-        btnRow.appendChild(GDI.createButton('Skip', () => {
-            closeModal();
-            resolve();
-        }, { variant: 'secondary', fullWidth: false }));
+        // 🔥 THE FIX: Toggle Button logic for Auto-Numbering
+        const isAutoNumbering = sessionStorage.getItem('gdi_auto_number') === 'true';
 
-        btnRow.appendChild(GDI.createButton('Track Rankings', () => {
+        btnGroup.appendChild(GDI.createButton(isAutoNumbering ? '🛑 Turn Off Auto-Numbering' : '🔢 Auto-Number Search Results', () => {
+            closeModal();
+            resolve(isAutoNumbering ? 'turn_off_numbering' : 'turn_on_numbering');
+        }, { variant: isAutoNumbering ? 'danger' : 'secondary', fullWidth: true }));
+
+        btnGroup.appendChild(GDI.createButton('🚀 Run Deep Tracker (Build CSV Report)', () => {
             targetDomain = input.value.trim();
+            CONFIG.MAX_RESULTS = parseInt(countInput.value) || 100;
+            CONFIG.MAX_PAGES = Math.ceil(CONFIG.MAX_RESULTS / 10);
             closeModal();
-            resolve();
-        }, { variant: 'success', fullWidth: false }));
+            resolve('deep_track');
+        }, { variant: 'primary', fullWidth: true }));
 
-        content.appendChild(btnRow);
+        content.appendChild(btnGroup);
 
-        const { close: closeModal } = GDI.createModal('🎯 Track Keyword Rankings', content, { width: '400px' });
+        const { close: closeModal } = GDI.createModal('🎯 Track Keyword Rankings', content, { width: '450px' });
 
         input.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 targetDomain = input.value.trim();
+                CONFIG.MAX_RESULTS = parseInt(countInput.value) || 100;
+                CONFIG.MAX_PAGES = Math.ceil(CONFIG.MAX_RESULTS / 10);
                 closeModal();
-                resolve();
+                resolve('deep_track');
             }
         });
         
@@ -3982,22 +3965,40 @@ function keywordRankTracker() {
     });
   }
 
-  async function extractRankingsFromPages() {
-    await promptForTargetDomain();
-    if(extractionCancelled) return;
-    
-    const statusDiv = createStatusDiv();
+async function extractRankingsFromPages() {
+    const actionMode = await promptForTargetDomain();
+    if(extractionCancelled || !actionMode) return;
+
+    // --- 🔥 NEW: TOGGLE AUTO-NUMBERING ---
+    if (actionMode === 'turn_on_numbering') {
+        sessionStorage.setItem('gdi_auto_number', 'true');
+        sessionStorage.setItem('gdi_target_domain', targetDomain);
+        sessionStorage.removeItem('gdi_rank_tracker'); // Clear memory for a fresh query
+        window.postMessage({ type: 'GDI_RUN_AUTO_NUMBER' }, '*');
+        GDI.showNotification('✅ Auto-Numbering is ON! Pages will be numbered accurately as you navigate.', 'success');
+        return;
+    }
+
+    if (actionMode === 'turn_off_numbering') {
+        sessionStorage.removeItem('gdi_auto_number');
+        sessionStorage.removeItem('gdi_target_domain');
+        sessionStorage.removeItem('gdi_rank_tracker'); // Clear memory
+        document.querySelectorAll('.gdi-rank-badge').forEach(b => b.remove());
+        GDI.showNotification('🛑 Auto-Numbering turned OFF.', 'info');
+        return;
+    }
+
+    // --- MODE 2: DEEP TRACKER ---
     const urlParams = new URLSearchParams(window.location.search);
     const query = urlParams.get('q');
-    
     if (!query) {
-      updateStatus(statusDiv, '❌ No search query found in URL');
-      setTimeout(() => statusDiv.remove(), 2000);
+      GDI.showNotification('❌ No search query found in URL', 'error');
       return;
     }
-    
+
+    const statusDiv = createStatusDiv();
     updateStatus(statusDiv, `🔍 Analyzing rankings for: "${query}"`, 5);
-    extractRankings(document, 1);
+    extractRankings(document, 1, false);
     
     let targetRank = allResults.find(r => r.isTarget)?.rank;
     if (targetRank) {
@@ -4011,7 +4012,7 @@ function keywordRankTracker() {
       
       const start = (page - 1) * 10;
       const nextPageUrl = `${window.location.origin}/search?q=${encodeURIComponent(query)}&start=${start}`;
-      const progress = 15 + ((page - 1) * 8);
+      const progress = 15 + ((page - 1) * Math.min(8, 85/CONFIG.MAX_PAGES));
       
       try {
         const response = await fetch(nextPageUrl, {
@@ -4025,13 +4026,13 @@ function keywordRankTracker() {
         
         const htmlText = await response.text();
         const doc = new DOMParser().parseFromString(htmlText, 'text/html');
-        const extracted = extractRankings(doc, page);
+        const extracted = extractRankings(doc, page, false);
         
         const newTargetRank = allResults.find(r => r.isTarget && r.page === page)?.rank;
         if (newTargetRank) {
-          updateStatus(statusDiv, `🎯 Target domain found at position #${newTargetRank} on page ${page}!`, progress + 8);
+          updateStatus(statusDiv, `🎯 Target domain found at position #${newTargetRank} on page ${page}!`, progress);
         } else {
-          updateStatus(statusDiv, `📄 Page ${page} complete: +${extracted.length} results (Total: ${allResults.length})`, progress + 8);
+          updateStatus(statusDiv, `📄 Page ${page} complete: +${extracted.length} results (Total: ${allResults.length})`, progress);
         }
         
         await delay(getRandomDelay());
@@ -4039,6 +4040,10 @@ function keywordRankTracker() {
         console.error(`Error on page ${page}:`, error);
         await delay(2000);
       }
+    }
+    
+    if (allResults.length > CONFIG.MAX_RESULTS) {
+      allResults = allResults.slice(0, CONFIG.MAX_RESULTS);
     }
     
     const targetResults = allResults.filter(r => r.isTarget);
@@ -4067,7 +4072,6 @@ function keywordRankTracker() {
       const urlParams = new URLSearchParams(window.location.search);
       const query = urlParams.get('q');
 
-      // Header Section
       const headerSection = GDI.createElement('div', {
           styles: { marginBottom: '20px' }
       });
@@ -4123,7 +4127,6 @@ function keywordRankTracker() {
       }
       content.appendChild(headerSection);
 
-      // Search & Actions
       const actionRow = GDI.createElement('div', {
           styles: { display: 'flex', gap: '12px', marginBottom: '16px', flexWrap: 'wrap' }
       });
@@ -4160,7 +4163,6 @@ function keywordRankTracker() {
       actionRow.appendChild(btnGroup);
       content.appendChild(actionRow);
 
-      // Results Table
       const tableContainer = GDI.createElement('div', {
           styles: { flex: '1', overflowY: 'auto', border: `1px solid var(--gdi-border)`, borderRadius: window.DESIGN_TOKENS.radii.md },
           attrs: { className: 'gdi-scrollbar' }
