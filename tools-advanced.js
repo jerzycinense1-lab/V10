@@ -5622,6 +5622,582 @@ function toolAutoProspectScraper() {
 
   GDI.createModal('Auto Prospect Scraper', content, { width: '900px', maxWidth: '95vw' });
 }
+
+// ==================== TOOL: SOCIAL MEDIA SCHEDULER ====================
+
+function toolSocialScheduler() {
+  const content = GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', height: '85vh', overflow: 'hidden', background: 'var(--gdi-surface)' } });
+  content.appendChild(GDI.createToolHeader('🗓️ Social Media Scheduler', 'Plan, draft, edit, and publish your social media content calendar.', 'var(--gdi-primary-gradient)'));
+
+  const layout = GDI.createElement('div', { styles: { display: 'flex', gap: '24px', flex: '1', overflow: 'hidden' }});
+
+  // --- LEFT COLUMN: POST DRAFTER FORMS ---
+  const leftCol = GDI.createElement('div', { styles: { width: '380px', display: 'flex', flexDirection: 'column', gap: '16px', overflowY: 'auto', paddingRight: '8px', flexShrink: '0' }, attrs: { className: 'gdi-scrollbar' } });
+
+  // ─── TAB NAVIGATION ───
+  const tabRow = GDI.createElement('div', { styles: { display: 'flex', gap: '4px', marginBottom: '8px', background: 'var(--gdi-surface-secondary)', padding: '6px', borderRadius: window.DESIGN_TOKENS.radii.md }});
+  
+  const btnSingle = GDI.createButton('1️⃣ Single', () => switchTab('single'), { variant: 'ghost', size: 'sm', fullWidth: false });
+  const btnManual = GDI.createButton('📥 Bulk Import', () => switchTab('manual'), { variant: 'ghost', size: 'sm', fullWidth: false });
+  const btnAI = GDI.createButton('🪄 AI Bulk', () => switchTab('ai'), { variant: 'ghost', size: 'sm', fullWidth: false });
+  
+  btnSingle.style.flex = '1'; btnManual.style.flex = '1'; btnAI.style.flex = '1';
+  tabRow.append(btnSingle, btnManual, btnAI);
+  leftCol.appendChild(tabRow);
+
+  const now = new Date();
+  now.setHours(now.getHours() + 1);
+  now.setMinutes(0);
+  const tzOffset = now.getTimezoneOffset() * 60000;
+  const localISOTime = (new Date(now - tzOffset)).toISOString().slice(0, 16);
+
+  // Interval Options Helper
+  const freqOptions = [
+      {value:'15m', label:'Every 15 Mins'}, 
+      {value:'30m', label:'Every 30 Mins'}, 
+      {value:'1h', label:'Hourly'}, 
+      {value:'3h', label:'Every 3 Hours'}, 
+      {value:'12h', label:'Every 12 Hours'}, 
+      {value:'1d', label:'Daily'}, 
+      {value:'2d', label:'Every 2 Days'}, 
+      {value:'7d', label:'Weekly'}
+  ];
+
+  function getIntervalMs(val) {
+      const num = parseInt(val);
+      if (val.endsWith('m')) return num * 60 * 1000;
+      if (val.endsWith('h')) return num * 60 * 60 * 1000;
+      if (val.endsWith('d')) return num * 24 * 60 * 60 * 1000;
+      return 24 * 60 * 60 * 1000; // default 1 day
+  }
+
+  // ─── 1. SINGLE DRAFT SECTION ───
+  const formSection = GDI.createSection('📝 Draft Single Post', []);
+  const platformSelect = GDI.createSelect({
+    label: 'Platform',
+    options: [
+      { value: 'twitter', label: '🐦 X (Twitter)' },
+      { value: 'linkedin', label: '💼 LinkedIn' },
+      { value: 'facebook', label: '📘 Facebook' },
+      { value: 'instagram', label: '📸 Instagram' }
+    ]
+  });
+
+  const { wrapper: textWrap, textarea: textInput } = GDI.createTextarea({ label: 'Post Content', rows: 6, placeholder: 'Write your post here...\n\nUse hashtags to increase reach!' });
+  const charCount = GDI.createElement('div', { styles: { fontSize: '11px', textAlign: 'right', marginTop: '4px', fontWeight: 'bold', color: 'var(--gdi-text-muted)' }});
+  textWrap.appendChild(charCount);
+
+  const limits = { twitter: 280, linkedin: 3000, facebook: 63206, instagram: 2200 };
+  const updateCount = () => {
+    const p = platformSelect.select.value;
+    const len = textInput.value.length;
+    const max = limits[p];
+    charCount.textContent = `${len} / ${max.toLocaleString()} chars`;
+    charCount.style.color = len > max ? 'var(--gdi-error)' : 'var(--gdi-text-muted)';
+  };
+  textInput.addEventListener('input', updateCount);
+  platformSelect.select.addEventListener('change', updateCount);
+
+  const { wrapper: mediaWrap, input: mediaInput } = GDI.createInputField({ label: 'Media URL (Optional)', placeholder: 'https://example.com/image.jpg' });
+
+  const dateWrap = GDI.createElement('div', { styles: { marginBottom: '16px' } });
+  dateWrap.innerHTML = `<label style="display:block; font-size:12px; font-weight:bold; color:var(--gdi-text-primary); margin-bottom:6px;">Schedule Date & Time</label>
+    <input type="datetime-local" id="sched-date" style="width:100%; padding:10px 14px; border-radius:8px; border:1.5px solid var(--gdi-border); background:var(--gdi-surface); color:var(--gdi-text-primary); font-family:var(--gdi-font-sans); outline:none;">`;
+  const dateInput = dateWrap.querySelector('input');
+  dateInput.value = localISOTime;
+
+  const btnRowForms = GDI.createElement('div', { styles: { display: 'flex', gap: '8px' }});
+  const saveBtn = GDI.createButton('🗓️ Schedule', () => savePost(), { variant: 'secondary' });
+  const postNowBtn = GDI.createButton('🚀 Post Now', () => {
+      const text = textInput.value.trim();
+      if(!text) { GDI.showNotification('Please enter post content.', 'warning'); return; }
+      postDirectly(platformSelect.select.value, text, mediaInput.value.trim());
+  }, { variant: 'success' });
+  
+  btnRowForms.append(saveBtn, postNowBtn);
+  formSection.append(platformSelect.wrapper, textWrap, mediaWrap, dateWrap, btnRowForms);
+
+  // ─── 2. MANUAL BULK IMPORT SECTION ───
+  const manualSection = GDI.createSection('📥 Manual Bulk Import', []);
+  manualSection.style.display = 'none';
+
+  const mbPlatform = GDI.createSelect({
+    label: 'Target Platform',
+    options: [
+      { value: 'twitter', label: '🐦 X (Twitter)' },
+      { value: 'linkedin', label: '💼 LinkedIn' },
+      { value: 'facebook', label: '📘 Facebook' },
+      { value: 'instagram', label: '📸 Instagram' }
+    ]
+  });
+  mbPlatform.wrapper.style.marginBottom = '12px';
+
+  const { wrapper: mbTextWrap, textarea: mbTextInput } = GDI.createTextarea({ 
+      label: 'Paste Posts (Separate each post with a blank line)', rows: 8, 
+      placeholder: 'Post 1 content here...\n\nPost 2 content here...\n\nPost 3 content here...' 
+  });
+  mbTextWrap.style.marginBottom = '8px';
+
+  // 🔥 NEW: Auto Format Button for lines without blank spaces!
+  const mbFormatRow = GDI.createElement('div', { styles: { display: 'flex', justifyContent: 'flex-end', marginBottom: '12px' } });
+  mbFormatRow.appendChild(GDI.createButton('🪄 Auto-Format (1 Line = 1 Post)', () => {
+      const text = mbTextInput.value;
+      if (!text.trim()) return;
+      mbTextInput.value = text.split('\n').map(l => l.trim()).filter(Boolean).join('\n\n');
+      GDI.showNotification('✅ Added blank lines between posts!', 'success');
+  }, { variant: 'secondary', size: 'sm', fullWidth: false }));
+
+  const mbRow1 = GDI.createElement('div', { styles: { display: 'flex', gap: '12px', marginBottom: '12px' } });
+  const mbInterval = GDI.createSelect({ 
+      label: 'Frequency', 
+      options: freqOptions,
+      defaultValue: '1d'
+  });
+  mbInterval.wrapper.style.flex = '1'; mbInterval.wrapper.style.marginBottom = '0';
+  
+  const mbDateWrap = GDI.createElement('div', { styles: { flex: '1', marginBottom: '0' } });
+  mbDateWrap.innerHTML = `<label style="display:block; font-size:12px; font-weight:bold; color:var(--gdi-text-primary); margin-bottom:6px;">Start Date</label>
+    <input type="datetime-local" id="mb-sched-date" style="width:100%; padding:10px 14px; border-radius:8px; border:1.5px solid var(--gdi-primary); background:var(--gdi-surface); color:var(--gdi-text-primary); font-family:var(--gdi-font-sans); outline:none;">`;
+  const mbDateInput = mbDateWrap.querySelector('input');
+  mbDateInput.value = localISOTime;
+
+  mbRow1.append(mbInterval.wrapper, mbDateWrap);
+
+  const runMbBtn = GDI.createButton('📥 Import & Auto-Schedule', () => runManualBulkScheduler(), { variant: 'primary', fullWidth: true });
+
+  manualSection.append(mbPlatform.wrapper, mbTextWrap, mbFormatRow, mbRow1, runMbBtn);
+
+  // ─── 3. AI BULK SCHEDULER SECTION ───
+  const aiSection = GDI.createSection('🪄 AI Auto-Scheduler', []);
+  aiSection.style.display = 'none';
+  aiSection.style.background = 'var(--gdi-surface-secondary)';
+  aiSection.style.border = '1px dashed var(--gdi-primary)';
+
+  const aiPlatform = GDI.createSelect({
+    label: 'Target Platform',
+    options: [
+      { value: 'twitter', label: '🐦 X (Twitter)' },
+      { value: 'linkedin', label: '💼 LinkedIn' },
+      { value: 'facebook', label: '📘 Facebook' },
+      { value: 'instagram', label: '📸 Instagram' }
+    ]
+  });
+  aiPlatform.wrapper.style.marginBottom = '12px';
+
+  const { wrapper: aiTopicWrap, textarea: aiTopicInput } = GDI.createTextarea({ 
+      label: 'Topic & Instructions', rows: 4, 
+      placeholder: 'e.g., Write 5 tips about local SEO. Make them actionable and engaging.' 
+  });
+  aiTopicWrap.style.marginBottom = '12px';
+
+  const aiRow1 = GDI.createElement('div', { styles: { display: 'flex', gap: '12px', marginBottom: '12px' } });
+  const aiCount = GDI.createSelect({ 
+      label: 'Quantity', 
+      options: [{value:'3', label:'3 Posts'}, {value:'5', label:'5 Posts'}, {value:'10', label:'10 Posts'}, {value:'30', label:'30 Posts (1 Month)'}] 
+  });
+  const aiInterval = GDI.createSelect({ 
+      label: 'Frequency', 
+      options: freqOptions,
+      defaultValue: '1d'
+  });
+  aiCount.wrapper.style.flex = '1'; aiCount.wrapper.style.marginBottom = '0';
+  aiInterval.wrapper.style.flex = '1'; aiInterval.wrapper.style.marginBottom = '0';
+  aiRow1.append(aiCount.wrapper, aiInterval.wrapper);
+
+  const aiDateWrap = GDI.createElement('div', { styles: { marginBottom: '16px' } });
+  aiDateWrap.innerHTML = `<label style="display:block; font-size:12px; font-weight:bold; color:var(--gdi-text-primary); margin-bottom:6px;">Start Date & Time</label>
+    <input type="datetime-local" id="ai-sched-date" style="width:100%; padding:10px 14px; border-radius:8px; border:1.5px solid var(--gdi-primary); background:var(--gdi-surface); color:var(--gdi-text-primary); font-family:var(--gdi-font-sans); outline:none;">`;
+  const aiDateInput = aiDateWrap.querySelector('input');
+  aiDateInput.value = localISOTime;
+
+  const runAIBtn = GDI.createButton('🪄 Auto-Generate & Schedule', () => runAIAutoScheduler(), { variant: 'primary', fullWidth: true });
+
+  aiSection.append(aiPlatform.wrapper, aiTopicWrap, aiRow1, aiDateWrap, runAIBtn);
+
+  // Tab Switch Logic
+  function switchTab(tab) {
+      btnSingle.style.background = tab === 'single' ? 'var(--gdi-surface)' : 'transparent';
+      btnSingle.style.color = tab === 'single' ? 'var(--gdi-primary)' : 'var(--gdi-text-secondary)';
+      btnSingle.style.borderColor = tab === 'single' ? 'var(--gdi-border)' : 'transparent';
+      
+      btnManual.style.background = tab === 'manual' ? 'var(--gdi-surface)' : 'transparent';
+      btnManual.style.color = tab === 'manual' ? 'var(--gdi-primary)' : 'var(--gdi-text-secondary)';
+      btnManual.style.borderColor = tab === 'manual' ? 'var(--gdi-border)' : 'transparent';
+      
+      btnAI.style.background = tab === 'ai' ? 'var(--gdi-surface)' : 'transparent';
+      btnAI.style.color = tab === 'ai' ? 'var(--gdi-primary)' : 'var(--gdi-text-secondary)';
+      btnAI.style.borderColor = tab === 'ai' ? 'var(--gdi-border)' : 'transparent';
+      
+      formSection.style.display = tab === 'single' ? 'block' : 'none';
+      manualSection.style.display = tab === 'manual' ? 'block' : 'none';
+      aiSection.style.display = tab === 'ai' ? 'block' : 'none';
+  }
+  switchTab('single');
+
+  leftCol.append(formSection, manualSection, aiSection);
+
+  // --- RIGHT COLUMN: SCHEDULE LIST ---
+  const rightCol = GDI.createElement('div', { styles: { flex: '1', display: 'flex', flexDirection: 'column', gap: '16px', overflow: 'hidden' } });
+  
+  const listSection = GDI.createElement('div', { styles: { flex: '1', background: 'var(--gdi-surface)', border: '1px solid var(--gdi-border)', borderRadius: window.DESIGN_TOKENS.radii.xl, display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' } });
+
+  const listHeader = GDI.createElement('div', { styles: { padding: '16px 20px', background: 'var(--gdi-surface-secondary)', borderBottom: '1px solid var(--gdi-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }});
+  listHeader.innerHTML = `<h3 style="margin:0; font-size:15px; font-weight:bold; color:var(--gdi-text-primary);">📅 Editable Content Calendar</h3>`;
+  
+  const headerActions = GDI.createElement('div', { styles: { display: 'flex', gap: '8px' }});
+  headerActions.appendChild(GDI.createButton('📊 Export', () => exportSchedule(), { variant: 'secondary', size: 'sm', fullWidth: false }));
+  headerActions.appendChild(GDI.createButton('🗑️ Clear All', () => clearSchedule(), { variant: 'danger', size: 'sm', fullWidth: false }));
+  
+  listHeader.appendChild(headerActions);
+
+  const postsContainer = GDI.createElement('div', { styles: { flex: '1', overflowY: 'auto', padding: '20px', display: 'flex', flexDirection: 'column', gap: '12px' }, attrs: { className: 'gdi-scrollbar' } });
+
+  listSection.append(listHeader, postsContainer);
+  rightCol.appendChild(listSection);
+
+  layout.append(leftCol, rightCol);
+  content.appendChild(layout);
+
+  // --- DATA LOGIC & DIRECT POSTING ---
+  let posts = [];
+
+  function postDirectly(platform, text, media) {
+    const isUrl = media && /^https?:\/\//i.test(media);
+    if (platform === 'twitter') {
+      let url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
+      if (isUrl) url += `&url=${encodeURIComponent(media)}`;
+      window.open(url, '_blank');
+    } else {
+      GDI.copyToClipboard(text).then(() => {
+        let targetUrl = '';
+        if (platform === 'linkedin') targetUrl = isUrl ? `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(media)}` : 'https://www.linkedin.com/feed/';
+        else if (platform === 'facebook') targetUrl = isUrl ? `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(media)}` : 'https://www.facebook.com/';
+        else if (platform === 'instagram') targetUrl = 'https://www.instagram.com/';
+        
+        GDI.showNotification(`Text copied! Paste your caption into ${platform.charAt(0).toUpperCase() + platform.slice(1)}.`, 'success');
+        setTimeout(() => window.open(targetUrl, '_blank'), 600);
+      });
+    }
+  }
+
+  // --- MANUAL BULK SCHEDULER ENGINE ---
+  function runManualBulkScheduler() {
+      const rawText = mbTextInput.value.trim();
+      const startDateStr = mbDateInput.value;
+      if (!rawText || !startDateStr) { GDI.showNotification('Posts and Start Date are required.', 'warning'); return; }
+      
+      const manualPosts = rawText.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+      if (manualPosts.length === 0) { GDI.showNotification('No valid posts found. Separate posts with a blank line.', 'warning'); return; }
+      
+      const platform = mbPlatform.select.value;
+      const intervalMs = getIntervalMs(mbInterval.select.value);
+      let startMs = new Date(startDateStr).getTime();
+      
+      manualPosts.forEach((postText, idx) => {
+          const postTime = new Date(startMs + (idx * intervalMs));
+          const tzOff = postTime.getTimezoneOffset() * 60000;
+          const locTime = (new Date(postTime - tzOff)).toISOString().slice(0, 16);
+          
+          posts.push({
+              id: 'post_mb_' + Date.now() + '_' + idx,
+              platform: platform,
+              text: postText,
+              media: '',
+              date: locTime,
+              created: new Date().toISOString()
+          });
+      });
+      
+      chrome.storage.local.set({ socialSchedule: posts }, () => {
+          GDI.showNotification(`✅ Successfully imported and auto-scheduled ${manualPosts.length} posts!`, 'success');
+          mbTextInput.value = '';
+          loadPosts();
+      });
+  }
+
+  // --- AI BULK SCHEDULER ENGINE ---
+  function runAIAutoScheduler() {
+      const topic = aiTopicInput.value.trim();
+      const startDateStr = aiDateInput.value;
+      if (!topic || !startDateStr) { GDI.showNotification('Topic and Start Date are required.', 'warning'); return; }
+      
+      runAIBtn.textContent = '⏳ Generating AI Content...';
+      runAIBtn.disabled = true;
+      
+      const platform = aiPlatform.select.value;
+      const count = parseInt(aiCount.select.value);
+      const intervalMs = getIntervalMs(aiInterval.select.value);
+      
+      const prompt = `Act as an expert Social Media Manager for ${platform}. Write exactly ${count} highly engaging social media posts about: "${topic}".
+      Return ONLY a valid JSON array of strings in this exact format: ["Post 1 text...", "Post 2 text..."].
+      Do not use markdown blocks outside the JSON, do not include intro text, strictly return the JSON array so I can parse it programmatically.`;
+      
+      chrome.runtime.sendMessage({ action: 'askGemini', prompt: prompt, maxTokens: 2500 }, (response) => {
+          runAIBtn.textContent = '🪄 Auto-Generate & Schedule';
+          runAIBtn.disabled = false;
+          
+          if (chrome.runtime.lastError || !response || !response.success) { 
+              GDI.showNotification(response?.error || 'Failed to generate posts.', 'error'); 
+              return; 
+          }
+          
+          try {
+              let cleanText = response.text.replace(/```json/gi, '').replace(/```/g, '').trim();
+              if(!cleanText.endsWith(']')) cleanText += '"]'; 
+              
+              const generatedPosts = JSON.parse(cleanText);
+              if (Array.isArray(generatedPosts)) {
+                  let startMs = new Date(startDateStr).getTime();
+                  
+                  generatedPosts.forEach((postText, idx) => {
+                      const postTime = new Date(startMs + (idx * intervalMs));
+                      const tzOff = postTime.getTimezoneOffset() * 60000;
+                      const locTime = (new Date(postTime - tzOff)).toISOString().slice(0, 16);
+                      
+                      posts.push({
+                          id: 'post_ai_' + Date.now() + '_' + idx,
+                          platform: platform,
+                          text: postText,
+                          media: '',
+                          date: locTime,
+                          created: new Date().toISOString()
+                      });
+                  });
+                  
+                  chrome.storage.local.set({ socialSchedule: posts }, () => {
+                      GDI.showNotification(`✅ Successfully generated and auto-scheduled ${generatedPosts.length} posts!`, 'success');
+                      aiTopicInput.value = ''; 
+                      loadPosts();
+                  });
+              }
+          } catch(e) {
+              console.error(e);
+              GDI.showNotification('❌ Gemini returned invalid JSON format. Try again.', 'error');
+          }
+      });
+  }
+
+  function loadPosts() {
+    chrome.storage.local.get({ socialSchedule: [] }, (res) => {
+      posts = res.socialSchedule || [];
+      // Sort by date ascending (oldest/soonest first)
+      posts.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+      renderPosts();
+    });
+  }
+
+  function savePost() {
+    const text = textInput.value.trim();
+    const date = dateInput.value;
+    if (!text || !date) { GDI.showNotification('Please enter post content and select a date.', 'warning'); return; }
+
+    const newPost = {
+      id: 'post_' + Date.now(),
+      platform: platformSelect.select.value,
+      text: text,
+      media: mediaInput.value.trim(),
+      date: date,
+      created: new Date().toISOString()
+    };
+
+    posts.push(newPost);
+    chrome.storage.local.set({ socialSchedule: posts }, () => {
+      GDI.showNotification('✅ Post scheduled successfully!', 'success');
+      textInput.value = '';
+      mediaInput.value = '';
+      updateCount();
+      loadPosts();
+    });
+  }
+
+  function clearSchedule() {
+      if(!confirm('🚨 Are you sure you want to delete ALL scheduled posts? This cannot be undone.')) return;
+      posts = [];
+      chrome.storage.local.set({ socialSchedule: posts }, () => {
+          loadPosts();
+          GDI.showNotification('Calendar cleared!', 'info');
+      });
+  }
+
+  // --- 🔥 INLINE EDITABLE RENDERING ENGINE ---
+  function renderPosts() {
+    postsContainer.innerHTML = '';
+    if (posts.length === 0) {
+      postsContainer.innerHTML = `<div style="text-align:center; padding:60px 20px; color:var(--gdi-text-muted);">
+        <div style="font-size:48px; margin-bottom:16px; opacity:0.5;">📭</div>
+        <div style="font-weight:bold; font-size:16px; color:var(--gdi-text-primary); margin-bottom:8px;">No posts scheduled</div>
+        <div style="font-size:13px; line-height:1.5; max-width:250px; margin:0 auto;">Draft a post on the left to add it to your content calendar.</div>
+      </div>`;
+      return;
+    }
+
+    const now = new Date().getTime();
+    const icons = { twitter: '🐦 X', linkedin: '💼 LinkedIn', facebook: '📘 Facebook', instagram: '📸 Instagram' };
+
+    posts.forEach((post) => {
+      const postDate = new Date(post.date);
+      const isPast = postDate.getTime() < now;
+
+      const card = GDI.createElement('div', {
+        styles: {
+          background: 'var(--gdi-surface)',
+          border: `1px solid var(--gdi-border)`,
+          borderRadius: window.DESIGN_TOKENS.radii.lg,
+          padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px',
+          opacity: isPast ? '0.6' : '1', transition: 'all 0.2s', boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
+        }
+      });
+
+      // ─── VIEW MODE ───
+      const viewMode = GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', gap: '12px' } });
+      
+      card.addEventListener('mouseenter', () => { card.style.borderColor = 'var(--gdi-primary)'; card.style.opacity = '1'; });
+      card.addEventListener('mouseleave', () => { 
+          if(viewMode.style.display !== 'none') {
+              card.style.borderColor = 'var(--gdi-border)'; 
+              card.style.opacity = isPast ? '0.6' : '1'; 
+          }
+      });
+
+      const header = GDI.createElement('div', { styles: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' } });
+      const infoWrap = GDI.createElement('div', { styles: { display: 'flex', alignItems: 'center', gap: '8px' }});
+      infoWrap.innerHTML = `
+        <span style="font-size:11px; font-weight:bold; color:var(--gdi-primary); background:var(--gdi-primary-light); padding:4px 8px; border-radius:6px; text-transform:uppercase;">${icons[post.platform]}</span>
+        <span style="font-size:12px; font-weight:bold; color:${isPast ? 'var(--gdi-text-muted)' : 'var(--gdi-success)'};">${postDate.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+        ${isPast ? `<span style="font-size:10px; font-weight:bold; color:var(--gdi-warning); background:var(--gdi-warning-light); padding:2px 6px; border-radius:4px;">PAST</span>` : ''}
+      `;
+
+      const actions = GDI.createElement('div', { styles: { display: 'flex', gap: '6px' } });
+      actions.appendChild(GDI.createButton('🚀', () => { postDirectly(post.platform, post.text, post.media); }, { variant: 'success', size: 'sm', fullWidth: false }));
+      actions.appendChild(GDI.createButton('✏️ Edit', () => { toggleEdit(true); }, { variant: 'secondary', size: 'sm', fullWidth: false }));
+      actions.appendChild(GDI.createButton('Copy', () => { GDI.copyToClipboard(post.text).then(()=>GDI.showNotification('✅ Content copied!','success')); }, { variant: 'secondary', size: 'sm', fullWidth: false }));
+      actions.appendChild(GDI.createButton('🗑️', () => { deletePost(post.id); }, { variant: 'danger', size: 'sm', fullWidth: false }));
+      
+      header.append(infoWrap, actions);
+
+      const body = GDI.createElement('div', { 
+          styles: { fontSize: '13px', color: 'var(--gdi-text-primary)', whiteSpace: 'pre-wrap', lineHeight: '1.5', wordBreak: 'break-word', background: 'var(--gdi-surface-secondary)', padding: '12px', borderRadius: '8px', border: '1px solid var(--gdi-border-light)' }, 
+          text: post.text 
+      });
+
+      viewMode.append(header, body);
+      
+      if (post.media) {
+        viewMode.appendChild(GDI.createElement('div', { 
+            styles: { fontSize: '11px', color: 'var(--gdi-info)', wordBreak: 'break-all', display: 'flex', gap: '6px', alignItems: 'center' }, 
+            html: `📎 <a href="${GDI.escapeHtml(post.media)}" target="_blank" style="color:inherit; text-decoration:none;">${GDI.escapeHtml(post.media)}</a>` 
+        }));
+      }
+
+      // ─── EDIT MODE ───
+      const editMode = GDI.createElement('div', { styles: { display: 'none', flexDirection: 'column', gap: '10px', background: 'var(--gdi-surface-secondary)', padding: '16px', borderRadius: '8px', border: '1px dashed var(--gdi-primary)' }});
+      
+      const editHeader = GDI.createElement('div', { styles: { display: 'flex', gap: '12px', flexWrap: 'wrap' }});
+      
+      const editPlatform = GDI.createSelect({
+        label: 'Platform',
+        options: [
+          { value: 'twitter', label: '🐦 X (Twitter)' },
+          { value: 'linkedin', label: '💼 LinkedIn' },
+          { value: 'facebook', label: '📘 Facebook' },
+          { value: 'instagram', label: '📸 Instagram' }
+        ],
+        defaultValue: post.platform
+      });
+      editPlatform.wrapper.style.flex = '1'; editPlatform.wrapper.style.marginBottom = '0';
+      const epLabel = editPlatform.wrapper.querySelector('label');
+      if (epLabel) epLabel.style.fontSize = '11px';
+      editPlatform.select.style.padding = '8px'; editPlatform.select.style.fontSize = '12px';
+
+      const editDateWrap = GDI.createElement('div', { styles: { flex: '1.5', marginBottom: '0' }});
+      editDateWrap.innerHTML = `<label style="display:block; font-size:11px; font-weight:bold; color:var(--gdi-text-secondary); margin-bottom:6px;">Date & Time</label>
+        <input type="datetime-local" value="${post.date}" style="width:100%; padding:8px; border-radius:8px; border:1.5px solid var(--gdi-border); background:var(--gdi-surface); color:var(--gdi-text-primary); font-family:var(--gdi-font-sans); outline:none; font-size:12px; box-sizing:border-box;">`;
+      const editDate = editDateWrap.querySelector('input');
+
+      editHeader.append(editPlatform.wrapper, editDateWrap);
+
+      const editText = GDI.createTextarea({ label: 'Post Content', rows: 4, defaultValue: post.text });
+      editText.wrapper.style.marginBottom = '0'; 
+      const etLabel = editText.wrapper.querySelector('label');
+      if (etLabel) etLabel.style.fontSize = '11px';
+      editText.textarea.style.padding = '8px'; editText.textarea.style.fontSize = '13px';
+      
+      const editMedia = GDI.createInputField({ label: 'Media URL (Optional)', defaultValue: post.media });
+      editMedia.wrapper.style.marginBottom = '0'; 
+      const emLabel = editMedia.wrapper.querySelector('label');
+      if (emLabel) emLabel.style.fontSize = '11px';
+      editMedia.input.style.padding = '8px'; editMedia.input.style.fontSize = '12px';
+
+      const editActions = GDI.createElement('div', { styles: { display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '4px' }});
+      const cancelEditBtn = GDI.createButton('Cancel', () => toggleEdit(false), { variant: 'secondary', size: 'sm', fullWidth: false });
+      const saveEditBtn = GDI.createButton('💾 Save Changes', () => {
+          post.platform = editPlatform.select.value;
+          post.date = editDate.value;
+          post.text = editText.textarea.value.trim();
+          post.media = editMedia.input.value.trim();
+          
+          chrome.storage.local.set({ socialSchedule: posts }, () => {
+              GDI.showNotification('✅ Post updated!', 'success');
+              loadPosts(); // Reloads and sorts properly so date changes re-order the feed!
+          });
+      }, { variant: 'primary', size: 'sm', fullWidth: false });
+
+      editActions.append(cancelEditBtn, saveEditBtn);
+      editMode.append(editHeader, editText.wrapper, editMedia.wrapper, editActions);
+
+      const toggleEdit = (show) => {
+          viewMode.style.display = show ? 'none' : 'flex';
+          editMode.style.display = show ? 'flex' : 'none';
+          card.style.borderColor = show ? 'var(--gdi-primary)' : 'var(--gdi-border)';
+          card.style.opacity = '1'; 
+      };
+
+      card.append(viewMode, editMode);
+      postsContainer.appendChild(card);
+    });
+  }
+
+  function deletePost(id) {
+    if (!confirm('Are you sure you want to delete this scheduled post?')) return;
+    posts = posts.filter(p => p.id !== id);
+    chrome.storage.local.set({ socialSchedule: posts }, () => {
+      loadPosts();
+      GDI.showNotification('Post deleted.', 'info');
+    });
+  }
+
+  function exportSchedule() {
+    if (posts.length === 0) {
+        GDI.showNotification('No posts to export.', 'warning');
+        return; 
+    }
+    
+    let csv = 'Date,Time,Network,Message,Link/Media\n';
+    
+    posts.forEach(p => {
+      const d = new Date(p.date);
+      const dateStr = d.toLocaleDateString('en-US'); 
+      const timeStr = d.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }); 
+      
+      const text = p.text.replace(/"/g, '""'); 
+      csv += `"${dateStr}","${timeStr}","${p.platform}","${text}","${p.media}"\n`;
+    });
+    
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = GDI.createElement('a'); 
+    a.href = url; 
+    a.download = `social-content-calendar-${Date.now()}.csv`; 
+    a.click();
+    URL.revokeObjectURL(url);
+    GDI.showNotification('✅ Exported to CSV!', 'success');
+  }
+
+  // Initialize
+  loadPosts();
+
+  GDI.createModal('Social Media Scheduler', content, { width: '1000px', maxWidth: '95vw' });
+}
   // ==================== EXPORT ====================
     Object.assign(window.SEOTools, {
       advancedSEOCompare, 
@@ -5643,6 +6219,7 @@ function toolAutoProspectScraper() {
       toolExifStripper,
       toolBase64Encoder,
       toolFreeImageSources,
-      toolImageAnalyzer
+      toolImageAnalyzer,
+      toolSocialScheduler
     });
 })();

@@ -42,6 +42,7 @@ const MASTER_TOOLS_DIRECTORY = [
   {id: 'final-notice', name: '⚠️ Final Notice'},
   {id: 'declined', name: '🙏 Declined / Ask for Referrals'},
   {id: 'generate-topics', name: '💡 Pitch Topic Generator'},
+  {id: 'social-scheduler', name: '🗓️ Social Post Scheduler'},
   {id: 'title-generator', name: '📝 SEO Title Generator'},
   {id: 'html-cleaner', name: '🧹 HTML Cleaner'},
   {id: 'auto-featured-image', name: '✨ Auto Featured Image'},

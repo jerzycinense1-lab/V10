@@ -41,7 +41,7 @@
         'keyword-rank-tracker', 'image-ocr', 'auto-featured-image', 'inline-article-images', 'html-cleaner', 'auto-prospect-scraper',
         'image-creator', 'image-resizer', 'image-cropper', 'image-filters',
         'image-watermark', 'image-converter', 'image-optimizer', 'image-exif',
-        'image-base64', 'image-analyzer', 'image-sources'
+        'image-base64', 'image-analyzer', 'image-sources', 'social-scheduler'
       ];
       
       if (advancedTools.includes(action) && !SEOTools.toolImageCreator) { // Check for a separated tool
@@ -148,6 +148,7 @@
           'multi-device': () => { SEOTools.toolMultiDeviceTester(); return 'Opening device emulators...'; },
           'generate-topics': () => { SEOTools.toolGenerateAITopics(); return 'Opening AI Topic Generator...'; },
           'html-cleaner': () => { SEOTools.toolHtmlCleaner(); return 'HTML Cleaner opened!'; },
+          'social-scheduler': () => { SEOTools.toolSocialScheduler(); return 'Social Scheduler opened!'; }, 
           'auto-prospect-scraper': () => { SEOTools.toolAutoProspectScraper(); return 'Auto Prospector opened!'; },
           'ai-meta-generator': () => { SEOTools.toolGenerateAIMeta(); return 'AI meta generated!'; },
           
