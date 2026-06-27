@@ -440,6 +440,7 @@ async function handleToolClick(e) {
   const restrictedDomains = ['docs.google.com', 'sheets.google.com', 'slides.google.com', 'drive.google.com', 'chrome://', 'edge://'];
   const isRestricted = restrictedDomains.some(d => (windowState.currentUrl || '').includes(d));
 
+  // 🔥 FIX: Added 'social-scheduler' to modal tools
   const modalTools = [
     'advanced-text-compare', 'image-toolkit', 'html-cleaner', 'report-builder', 
     'auto-prospect-scraper', 'ai-meta-generator', 'alt-generator', 'title-generator', 
@@ -450,11 +451,10 @@ async function handleToolClick(e) {
     'article-followup', 'second-followup', 'final-notice', 'bulk-currency', 
     'currency-copier', 'searchoperators', 'email-extract', 'social-extract', 
     'domainextract', 'linkextract', 'urlslug', 'whatsapp-link', 'multi-device',
-    
-    // Separated Image Tools
     'image-creator', 'image-resizer', 'image-cropper', 'image-filters',
     'image-watermark', 'image-converter', 'image-optimizer', 'image-exif',
-    'image-base64', 'image-analyzer', 'image-sources', 'auto-featured-image', 'inline-article-images'
+    'image-base64', 'image-analyzer', 'image-sources', 'auto-featured-image', 'inline-article-images',
+    'social-scheduler' 
   ];
 
   if (isRestricted && modalTools.includes(action)) {
@@ -514,13 +514,13 @@ function sendMessageToContent(message) {
             filesToInject.push('utils.js', 'seo-tools.js', 'content.js');
         }
         
-        // Advanced Tools Map
+        // 🔥 FIX: Added 'social-scheduler' to advanced tools injection router
         const advancedTools = [
             'advanced-text-compare', 'image-toolkit', 'maps-scraper', 'site-structure', 
             'keyword-rank-tracker', 'image-ocr', 'auto-featured-image', 'inline-article-images', 'html-cleaner', 'auto-prospect-scraper',
             'image-creator', 'image-resizer', 'image-cropper', 'image-filters',
             'image-watermark', 'image-converter', 'image-optimizer', 'image-exif',
-            'image-base64', 'image-analyzer', 'image-sources'
+            'image-base64', 'image-analyzer', 'image-sources', 'social-scheduler'
         ];
         if (advancedTools.includes(message.action) || (response && response.requireAdvanced)) {
             if (!filesToInject.includes('tools-advanced.js')) filesToInject.push('tools-advanced.js');

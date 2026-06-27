@@ -158,7 +158,8 @@ async function executeToolAction(tabId, action, contextInfo = {}) {
          const filesToInject = [];
          if (response.requireInjection) filesToInject.push('utils.js', 'seo-tools.js');
          
-         const advancedTools = ['advanced-text-compare', 'image-toolkit', 'maps-scraper', 'site-structure', 'keyword-rank-tracker', 'image-ocr', 'auto-featured-image', 'inline-article-images', 'html-cleaner', 'auto-prospect-scraper'];
+         // 🔥 FIX: Added 'social-scheduler'
+         const advancedTools = ['advanced-text-compare', 'image-toolkit', 'maps-scraper', 'site-structure', 'keyword-rank-tracker', 'image-ocr', 'auto-featured-image', 'inline-article-images', 'html-cleaner', 'auto-prospect-scraper', 'social-scheduler'];
          if (advancedTools.includes(action) || response.requireAdvanced) filesToInject.push('tools-advanced.js');
          
          await chrome.scripting.executeScript({ target: { tabId: tabId }, files: filesToInject });
@@ -167,7 +168,8 @@ async function executeToolAction(tabId, action, contextInfo = {}) {
       }
     } catch (injectionError) {
       const filesToInject = ['utils.js', 'seo-tools.js'];
-      const advancedTools = ['advanced-text-compare', 'image-toolkit', 'maps-scraper', 'site-structure', 'keyword-rank-tracker', 'image-ocr', 'auto-featured-image', 'inline-article-images', 'html-cleaner', 'auto-prospect-scraper'];
+      // 🔥 FIX: Added 'social-scheduler'
+      const advancedTools = ['advanced-text-compare', 'image-toolkit', 'maps-scraper', 'site-structure', 'keyword-rank-tracker', 'image-ocr', 'auto-featured-image', 'inline-article-images', 'html-cleaner', 'auto-prospect-scraper', 'social-scheduler'];
       if (advancedTools.includes(action)) filesToInject.push('tools-advanced.js');
       filesToInject.push('content.js');
       
