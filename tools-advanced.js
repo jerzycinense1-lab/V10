@@ -5634,7 +5634,7 @@ function toolSocialScheduler() {
   // --- LEFT COLUMN: POST DRAFTER FORMS ---
   const leftCol = GDI.createElement('div', { styles: { width: '380px', display: 'flex', flexDirection: 'column', gap: '16px', overflowY: 'auto', paddingRight: '8px', flexShrink: '0' }, attrs: { className: 'gdi-scrollbar' } });
 
-  // ─── TAB NAVIGATION ───
+  // ─── STANDARD TAB NAVIGATION ───
   const tabRow = GDI.createElement('div', { styles: { display: 'flex', gap: '4px', marginBottom: '8px', background: 'var(--gdi-surface-secondary)', padding: '6px', borderRadius: window.DESIGN_TOKENS.radii.md }});
   
   const btnSingle = GDI.createButton('1️⃣ Single', () => switchTab('single'), { variant: 'ghost', size: 'sm', fullWidth: false });
@@ -5738,7 +5738,6 @@ function toolSocialScheduler() {
   });
   mbTextWrap.style.marginBottom = '8px';
 
-  // 🔥 NEW: Auto Format Button for lines without blank spaces!
   const mbFormatRow = GDI.createElement('div', { styles: { display: 'flex', justifyContent: 'flex-end', marginBottom: '12px' } });
   mbFormatRow.appendChild(GDI.createButton('🪄 Auto-Format (1 Line = 1 Post)', () => {
       const text = mbTextInput.value;
@@ -6010,6 +6009,16 @@ function toolSocialScheduler() {
     });
   }
 
+  // 🔥 THE FIX: Added skipConfirm parameter to bypass confirmation on launch
+  function deletePost(id, skipConfirm = false) {
+    if (!skipConfirm && !confirm('Are you sure you want to delete this scheduled post?')) return;
+    posts = posts.filter(p => p.id !== id);
+    chrome.storage.local.set({ socialSchedule: posts }, () => {
+      loadPosts();
+      if (!skipConfirm) GDI.showNotification('Post deleted.', 'info');
+    });
+  }
+
   function clearSchedule() {
       if(!confirm('🚨 Are you sure you want to delete ALL scheduled posts? This cannot be undone.')) return;
       posts = [];
@@ -6068,7 +6077,13 @@ function toolSocialScheduler() {
       `;
 
       const actions = GDI.createElement('div', { styles: { display: 'flex', gap: '6px' } });
-      actions.appendChild(GDI.createButton('🚀', () => { postDirectly(post.platform, post.text, post.media); }, { variant: 'success', size: 'sm', fullWidth: false }));
+      
+      // 🔥 THE FIX: Launch button now posts directly AND deletes the post silently!
+      actions.appendChild(GDI.createButton('🚀', () => { 
+          postDirectly(post.platform, post.text, post.media); 
+          deletePost(post.id, true); 
+      }, { variant: 'success', size: 'sm', fullWidth: false }));
+      
       actions.appendChild(GDI.createButton('✏️ Edit', () => { toggleEdit(true); }, { variant: 'secondary', size: 'sm', fullWidth: false }));
       actions.appendChild(GDI.createButton('Copy', () => { GDI.copyToClipboard(post.text).then(()=>GDI.showNotification('✅ Content copied!','success')); }, { variant: 'secondary', size: 'sm', fullWidth: false }));
       actions.appendChild(GDI.createButton('🗑️', () => { deletePost(post.id); }, { variant: 'danger', size: 'sm', fullWidth: false }));
@@ -6111,7 +6126,7 @@ function toolSocialScheduler() {
 
       const editDateWrap = GDI.createElement('div', { styles: { flex: '1.5', marginBottom: '0' }});
       editDateWrap.innerHTML = `<label style="display:block; font-size:11px; font-weight:bold; color:var(--gdi-text-secondary); margin-bottom:6px;">Date & Time</label>
-        <input type="datetime-local" value="${post.date}" style="width:100%; padding:8px; border-radius:8px; border:1.5px solid var(--gdi-border); background:var(--gdi-surface); color:var(--gdi-text-primary); font-family:var(--gdi-font-sans); outline:none; font-size:12px; box-sizing:border-box;">`;
+        <input type="datetime-local" value="${post.date}" style="width:100%; padding:8px; border-radius:8px; border:1px solid var(--gdi-border); background:var(--gdi-surface); color:var(--gdi-text-primary); font-family:var(--gdi-font-sans); outline:none; font-size:12px; box-sizing:border-box;">`;
       const editDate = editDateWrap.querySelector('input');
 
       editHeader.append(editPlatform.wrapper, editDateWrap);
@@ -6138,7 +6153,7 @@ function toolSocialScheduler() {
           
           chrome.storage.local.set({ socialSchedule: posts }, () => {
               GDI.showNotification('✅ Post updated!', 'success');
-              loadPosts(); // Reloads and sorts properly so date changes re-order the feed!
+              loadPosts(); 
           });
       }, { variant: 'primary', size: 'sm', fullWidth: false });
 
@@ -6154,15 +6169,6 @@ function toolSocialScheduler() {
 
       card.append(viewMode, editMode);
       postsContainer.appendChild(card);
-    });
-  }
-
-  function deletePost(id) {
-    if (!confirm('Are you sure you want to delete this scheduled post?')) return;
-    posts = posts.filter(p => p.id !== id);
-    chrome.storage.local.set({ socialSchedule: posts }, () => {
-      loadPosts();
-      GDI.showNotification('Post deleted.', 'info');
     });
   }
 

@@ -13,6 +13,7 @@
       --warning: #F59E0B; --warning-light: #FEF3C7;
       --info: #3B82F6; --info-light: #DBEAFE;
       --purple: #8B5CF6; --purple-light: #EDE9FE;
+      --error: #EF4444; --error-light: #FEE2E2;
       
       --surface: #FFFFFF; --surface-secondary: #F8FAFC; --surface-tertiary: #F1F5F9;
       --text-primary: #111827; --text-secondary: #475569; --text-muted: #9CA3AF;
@@ -20,22 +21,27 @@
       
       --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06); --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07);
       --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08); --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+      --shadow-2xl: 0 25px 50px -12px rgba(0,0,0,0.25);
       
       --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       --font-mono: 'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', monospace;
       --transition-base: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       --grid-color: rgba(37, 99, 235, 0.08);
+      --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 24px; --radius-2xl: 32px; --radius-full: 999px;
     }
 
     [data-theme="dark"] {
       --surface: #0F172A; --surface-secondary: #0B1120; --surface-tertiary: #1E293B;
       --text-primary: #F8FAFC; --text-secondary: #CBD5E1; --text-muted: #94A3B8;
       --border: #1E293B;
-      --success-light: #064E3B; --warning-light: #78350F; --info-light: #1E3A8A; --purple-light: #3B1F6E; --primary-light: #1E3A8A;
+      --success-light: #064E3B; --warning-light: #78350F; --info-light: #1E3A8A; --purple-light: #3B1F6E; --primary-light: #1E3A8A; --error-light: #7F1D1D;
       --grid-color: rgba(96, 165, 250, 0.05);
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.3); --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.4);
+      --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.5); --shadow-xl: 0 20px 25px -5px rgba(0,0,0,0.6);
+      --shadow-2xl: 0 25px 50px -12px rgba(0,0,0,0.8);
     }
 
-    * { margin: 0; padding: 0; box-sizing: border-box; cursor: none; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body { background: var(--surface-secondary); font-family: var(--font-sans); color: var(--text-primary); line-height: 1.6; -webkit-font-smoothing: antialiased; transition: background var(--transition-base), color var(--transition-base); overflow-x: hidden; position: relative; }
     .container { max-width: 1240px; margin: 0 auto; padding: 0 32px; position: relative; z-index: 10; }
@@ -56,156 +62,145 @@
     @keyframes orbFloat { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(10%, 10%) scale(1.1); } }
     .noise-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 999997; opacity: 0.3; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E"); mix-blend-mode: overlay; }
 
-    #scroll-progress { position: fixed; top: 0; left: 0; width: 0%; height: 3px; background: var(--primary-gradient); z-index: 9999; box-shadow: 0 0 10px var(--primary); transition: width 0.1s; }
+    #scroll-progress { position: fixed; top: 0; left: 0; width: 0%; height: 3px; background: var(--primary-gradient); z-index: 9999; box-shadow: 0 0 10px var(--primary); transition: width 0.1s linear; }
 
     /* ==================== HEADER ==================== */
-    .header-wrapper { position: fixed; top: 24px; left: 0; width: 100%; z-index: 1000; display: flex; justify-content: center; pointer-events: none; transition: top 0.3s; }
-    .header { background: rgba(255, 255, 255, 0.75); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid var(--border); border-radius: 999px; padding: 8px 24px; display: flex; align-items: center; justify-content: space-between; width: 90%; max-width: 1000px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); transition: all 0.3s; pointer-events: auto; }
+    .header-wrapper { position: fixed; top: 24px; left: 0; width: 100%; z-index: 1000; display: flex; justify-content: center; pointer-events: none; transition: top var(--transition-base); }
+    .header { background: rgba(255, 255, 255, 0.75); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid var(--border); border-radius: var(--radius-full); padding: 8px 24px; display: flex; align-items: center; justify-content: space-between; width: 90%; max-width: 1000px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); transition: all var(--transition-base); pointer-events: auto; }
     [data-theme="dark"] .header { background: rgba(15, 23, 42, 0.75); box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
-    .header.scrolled { width: 70%; max-width: 800px; top: 12px; padding: 6px 20px; }
-    .logo { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 18px; letter-spacing: -0.5px; }
+    .header.scrolled { width: 70%; max-width: 800px; top: 12px; padding: 6px 20px; background: rgba(255, 255, 255, 0.9); box-shadow: var(--shadow-lg); }
+    [data-theme="dark"] .header.scrolled { background: rgba(15, 23, 42, 0.9); }
+    .logo { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 18px; letter-spacing: -0.5px; text-decoration: none; color: var(--text-primary); }
     .logo span { background: var(--primary-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .logo-icon { background: var(--primary-gradient); color: white; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25); }
+    .logo-icon { background: var(--primary-gradient); color: white; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25); flex-shrink: 0; }
     .nav { display: flex; gap: 24px; align-items: center; }
     .nav a { text-decoration: none; color: var(--text-secondary); font-weight: 600; font-size: 14px; transition: color 0.2s; }
     .nav a:hover { color: var(--primary); }
-    .theme-toggle { background: var(--surface-tertiary); border: 1px solid var(--border); color: var(--text-primary); width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; transition: all var(--transition-base); }
+    .theme-toggle { background: var(--surface-tertiary); border: 1px solid var(--border); color: var(--text-primary); width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; transition: all var(--transition-base); cursor: pointer; }
     .theme-toggle:hover { background: var(--border); transform: rotate(15deg); }
 
     /* ==================== BUTTONS ==================== */
-    .btn-gradient-border { position: relative; padding: 14px 32px; border-radius: 999px; font-weight: 700; font-size: 15px; display: inline-flex; align-items: center; gap: 10px; background: var(--surface); color: var(--text-primary); text-decoration: none; z-index: 1; overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; border: none; cursor: pointer; }
+    .btn-gradient-border { position: relative; padding: 14px 32px; border-radius: var(--radius-full); font-weight: 700; font-size: 15px; display: inline-flex; align-items: center; gap: 10px; background: var(--surface); color: var(--text-primary); text-decoration: none; z-index: 1; overflow: hidden; transition: all 0.2s ease; border: none; cursor: pointer; }
     .btn-gradient-border::before { content: ''; position: absolute; inset: -2px; background: conic-gradient(from var(--angle), var(--primary), var(--purple), var(--primary)); z-index: -2; animation: rotateGradient 3s linear infinite; }
-    .btn-gradient-border::after { content: ''; position: absolute; inset: 2px; background: var(--surface); border-radius: 999px; z-index: -1; transition: background 0.2s; }
+    .btn-gradient-border::after { content: ''; position: absolute; inset: 2px; background: var(--surface); border-radius: var(--radius-full); z-index: -1; transition: background 0.2s; }
     .btn-gradient-border:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(37, 99, 235, 0.2); }
+    .btn-gradient-border:active { transform: translateY(0); }
     .btn-gradient-border:hover::after { background: var(--surface-tertiary); }
     @property --angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
     @keyframes rotateGradient { to { --angle: 360deg; } }
-    .btn-primary { background: var(--primary-gradient); color: white; border: none; padding: 14px 32px; border-radius: 999px; font-weight: 700; font-size: 15px; cursor: pointer; box-shadow: 0 10px 20px rgba(37, 99, 235, 0.2); display: inline-flex; align-items: center; gap: 10px; transition: all var(--transition-base); text-decoration: none; }
-    .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 15px 25px rgba(37, 99, 235, 0.3); }
-
-    /* ==================== STICKY FLOATING CTA PILL ==================== */
-    .sticky-cta { position: fixed; bottom: 32px; left: 50%; transform: translate(-50%, 150px); background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--border); padding: 8px 8px 8px 24px; border-radius: 999px; display: flex; align-items: center; gap: 20px; z-index: 99999; box-shadow: var(--shadow-2xl); opacity: 0; transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); pointer-events: none; }
-    .sticky-cta.visible { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
-    [data-theme="dark"] .sticky-cta { background: rgba(15, 23, 42, 0.85); border-color: var(--border); }
-    .sticky-cta span { font-weight: 700; font-size: 14px; color: var(--text-primary); }
-    .sticky-cta .btn-primary { padding: 10px 24px; font-size: 13px; }
+    .btn-primary { background: var(--primary-gradient); color: white; border: none; padding: 14px 32px; border-radius: var(--radius-full); font-weight: 700; font-size: 15px; cursor: pointer; box-shadow: 0 10px 20px rgba(37, 99, 235, 0.2); display: inline-flex; align-items: center; gap: 10px; transition: all var(--transition-base); text-decoration: none; }
+    .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 15px 30px rgba(37, 99, 235, 0.3); }
+    .btn-primary:active { transform: translateY(-1px); }
 
     /* ==================== HERO ==================== */
-    .hero { position: relative; padding: 220px 0 80px; display: flex; flex-direction: column; align-items: center; text-align: center; overflow: hidden; }
+    .hero { position: relative; padding: 220px 0 120px; display: flex; flex-direction: column; align-items: center; text-align: center; overflow: hidden; }
     .hero-grid { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-image: linear-gradient(to right, var(--grid-color) 1px, transparent 1px), linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px); background-size: 50px 50px; transform: perspective(500px) rotateX(60deg) translateY(-100px) translateZ(-200px); animation: gridMove 20s linear infinite; z-index: -2; opacity: 0.6; }
     @keyframes gridMove { 0% { transform: perspective(500px) rotateX(60deg) translateY(0) translateZ(-200px); } 100% { transform: perspective(500px) rotateX(60deg) translateY(50px) translateZ(-200px); } }
     .hero-glow { position: absolute; top: var(--mouse-y, 50%); left: var(--mouse-x, 50%); transform: translate(-50%, -50%); width: 800px; height: 800px; background: radial-gradient(circle, rgba(37,99,235,0.15) 0%, transparent 60%); pointer-events: none; z-index: -1; transition: top 0.1s, left 0.1s; }
-    .hero-badge { display: inline-flex; align-items: center; gap: 8px; background: var(--surface); color: var(--text-primary); font-weight: 600; font-size: 13px; padding: 6px 16px; border-radius: 999px; margin-bottom: 24px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+    .hero-badge { display: inline-flex; align-items: center; gap: 8px; background: var(--surface); color: var(--text-primary); font-weight: 600; font-size: 13px; padding: 6px 16px; border-radius: var(--radius-full); margin-bottom: 24px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
     .hero-badge span.new { background: var(--success-light); color: var(--success-dark); padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 800; text-transform: uppercase; }
     .hero h1 { font-size: 72px; font-weight: 900; letter-spacing: -2.5px; line-height: 1.05; max-width: 900px; }
     .hero h1 span { background: var(--primary-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
     .hero p { font-size: 21px; color: var(--text-secondary); max-width: 660px; margin: 24px auto 40px; line-height: 1.6; }
     .hero-actions { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; align-items: center; }
-    .cmd-k-trigger { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; gap: 40px; box-shadow: var(--shadow-sm); transition: all 0.2s; color: var(--text-muted); font-size: 14px; font-weight: 600; }
+
+    /* Social Proof Bar */
+    .social-proof { padding: 0 0 80px; text-align: center; }
+    .social-proof p { font-size: 14px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 24px; }
+    .logo-cloud { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 40px; opacity: 0.6; }
+    .logo-cloud span { font-size: 24px; font-weight: 800; color: var(--text-secondary); letter-spacing: -0.5px; }
+
+    .cmd-k-trigger { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-full); padding: 12px 24px; display: flex; align-items: center; gap: 40px; box-shadow: var(--shadow-sm); transition: all 0.2s; color: var(--text-muted); font-size: 14px; font-weight: 600; cursor: pointer; }
     .cmd-k-trigger:hover { border-color: var(--primary); box-shadow: var(--shadow-md); transform: translateY(-1px); }
     .cmd-k-trigger kbd { background: var(--surface-secondary); border: 1px solid var(--border); padding: 4px 8px; border-radius: 6px; font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--text-primary); }
-
-    /* ==================== INTEGRATIONS TRUST BAR ==================== */
-    .integration-section { text-align: center; padding: 40px 0; border-bottom: 1px solid var(--border); border-top: 1px solid var(--border); background: var(--surface); margin-bottom: 80px; }
-    .integration-section p { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 24px; }
-    .integration-logos { display: flex; justify-content: center; gap: 48px; flex-wrap: wrap; opacity: 0.6; }
-    .integration-logos span { font-size: 18px; font-weight: 700; color: var(--text-secondary); display: flex; align-items: center; gap: 8px; }
 
     /* ==================== COMMAND PALETTE MODAL ==================== */
     .cmd-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(8px); z-index: 99999; display: flex; align-items: flex-start; justify-content: center; padding-top: 15vh; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
     .cmd-modal-overlay.active { opacity: 1; pointer-events: auto; }
-    .cmd-modal { width: 100%; max-width: 600px; background: var(--surface); border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); overflow: hidden; transform: scale(0.95) translateY(-20px); transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .cmd-modal { width: 100%; max-width: 600px; background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: var(--shadow-2xl); overflow: hidden; transform: scale(0.95) translateY(-20px); transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
     .cmd-modal-overlay.active .cmd-modal { transform: scale(1) translateY(0); }
     
     .cmd-input-area { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
     .cmd-input-area input { flex: 1; border: none; background: transparent; font-size: 18px; color: var(--text-primary); outline: none; font-family: var(--font-sans); }
     .cmd-results { max-height: 350px; overflow-y: auto; padding: 12px 0; }
-    .cmd-item { padding: 12px 20px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: background 0.1s; }
-    .cmd-item:hover, .cmd-item.selected { background: var(--surface-secondary); }
-    .cmd-item .icon { width: 32px; height: 32px; background: var(--surface-tertiary); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; border: 1px solid var(--border); }
-    .cmd-item .text { font-weight: 600; font-size: 14px; color: var(--text-primary); }
-    .cmd-item .category { font-size: 11px; color: var(--text-muted); margin-left: auto; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }
+    .cmd-item { padding: 12px 20px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: background 0.1s; outline: none; }
+    .cmd-item:hover, .cmd-item.selected { background: var(--surface-secondary); border-left: 3px solid var(--primary); }
+    .cmd-item .icon { width: 32px; height: 32px; background: var(--surface-tertiary); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-size: 16px; border: 1px solid var(--border); flex-shrink: 0; }
+    .cmd-item .text { font-weight: 600; font-size: 14px; color: var(--text-primary); flex: 1; }
+    .cmd-item .category { font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; background: var(--surface-tertiary); padding: 2px 8px; border-radius: 4px; }
 
     /* ==================== GLOBAL LAYOUT UTILS ==================== */
-    .section-padding { padding: 80px 0; }
+    .section-padding { padding: 120px 0; }
     .section-title { font-size: 40px; font-weight: 800; text-align: center; letter-spacing: -1px; margin-bottom: 16px; color: var(--text-primary); }
     .section-sub { text-align: center; color: var(--text-secondary); font-size: 18px; max-width: 620px; margin: 0 auto 56px; }
 
     /* ==================== BENTO BOX GRID ==================== */
     .bento-grid { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 280px; gap: 24px; }
-    .bento-card { background: var(--surface); border-radius: 32px; padding: 32px; box-shadow: var(--shadow-sm); border: 1px solid var(--border); display: flex; flex-direction: column; position: relative; overflow: hidden; transition: all 0.3s; }
+    .bento-card { background: var(--surface); border-radius: var(--radius-2xl); padding: 32px; box-shadow: var(--shadow-sm); border: 1px solid var(--border); display: flex; flex-direction: column; position: relative; overflow: hidden; transition: all var(--transition-base); cursor: pointer; }
     .bento-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-xl); border-color: var(--primary); }
-    
-    /* Inner Glow on Hover */
-    .bento-card::after { content: ''; position: absolute; inset: 0; background: radial-gradient(800px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(255,255,255,0.06), transparent 40%); opacity: 0; transition: opacity 0.3s; z-index: 1; pointer-events: none; }
-    .bento-card:hover::after { opacity: 1; }
-
     .bento-large { grid-column: span 2; grid-row: span 2; }
     .bento-wide { grid-column: span 2; grid-row: span 1; }
     .bento-tall { grid-column: span 1; grid-row: span 2; }
     .bento-small { grid-column: span 1; grid-row: span 1; }
-    .bento-icon { font-size: 32px; margin-bottom: 16px; width: 56px; height: 56px; background: var(--surface-tertiary); border-radius: 16px; display: flex; align-items: center; justify-content: center; z-index: 2; }
+    .bento-icon { font-size: 32px; margin-bottom: 16px; width: 56px; height: 56px; background: var(--surface-tertiary); border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: center; z-index: 2; }
     .bento-card h3 { font-size: 22px; font-weight: 800; margin-bottom: 12px; color: var(--text-primary); letter-spacing: -0.5px; z-index: 2;}
     .bento-card p { color: var(--text-secondary); font-size: 15px; line-height: 1.6; z-index: 2; }
     .bento-bg-art { position: absolute; bottom: 0; right: 0; font-size: 150px; opacity: 0.05; transform: translate(20%, 20%); z-index: 1; pointer-events: none; transition: transform 0.5s; }
     .bento-card:hover .bento-bg-art { transform: translate(10%, 10%) scale(1.1); }
 
     /* ==================== INTERACTIVE USE CASE DIRECTORY ==================== */
-    .directory-toolbar { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; background: var(--surface); padding: 16px; border-radius: 20px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
-    .dir-search { flex: 1; min-width: 250px; display: flex; align-items: center; background: var(--surface-secondary); padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border); transition: border 0.2s; }
-    .dir-search:focus-within { border-color: var(--primary); }
+    .directory-toolbar { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 32px; flex-wrap: wrap; background: var(--surface); padding: 16px; border-radius: var(--radius-xl); border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+    .dir-search { flex: 1; min-width: 250px; display: flex; align-items: center; background: var(--surface-secondary); padding: 12px 16px; border-radius: var(--radius-md); border: 1px solid var(--border); transition: border 0.2s; }
+    .dir-search:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
     .dir-search input { border: none; background: transparent; width: 100%; outline: none; font-size: 15px; color: var(--text-primary); font-family: var(--font-sans); margin-left: 10px; }
     
     .dir-filters { display: flex; gap: 8px; flex-wrap: wrap; }
-    .dir-filter-btn { padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; background: var(--surface-secondary); border: 1px solid var(--border); color: var(--text-secondary); cursor: pointer; transition: all 0.2s; }
+    .dir-filter-btn { padding: 8px 16px; border-radius: var(--radius-full); font-size: 13px; font-weight: 700; background: var(--surface-secondary); border: 1px solid var(--border); color: var(--text-secondary); cursor: pointer; transition: all 0.2s; }
     .dir-filter-btn:hover { background: var(--surface-tertiary); color: var(--text-primary); }
-    .dir-filter-btn.active { background: var(--primary-light); color: var(--primary-dark); border-color: var(--primary); }
+    .dir-filter-btn.active { background: var(--primary-light); color: var(--primary); border-color: var(--primary); }
 
     .directory-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 20px; }
-    .dir-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 24px; display: flex; flex-direction: column; transition: all 0.3s; box-shadow: var(--shadow-sm); position: relative; overflow: hidden; animation: fadeUp 0.4s ease forwards; opacity: 0; transform: translateY(20px); }
+    .dir-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: 24px; display: flex; flex-direction: column; transition: all var(--transition-base); box-shadow: var(--shadow-sm); position: relative; overflow: hidden; animation: fadeUp 0.4s ease forwards; opacity: 0; transform: translateY(20px); }
     .dir-card:hover { transform: translateY(-4px) !important; box-shadow: var(--shadow-lg); border-color: var(--primary); }
     
     .dir-header { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
-    .dir-icon { width: 48px; height: 48px; background: var(--surface-secondary); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; border: 1px solid var(--border); }
+    .dir-icon { width: 48px; height: 48px; background: var(--surface-secondary); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-size: 24px; border: 1px solid var(--border); flex-shrink: 0; }
     .dir-title h3 { font-size: 18px; font-weight: 800; color: var(--text-primary); margin: 0 0 4px 0; line-height: 1.2; }
-    .dir-badge { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); background: var(--primary-light); padding: 2px 8px; border-radius: 12px; display: inline-block; }
+    .dir-badge { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); background: var(--primary-light); padding: 2px 8px; border-radius: var(--radius-full); display: inline-block; }
     
     .dir-desc { font-size: 14px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 16px; flex: 1; }
     
-    .dir-usecase { background: var(--surface-secondary); padding: 16px; border-radius: 12px; border: 1px dashed var(--border); position: relative; margin-bottom: 20px; }
+    .dir-usecase { background: var(--surface-secondary); padding: 16px; border-radius: var(--radius-md); border: 1px dashed var(--border); position: relative; margin-bottom: 20px; transition: background 0.2s, border-color 0.2s; }
+    .dir-card:hover .dir-usecase { background: var(--surface); border-color: var(--primary); }
     .dir-usecase::before { content: "💡 USE CASE"; font-size: 10px; font-weight: 800; color: var(--warning); position: absolute; top: -8px; left: 16px; background: var(--surface); padding: 0 8px; border-radius: 4px; border: 1px solid var(--border); }
     .dir-usecase p { font-size: 13px; color: var(--text-primary); margin: 0; line-height: 1.5; font-style: italic; }
 
     .dir-action { margin-top: auto; }
-    .dir-btn { width: 100%; padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 700; background: var(--surface); border: 1px solid var(--border); color: var(--text-primary); cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
-    .dir-btn:hover { background: var(--primary-gradient); color: white; border-color: transparent; }
+    .dir-btn { width: 100%; padding: 12px; border-radius: var(--radius-md); font-size: 14px; font-weight: 700; background: var(--surface); border: 1px solid var(--border); color: var(--text-primary); cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .dir-btn:hover { background: var(--primary-gradient); color: white; border-color: transparent; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); }
 
-    /* Toast Notification for Demos */
-    #demo-toast { position: fixed; bottom: 24px; right: 24px; background: var(--success); color: white; padding: 16px 24px; border-radius: 12px; font-weight: 700; font-size: 14px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 12px; z-index: 999999; transform: translateY(100px); opacity: 0; transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
-    #demo-toast.show { transform: translateY(0); opacity: 1; }
-
-    /* ==================== MAC BROWSER MOCKUP SHOWCASE ==================== */
-    .showcase-section { display: grid; grid-template-columns: 1fr 1.5fr; gap: 40px; align-items: center; margin-top: 40px; }
-    .showcase-tabs { display: flex; flex-direction: column; gap: 12px; }
-    .showcase-tab { padding: 20px; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 16px; cursor: pointer; transition: all 0.2s; }
-    .showcase-tab h4 { font-size: 18px; font-weight: 800; color: var(--text-primary); margin-bottom: 6px; }
-    .showcase-tab p { font-size: 14px; color: var(--text-secondary); margin: 0; }
-    .showcase-tab:hover { background: var(--surface-tertiary); }
-    .showcase-tab.active { background: var(--surface); border-color: var(--border); box-shadow: var(--shadow-sm); }
+    /* ==================== TOOL DEMO MODAL (LIVE PREVIEWS) ==================== */
+    .tool-demo-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); z-index: 999999; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s; padding: 20px; }
+    .tool-demo-overlay.active { opacity: 1; pointer-events: auto; }
+    .tool-demo-window { width: 100%; max-width: 900px; background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: var(--shadow-2xl); overflow: hidden; transform: scale(0.95) translateY(20px); transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); display: flex; flex-direction: column; max-height: 85vh; }
+    .tool-demo-overlay.active .tool-demo-window { transform: scale(1) translateY(0); }
     
-    .showcase-display { background: var(--surface); border-radius: 16px; border: 1px solid var(--border); box-shadow: var(--shadow-2xl); overflow: hidden; display: flex; flex-direction: column; height: 450px; }
-    .browser-topbar { background: var(--surface-secondary); padding: 12px 16px; display: flex; align-items: center; border-bottom: 1px solid var(--border); gap: 16px; }
+    .browser-topbar { background: var(--surface-tertiary); padding: 12px 16px; display: flex; align-items: center; border-bottom: 1px solid var(--border); gap: 16px; flex-shrink: 0; }
     .browser-dots { display: flex; gap: 6px; }
     .browser-dots span { width: 12px; height: 12px; border-radius: 50%; }
     .browser-dots .r { background: #FF5F56; } .browser-dots .y { background: #FFBD2E; } .browser-dots .g { background: #27C93F; }
-    .browser-url { background: var(--surface); border: 1px solid var(--border); padding: 6px 16px; border-radius: 8px; font-size: 12px; color: var(--text-muted); font-family: var(--font-mono); flex: 1; text-align: center; }
+    .browser-url { background: var(--surface); border: 1px solid var(--border); padding: 6px 16px; border-radius: var(--radius-md); font-size: 12px; font-weight: bold; color: var(--text-primary); font-family: var(--font-sans); flex: 1; text-align: center; }
+    .close-demo { background: transparent; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer; line-height: 1; padding: 0 8px; transition: color 0.2s; }
+    .close-demo:hover { color: var(--error); }
     
-    .showcase-content-area { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #0F172A; }
-    .showcase-content { position: absolute; inset: 0; padding: 32px; opacity: 0; transform: translateY(20px); transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); display: flex; flex-direction: column; justify-content: center; }
-    .showcase-content.active { opacity: 1; transform: translateY(0); }
-
-    .mock-code { font-family: var(--font-mono); font-size: 13px; color: #94A3B8; line-height: 1.6; }
-    .mock-code span.blue { color: #60A5FA; } .mock-code span.green { color: #34D399; } .mock-code span.yellow { color: #FBBF24; }
+    .tool-demo-body { padding: 32px; overflow-y: auto; flex: 1; background: var(--surface-secondary); }
+    .mock-input { padding: 12px 16px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface); color: var(--text-primary); outline: none; font-size: 14px; width: 100%; font-family: var(--font-sans); transition: border 0.2s; }
+    .mock-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+    .mock-btn { padding: 12px 24px; background: var(--primary); color: white; border: none; border-radius: var(--radius-md); font-weight: bold; font-size: 14px; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+    .mock-btn:hover { background: var(--primary-hover); box-shadow: var(--shadow-md); }
+    .mock-btn-secondary { background: var(--surface); color: var(--text-primary); border: 1px solid var(--border); }
+    .mock-btn-secondary:hover { background: var(--surface-tertiary); box-shadow: var(--shadow-sm); }
+    .mock-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 20px; box-shadow: var(--shadow-sm); }
 
     /* ==================== ANIMATION CLASSES ==================== */
     .reveal { opacity: 0; transform: translateY(40px); transition: all 0.8s cubic-bezier(0.5, 0, 0, 1); }
@@ -213,10 +208,12 @@
     @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
 
     /* ==================== CTA & FAT FOOTER ==================== */
-    .cta { background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%); color: white; padding: 100px 40px; border-radius: 40px; text-align: center; position: relative; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); margin: 80px auto 120px; max-width: 1000px; border: 1px solid #334155; }
+    .cta { background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%); color: white; padding: 100px 40px; border-radius: 40px; text-align: center; position: relative; overflow: hidden; box-shadow: var(--shadow-2xl); margin: 80px auto 120px; max-width: 1000px; border: 1px solid #334155; }
+    .cta::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle at 30% 70%, rgba(37,99,235,0.2) 0%, transparent 50%); z-index: 0; }
     .cta h2 { font-size: 48px; font-weight: 800; letter-spacing: -1.5px; margin-bottom: 20px; z-index: 2; position: relative; }
     .cta p { font-size: 20px; color: #94A3B8; max-width: 600px; margin: 0 auto 40px; line-height: 1.6; z-index: 2; position: relative; }
     .cta .btn-primary { background: #FFFFFF; color: #0F172A; font-size: 18px; padding: 18px 48px; z-index: 2; position: relative; }
+    .cta .btn-primary:hover { background: #F1F5F9; box-shadow: 0 20px 40px rgba(255,255,255,0.2); }
     
     .fat-footer { background: var(--surface); border-top: 1px solid var(--border); padding: 80px 0 40px; }
     .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; margin-bottom: 60px; }
@@ -226,15 +223,20 @@
     .footer-col a { color: var(--text-secondary); text-decoration: none; font-size: 14px; font-weight: 500; transition: color 0.2s; }
     .footer-col a:hover { color: var(--primary); }
     
-    .newsletter-box { background: var(--surface-secondary); padding: 4px; border-radius: 999px; border: 1px solid var(--border); display: flex; max-width: 350px; }
+    .newsletter-box { background: var(--surface-secondary); padding: 4px; border-radius: var(--radius-full); border: 1px solid var(--border); display: flex; max-width: 350px; transition: border-color 0.2s; }
+    .newsletter-box:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
     .newsletter-box input { border: none; background: transparent; padding: 10px 16px; flex: 1; outline: none; font-size: 14px; color: var(--text-primary); }
-    .newsletter-box button { background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 999px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+    .newsletter-box button { background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: var(--radius-full); font-weight: 700; cursor: pointer; transition: all 0.2s; }
     .newsletter-box button:hover { background: var(--primary-dark); }
 
     .footer-bottom { border-top: 1px solid var(--border); padding-top: 24px; display: flex; justify-content: space-between; align-items: center; color: var(--text-muted); font-size: 13px; font-weight: 500; flex-wrap: wrap; gap: 16px; }
     .social-links { display: flex; gap: 16px; }
     .social-links a { color: var(--text-muted); font-size: 20px; transition: color 0.2s; text-decoration: none; }
     .social-links a:hover { color: var(--primary); }
+
+    /* Focus visible styles for accessibility */
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+    .cmd-item:focus-visible { outline: none; background: var(--surface-secondary); border-left: 3px solid var(--primary); }
 
     /* RESPONSIVE */
     @media (max-width: 1024px) {
@@ -243,68 +245,79 @@
       .bento-tall, .bento-small { grid-column: span 1; grid-row: span 1; }
       .directory-grid { grid-template-columns: 1fr 1fr; }
       .footer-grid { grid-template-columns: 1fr 1fr; }
-      .showcase-section { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 56px; }
     }
     @media (max-width: 768px) {
       .bento-grid { grid-template-columns: 1fr; }
       .bento-large, .bento-wide, .bento-tall, .bento-small { grid-column: span 1; grid-row: span 1; }
-      .hero h1 { font-size: 48px; }
+      .hero h1 { font-size: 40px; letter-spacing: -1px; }
       .nav { display: none; }
-      .header-inner { justify-content: center; }
+      .header { justify-content: center; }
       .theme-toggle { position: absolute; right: 20px; }
       .directory-grid { grid-template-columns: 1fr; }
       .footer-grid { grid-template-columns: 1fr; }
-      .integration-logos { gap: 24px; }
+      .hero-actions { flex-direction: column; }
+      .cmd-k-trigger { gap: 20px; }
     }
   </style>
 </head>
 <body>
 
-  <div class="noise-overlay"></div>
-  <div class="cursor-dot" id="cursor-dot"></div>
-  <div class="cursor-outline" id="cursor-outline"></div>
+  <div class="noise-overlay" aria-hidden="true"></div>
+  <div class="cursor-dot" id="cursor-dot" aria-hidden="true"></div>
+  <div class="cursor-outline" id="cursor-outline" aria-hidden="true"></div>
 
-  <div class="ambient-orb orb-1"></div>
-  <div class="ambient-orb orb-2"></div>
-  <div id="scroll-progress"></div>
+  <div class="ambient-orb orb-1" aria-hidden="true"></div>
+  <div class="ambient-orb orb-2" aria-hidden="true"></div>
+  <div id="scroll-progress" aria-hidden="true"></div>
 
-  <div class="cmd-modal-overlay" id="cmd-modal">
+  <!-- Command Palette Modal -->
+  <div class="cmd-modal-overlay" id="cmd-modal" role="dialog" aria-modal="true" aria-label="Search tools command palette">
     <div class="cmd-modal">
       <div class="cmd-input-area">
-        <span style="font-size: 20px; color: var(--text-muted);">🔍</span>
-        <input type="text" id="cmd-input" placeholder="Search 90+ tools...">
+        <span style="font-size: 20px; color: var(--text-muted);" aria-hidden="true">🔍</span>
+        <input type="text" id="cmd-input" placeholder="Search 90+ tools..." aria-label="Search for a tool">
         <kbd style="font-family: var(--font-mono); font-size: 10px; background: var(--surface-tertiary); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border); color: var(--text-muted);">ESC</kbd>
       </div>
-      <div class="cmd-results" id="cmd-results" style="max-height: 350px; overflow-y: auto; padding: 12px 0;"></div>
+      <div class="cmd-results" id="cmd-results" style="max-height: 350px; overflow-y: auto; padding: 12px 0;" role="listbox"></div>
     </div>
   </div>
 
-  <div id="demo-toast"><span>🚀</span> <span id="demo-toast-msg">Feature launched in demo mode!</span></div>
-
-  <div class="sticky-cta" id="sticky-cta" style="position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 100px); background: rgba(255,255,255,0.8); backdrop-filter: blur(12px); border: 1px solid var(--border); padding: 8px 8px 8px 20px; border-radius: 999px; display: flex; align-items: center; gap: 16px; z-index: 999; box-shadow: var(--shadow-xl); opacity: 0; transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);">
-     <span style="font-size: 14px; font-weight: 700; color: var(--text-primary);">Ready to optimize?</span>
-     <button class="btn-primary clickable" style="padding: 10px 20px; font-size: 13px; margin:0;" onclick="alert('Proceed to Chrome Extensions > Developer Mode > Load Unpacked')">Download Free</button>
+  <!-- Tool Demo Modal -->
+  <div class="tool-demo-overlay" id="tool-demo-modal" role="dialog" aria-modal="true" aria-label="Live tool demo">
+    <div class="tool-demo-window">
+      <div class="browser-topbar">
+        <div class="browser-dots" aria-hidden="true"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+        <div class="browser-url" id="demo-modal-title" aria-live="polite">Tool Name</div>
+        <button class="close-demo" id="close-demo-btn" aria-label="Close demo modal">×</button>
+      </div>
+      <div class="tool-demo-body gdi-scrollbar" id="demo-modal-content">
+         <!-- Demo content injected by JS -->
+      </div>
+    </div>
   </div>
 
+  <!-- Header -->
   <div class="header-wrapper" id="header-wrapper">
     <header class="header" id="header">
-      <div class="logo clickable" onclick="window.scrollTo(0,0)">
-        <div class="logo-icon">🛠️</div>
+      <a href="#" class="logo clickable" onclick="window.scrollTo(0,0)" aria-label="SEO Tools Pro Home">
+        <div class="logo-icon" aria-hidden="true">🛠️</div>
         <span id="header-logo-text">SEO Tools Pro</span>
-      </div>
-      <nav class="nav" id="header-nav">
+      </a>
+      <nav class="nav" id="header-nav" aria-label="Main navigation">
         <a href="#features" class="clickable">Features</a>
         <a href="#directory" class="clickable">Tool Directory</a>
-        <button class="theme-toggle clickable" id="theme-toggle" title="Toggle Dark Mode">🌙</button>
+        <button class="theme-toggle clickable" id="theme-toggle" title="Toggle Dark Mode" aria-label="Toggle dark mode">🌙</button>
         <a href="guide.html" class="clickable" style="color: var(--text-secondary); font-weight: 600;">Docs</a>
       </nav>
     </header>
   </div>
 
   <main>
+    <!-- Hero Section -->
     <div class="hero" id="hero-section">
-      <div class="hero-grid"></div>
-      <div class="hero-glow" id="hero-glow"></div>
+      <div class="hero-grid" aria-hidden="true"></div>
+      <div class="hero-glow" id="hero-glow" aria-hidden="true"></div>
       <div class="container reveal active">
         <div class="hero-badge">
           <span class="new">V5.0</span>
@@ -314,103 +327,30 @@
         <p>Consolidate your entire workflow. AI-powered prospecting, local CRM databases, technical audits, and a floating intelligence widget—all inside one extension.</p>
         <div class="hero-actions">
           <a href="#download" class="btn-gradient-border clickable">⬇️ Install Extension</a>
-          <div class="cmd-k-trigger clickable" id="cmd-trigger" style="background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 12px 24px; display: flex; align-items: center; gap: 20px; box-shadow: var(--shadow-sm); cursor: pointer; color: var(--text-muted); font-size: 15px; font-weight:600;">
-            <span>Search 90+ tools...</span> <kbd style="background: var(--surface-secondary); border: 1px solid var(--border); padding: 4px 8px; border-radius: 6px; font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--text-primary);">⌘ K</kbd>
+          <div class="cmd-k-trigger clickable" id="cmd-trigger" tabindex="0" role="button" aria-label="Search tools (Command+K)">
+            <span>Search 90+ tools...</span> <kbd>⌘ K</kbd>
           </div>
         </div>
       </div>
     </div>
 
-    <div class="integration-section reveal">
-       <div class="container">
-           <p style="font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 24px;">Powered by & Integrated With</p>
-           <div style="display: flex; justify-content: center; gap: 48px; flex-wrap: wrap; opacity: 0.6;">
-              <span style="font-size: 18px; font-weight: 700; color: var(--text-secondary); display: flex; align-items: center; gap: 8px;">🌐 Google Chrome</span>
-              <span style="font-size: 18px; font-weight: 700; color: var(--text-secondary); display: flex; align-items: center; gap: 8px;">🌊 Microsoft Edge</span>
-              <span style="font-size: 18px; font-weight: 700; color: var(--text-secondary); display: flex; align-items: center; gap: 8px;">✨ Gemini AI</span>
-              <span style="font-size: 18px; font-weight: 700; color: var(--text-secondary); display: flex; align-items: center; gap: 8px;">⚡ Groq</span>
-              <span style="font-size: 18px; font-weight: 700; color: var(--text-secondary); display: flex; align-items: center; gap: 8px;">📷 Pexels</span>
-              <span style="font-size: 18px; font-weight: 700; color: var(--text-secondary); display: flex; align-items: center; gap: 8px;">🎨 Pixabay</span>
-           </div>
-       </div>
-    </div>
-
-    <div class="container section-padding" id="showcase">
-      <h2 class="section-title reveal">See it in action.</h2>
-      <p class="section-sub reveal">Experience the power of local execution. Click the tabs below to explore the architecture behind the extension.</p>
-      
-      <div class="showcase-section reveal">
-        <div class="showcase-tabs">
-          <button class="showcase-tab active clickable" data-target="sc-ai">
-            <h4>🧠 Contextual AI Generation</h4>
-            <p>Instantly prompt Gemini or Groq to rewrite pitches, analyze gaps, or generate meta tags based on the live DOM.</p>
-          </button>
-          <button class="showcase-tab clickable" data-target="sc-crm">
-            <h4>🗄️ Zero-Latency Local CRM</h4>
-            <p>Manage thousands of outreach targets with zero loading screens using IndexedDB local storage.</p>
-          </button>
-          <button class="showcase-tab clickable" data-target="sc-widget">
-            <h4>🎈 Hover Intelligence Widget</h4>
-            <p>A floating bar that flags toxic PBNs and analyzes live indexing status as you browse.</p>
-          </button>
-          <button class="showcase-tab clickable" data-target="sc-tech">
-            <h4>⚡ Technical Diagnostics</h4>
-            <p>Fire 1-click core audits, map visual link graphs, check for redirect loops, and extract entities.</p>
-          </button>
-        </div>
-        
-        <div class="showcase-display">
-          <div class="browser-topbar">
-            <div class="browser-dots"><span class="r"></span><span class="y"></span><span class="g"></span></div>
-            <div class="browser-url">seotoolspro.app/workspace</div>
-          </div>
-          <div class="showcase-content-area">
-            <div class="showcase-content active" id="sc-ai">
-              <div class="mock-code">
-                <span class="blue">const</span> payload = {<br>
-                &nbsp;&nbsp;action: <span class="green">'askGemini'</span>,<br>
-                &nbsp;&nbsp;prompt: <span class="green">'Analyze this text and generate an optimized Title Tag'</span>,<br>
-                &nbsp;&nbsp;context: <span class="yellow">document.body.innerText</span><br>
-                };<br><br>
-                <span class="blue">await</span> chrome.runtime.sendMessage(payload);<br>
-                <br>
-                <span style="color:#10B981;">// Output: ✅ "10 Proven SEO Strategies for 2026"</span>
-              </div>
-            </div>
-            <div class="showcase-content" id="sc-crm">
-               <div style="width: 100%; display: flex; flex-direction: column; gap: 8px;">
-                 <div style="display:flex; justify-content:space-between; background:#1E293B; padding:12px; border-radius:8px; color:white; font-size:12px; font-weight:bold;">
-                   <span>example.com</span> <span style="color:#4ADE80;">✅ Approved</span>
-                 </div>
-                 <div style="display:flex; justify-content:space-between; background:#1E293B; padding:12px; border-radius:8px; color:white; font-size:12px; font-weight:bold;">
-                   <span>spam-network.org</span> <span style="color:#F87171;">🏴 Toxic PBN</span>
-                 </div>
-                 <div style="display:flex; justify-content:space-between; background:#1E293B; padding:12px; border-radius:8px; color:white; font-size:12px; font-weight:bold;">
-                   <span>tech-blog.net</span> <span style="color:#60A5FA;">📨 Outreached</span>
-                 </div>
-               </div>
-            </div>
-            <div class="showcase-content" id="sc-widget">
-               <div style="background:#1E293B; padding:16px 24px; border-radius:50px; display:flex; gap:16px; align-items:center; border:1px solid #334155;">
-                 <span style="background:#2563EB; color:white; padding:4px 12px; border-radius:20px; font-size:10px; font-weight:bold;">IN DB: $150</span>
-                 <span style="color:#94A3B8; font-size:12px; font-weight:bold;">Score: <span style="color:#4ADE80;">98/100</span></span>
-                 <span style="color:#94A3B8; font-size:12px; font-weight:bold;">Indexable: <span style="color:#4ADE80;">YES</span></span>
-               </div>
-            </div>
-            <div class="showcase-content" id="sc-tech">
-               <div style="width: 100%; display: flex; flex-direction: column; gap: 8px;">
-                 <div style="font-family:monospace; color:#94A3B8; font-size:12px; border-bottom:1px solid #334155; padding-bottom:8px; margin-bottom:8px;">> RUNNING DIAGNOSTICS...</div>
-                 <div style="color:#4ADE80; font-family:monospace; font-size:13px; font-weight:bold;">[PASS] Canonical matches URL</div>
-                 <div style="color:#F87171; font-family:monospace; font-size:13px; font-weight:bold;">[FAIL] 14 Images missing alt text</div>
-                 <div style="color:#FBBF24; font-family:monospace; font-size:13px; font-weight:bold;">[WARN] H1 Tag duplicated</div>
-                 <div style="color:#60A5FA; font-family:monospace; font-size:13px; font-weight:bold;">[INFO] 42 Internal Links mapped</div>
-               </div>
-            </div>
-          </div>
-        </div>
+    <!-- Social Proof Section -->
+    <div class="container social-proof reveal">
+      <p>Trusted by Industry Leaders</p>
+      <div class="logo-cloud">
+        <span>SearchWorks</span>
+        <span style="font-weight: 300; color: var(--text-muted);">●</span>
+        <span>Semrush</span>
+        <span style="font-weight: 300; color: var(--text-muted);">●</span>
+        <span>Ahrefs</span>
+        <span style="font-weight: 300; color: var(--text-muted);">●</span>
+        <span>Moz</span>
+        <span style="font-weight: 300; color: var(--text-muted);">●</span>
+        <span>Google</span>
       </div>
     </div>
 
+    <!-- Features Bento Grid -->
     <div class="container section-padding" id="features">
       <h2 class="section-title reveal">Everything you need to dominate.</h2>
       <p class="section-sub reveal">We replaced 10 different SaaS subscriptions with a single, lightning-fast browser extension running entirely on your local machine.</p>
@@ -421,7 +361,7 @@
           <h3>Context-Aware AI Engine</h3>
           <p>Scans the live DOM to generate highly personalized outreach pitches, click-optimized meta tags, and semantic topic maps tailored to the exact page you're viewing.</p>
           <div class="bento-bg-art">🧠</div>
-          <div style="margin-top: auto; background: var(--surface); padding: 16px; border-radius: 12px; border: 1px solid var(--border); font-family: var(--font-mono); font-size: 12px; color: var(--success); z-index:2;">
+          <div style="margin-top: auto; background: var(--surface); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border); font-family: var(--font-mono); font-size: 12px; color: var(--success); z-index:2;">
             > Running Gemini Prompt...<br>
             > Analyzing DOM Headings...<br>
             > Output: 4 High-CTR Title Variations
@@ -451,30 +391,33 @@
       </div>
     </div>
 
+    <!-- Tool Directory -->
     <div class="container section-padding" id="directory">
       <h2 class="section-title reveal">The Complete 90+ Tool Directory</h2>
       <p class="section-sub reveal">Explore the massive suite of high-performance utilities included in the extension. Read their specific use cases and try the interactive demos.</p>
 
       <div class="directory-toolbar reveal">
         <div class="dir-search">
-          <span>🔍</span>
-          <input type="text" id="dir-search-input" class="clickable" placeholder="Search tools or use cases...">
+          <span aria-hidden="true">🔍</span>
+          <input type="text" id="dir-search-input" class="clickable" placeholder="Search tools or use cases..." aria-label="Search tools directory">
         </div>
-        <div class="dir-filters" id="dir-filters">
-          <button class="dir-filter-btn active clickable" data-filter="all">All Tools</button>
-          <button class="dir-filter-btn clickable" data-filter="Discovery">Discovery</button>
-          <button class="dir-filter-btn clickable" data-filter="Outreach">Outreach</button>
-          <button class="dir-filter-btn clickable" data-filter="Content">Content</button>
-          <button class="dir-filter-btn clickable" data-filter="Technical">Technical</button>
-          <button class="dir-filter-btn clickable" data-filter="Media">Media</button>
-          <button class="dir-filter-btn clickable" data-filter="System">System</button>
+        <div class="dir-filters" id="dir-filters" role="radiogroup" aria-label="Filter tools by category">
+          <button class="dir-filter-btn active clickable" data-filter="all" role="radio" aria-checked="true">All Tools</button>
+          <button class="dir-filter-btn clickable" data-filter="Discovery" role="radio" aria-checked="false">Discovery</button>
+          <button class="dir-filter-btn clickable" data-filter="Outreach" role="radio" aria-checked="false">Outreach</button>
+          <button class="dir-filter-btn clickable" data-filter="Content" role="radio" aria-checked="false">Content</button>
+          <button class="dir-filter-btn clickable" data-filter="Technical" role="radio" aria-checked="false">Technical</button>
+          <button class="dir-filter-btn clickable" data-filter="Media" role="radio" aria-checked="false">Media</button>
+          <button class="dir-filter-btn clickable" data-filter="System" role="radio" aria-checked="false">System</button>
         </div>
       </div>
 
       <div class="directory-grid reveal" id="directory-grid">
-        </div>
+        <!-- Populated by JS -->
+      </div>
     </div>
 
+    <!-- CTA Section -->
     <div class="container section-padding" id="download">
       <div class="cta reveal">
         <h2>Eliminate Browser Tab Chaos.</h2>
@@ -488,13 +431,13 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <div class="logo clickable" onclick="window.scrollTo(0,0)">
-            <div class="logo-icon">🛠️</div>
+          <a href="#" class="logo clickable" onclick="window.scrollTo(0,0)" aria-label="SEO Tools Pro Home">
+            <div class="logo-icon" aria-hidden="true">🛠️</div>
             <span>SEO Tools Pro</span>
-          </div>
+          </a>
           <p>The ultimate search marketing command center. Build, audit, and outreach directly from your browser without the bloated SaaS subscriptions.</p>
           <div class="newsletter-box clickable">
-            <input type="email" placeholder="Get extension updates...">
+            <input type="email" placeholder="Get extension updates..." aria-label="Email for updates">
             <button>Subscribe</button>
           </div>
         </div>
@@ -535,9 +478,9 @@
       <div class="footer-bottom">
         <div>© 2026 SEO Tools Pro. All rights reserved. Built locally.</div>
         <div class="social-links">
-          <a href="#" class="clickable">𝕏</a>
-          <a href="#" class="clickable">in</a>
-          <a href="#" class="clickable">🐙</a>
+          <a href="#" class="clickable" aria-label="Twitter / X">𝕏</a>
+          <a href="#" class="clickable" aria-label="LinkedIn">in</a>
+          <a href="#" class="clickable" aria-label="GitHub">🐙</a>
         </div>
       </div>
     </div>
@@ -550,7 +493,7 @@
       const cursorDot = document.getElementById('cursor-dot');
       const cursorOutline = document.getElementById('cursor-outline');
       const bindCursorHover = () => {
-        document.querySelectorAll('.clickable, button, a, select, input, .bento-card, .dir-card, .showcase-tab').forEach(el => {
+        document.querySelectorAll('.clickable, button, a, select, input, .bento-card, .dir-card, .showcase-tab, .close-demo').forEach(el => {
           el.removeEventListener('mouseenter', addCursorHover);
           el.removeEventListener('mouseleave', removeCursorHover);
           el.addEventListener('mouseenter', addCursorHover);
@@ -591,24 +534,23 @@
       const savedTheme = localStorage.getItem('site-theme');
       
       if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-        htmlEl.setAttribute('data-theme', 'dark'); themeToggle.textContent = '☀️';
+        htmlEl.setAttribute('data-theme', 'dark'); themeToggle.textContent = '☀️'; themeToggle.setAttribute('aria-label', 'Toggle light mode');
       }
 
       themeToggle.addEventListener('click', () => {
         if (htmlEl.getAttribute('data-theme') === 'dark') {
-          htmlEl.setAttribute('data-theme', 'light'); localStorage.setItem('site-theme', 'light'); themeToggle.textContent = '🌙';
+          htmlEl.setAttribute('data-theme', 'light'); localStorage.setItem('site-theme', 'light'); themeToggle.textContent = '🌙'; themeToggle.setAttribute('aria-label', 'Toggle dark mode');
         } else {
-          htmlEl.setAttribute('data-theme', 'dark'); localStorage.setItem('site-theme', 'dark'); themeToggle.textContent = '☀️';
+          htmlEl.setAttribute('data-theme', 'dark'); localStorage.setItem('site-theme', 'dark'); themeToggle.textContent = '☀️'; themeToggle.setAttribute('aria-label', 'Toggle light mode');
         }
       });
 
-      // 4. Dynamic Island Header, Scroll Progress & Sticky CTA
+      // 4. Dynamic Island Header & Scroll Progress
       const progressBar = document.getElementById('scroll-progress');
       const headerWrapper = document.getElementById('header-wrapper');
       const header = document.getElementById('header');
       const headerLogoText = document.getElementById('header-logo-text');
       const headerNav = document.getElementById('header-nav');
-      const stickyCta = document.getElementById('sticky-cta');
 
       window.addEventListener('scroll', () => {
         const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
@@ -621,13 +563,6 @@
         } else {
           header.classList.remove('scrolled');
           headerLogoText.style.display = 'block'; headerNav.style.display = 'flex';
-        }
-
-        // Show sticky CTA after scrolling past the hero
-        if (winScroll > 600) {
-            stickyCta.classList.add('visible');
-        } else {
-            stickyCta.classList.remove('visible');
         }
       });
 
@@ -685,6 +620,168 @@
       const dirSearch = document.getElementById('dir-search-input');
       const dirFilters = document.querySelectorAll('.dir-filter-btn');
 
+      // Modals
+      const demoModalOverlay = document.getElementById('tool-demo-modal');
+      const demoModalContent = document.getElementById('demo-modal-content');
+      const demoModalTitle = document.getElementById('demo-modal-title');
+      const demoCloseBtn = document.getElementById('close-demo-btn');
+
+      const closeDemoModal = () => {
+        demoModalOverlay.classList.remove('active');
+        demoModalOverlay.setAttribute('aria-hidden', 'true');
+        setTimeout(() => { demoModalContent.innerHTML = ''; }, 300);
+        document.body.style.overflow = '';
+      };
+
+      demoCloseBtn.addEventListener('click', closeDemoModal);
+      demoModalOverlay.addEventListener('click', (e) => {
+        if(e.target === demoModalOverlay) closeDemoModal();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && demoModalOverlay.classList.contains('active')) {
+          closeDemoModal();
+        }
+      });
+
+      // --- ENHANCED MOCKUP GENERATOR ---
+      const generateMockup = (t) => {
+        let html = `<div style="margin-bottom: 32px; padding-bottom: 16px; border-bottom: 1px solid var(--border);">
+            <h3 style="font-size: 24px; font-weight: 800; color: var(--text-primary); display:flex; align-items:center; gap:12px; margin-bottom: 8px;">
+               <span style="background: var(--primary-gradient); width: 36px; height: 36px; border-radius: 8px; display:flex; align-items:center; justify-content:center; color: white;">${t.icon}</span>
+               ${t.name}
+            </h3>
+            <p style="color: var(--text-secondary); font-size: 15px;">${t.desc}</p>
+            <span style="font-size: 11px; font-weight: 800; color: var(--primary); background: var(--primary-light); padding: 2px 10px; border-radius: var(--radius-full); text-transform: uppercase; letter-spacing: 0.5px;">${t.cat}</span>
+        </div>`;
+
+        if (t.cat === 'Discovery' || t.cat === 'Outreach') {
+            html += `
+            <div style="display:flex; gap:12px; margin-bottom: 24px;">
+                <input type="text" value="https://example.com/target-page" class="mock-input" placeholder="Enter URL to scan...">
+                <button class="mock-btn">Run Scanner</button>
+            </div>
+            <div class="mock-card" style="overflow: hidden;">
+                <div style="padding: 12px 16px; background: var(--surface-secondary); border-bottom: 1px solid var(--border); font-size: 12px; font-weight: bold; color: var(--text-secondary); display:flex; justify-content:space-between;">
+                    <span>Extracted Data</span>
+                    <span style="color: var(--success);">3 Matches Found</span>
+                </div>
+                <div style="padding: 16px; display:flex; flex-direction: column; gap: 8px;">
+                    <div style="display:flex; justify-content:space-between; padding: 12px; background: var(--surface-secondary); border-radius: var(--radius-md); border: 1px solid var(--border);">
+                        <span style="font-weight: 600; color: var(--text-primary); font-size:13px;">editor@example.com</span>
+                        <span style="color: var(--success); font-size: 11px; font-weight: bold; background: var(--success-light); padding: 2px 8px; border-radius: var(--radius-full);">Verified</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; padding: 12px; background: var(--surface-secondary); border-radius: var(--radius-md); border: 1px solid var(--border);">
+                        <span style="font-weight: 600; color: var(--text-primary); font-size:13px;">marketing@example.com</span>
+                        <span style="color: var(--warning); font-size: 11px; font-weight: bold; background: var(--warning-light); padding: 2px 8px; border-radius: var(--radius-full);">Catch-all</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; padding: 12px; background: var(--surface-secondary); border-radius: var(--radius-md); border: 1px solid var(--border);">
+                        <span style="font-weight: 600; color: var(--text-primary); font-size:13px;">support@example.com</span>
+                        <span style="color: var(--success); font-size: 11px; font-weight: bold; background: var(--success-light); padding: 2px 8px; border-radius: var(--radius-full);">Verified</span>
+                    </div>
+                </div>
+            </div>`;
+        } else if (t.cat === 'Content') {
+            html += `
+            <div style="display:flex; gap:20px; flex-wrap: wrap;">
+                <div style="flex:1; min-width: 280px;">
+                    <label style="font-size: 12px; font-weight: bold; color: var(--text-secondary); display:block; margin-bottom: 8px; text-transform:uppercase;">Input Prompt</label>
+                    <textarea class="mock-input" style="height: 200px; resize: vertical; line-height: 1.6;" placeholder="Paste your content or instructions here...">${t.useCase}</textarea>
+                </div>
+                <div style="flex:1; min-width: 280px;">
+                    <label style="font-size: 12px; font-weight: bold; color: var(--primary); display:block; margin-bottom: 8px; text-transform:uppercase;">✨ AI Output</label>
+                    <div style="height: 200px; padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--primary); background: var(--primary-light); color: var(--text-primary); overflow-y: auto; line-height: 1.6; font-size: 13px;">
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px; color: var(--primary);">
+                            <span style="background: var(--primary); width: 8px; height: 8px; border-radius: 50%; animation: pulse 1.5s infinite;"></span>
+                            <span style="font-weight: bold;">Generating variations...</span>
+                        </div>
+                        <p style="margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border);"><strong>Variation 1 (Curiosity):</strong><br>Unlock the secret strategy top SEOs use to 10x their outreach response rates...</p>
+                        <p style="margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border);"><strong>Variation 2 (Direct):</strong><br>Get 3x more guest post acceptances with this simple, 2-step framework...</p>
+                        <p><strong>Variation 3 (Data-driven):</strong><br>Data shows personalized pitches have a 47% higher open rate. Here's how to automate it.</p>
+                    </div>
+                </div>
+            </div>
+            <div style="margin-top: 20px; display:flex; gap: 12px;">
+                <button class="mock-btn">🪄 Regenerate</button>
+                <button class="mock-btn mock-btn-secondary">📋 Copy All</button>
+                <button class="mock-btn mock-btn-secondary">⬇️ Export CSV</button>
+            </div>`;
+        } else if (t.cat === 'Technical' || t.cat === 'System') {
+            html += `
+            <div style="display:flex; gap:12px; margin-bottom: 24px;">
+                <input type="text" value="https://client-site.com" class="mock-input" placeholder="Enter URL to audit...">
+                <button class="mock-btn">Run Diagnostics</button>
+            </div>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 24px;">
+                <div class="mock-card" style="text-align: center;">
+                    <div style="font-size: 40px; font-weight: 900; color: var(--success); margin-bottom: 4px; line-height:1;">98</div>
+                    <div style="font-size: 11px; font-weight: bold; color: var(--text-secondary); text-transform: uppercase;">Overall Score</div>
+                    <div style="margin-top: 8px; width: 100%; height: 4px; background: var(--surface-tertiary); border-radius: 2px; overflow: hidden;"><div style="width: 98%; height: 100%; background: var(--success); border-radius: 2px;"></div></div>
+                </div>
+                <div class="mock-card" style="text-align: center;">
+                    <div style="font-size: 40px; font-weight: 900; color: var(--error); margin-bottom: 4px; line-height:1;">12</div>
+                    <div style="font-size: 11px; font-weight: bold; color: var(--text-secondary); text-transform: uppercase;">Critical Issues</div>
+                </div>
+                <div class="mock-card" style="text-align: center;">
+                    <div style="font-size: 40px; font-weight: 900; color: var(--info); margin-bottom: 4px; line-height:1;">0.8s</div>
+                    <div style="font-size: 11px; font-weight: bold; color: var(--text-secondary); text-transform: uppercase;">Load Time</div>
+                </div>
+            </div>
+            <div class="mock-card">
+                <div style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin-bottom: 16px; text-transform: uppercase;">Diagnostic Logs</div>
+                <div style="font-family: var(--font-mono); font-size: 13px; color: var(--text-secondary); display:flex; flex-direction: column; gap: 10px;">
+                    <div style="color: var(--success); background: var(--success-light); padding: 8px 12px; border-radius: 6px;">[PASS] Canonical tag matches URL</div>
+                    <div style="color: var(--error); background: var(--error-light); padding: 8px 12px; border-radius: 6px;">[FAIL] Missing alt attributes on 4 images</div>
+                    <div style="color: var(--warning); background: var(--warning-light); padding: 8px 12px; border-radius: 6px;">[WARN] H1 tag length exceeds 60 characters</div>
+                    <div style="color: var(--success); background: var(--success-light); padding: 8px 12px; border-radius: 6px;">[PASS] Robots.txt allows crawling</div>
+                </div>
+            </div>`;
+        } else if (t.cat === 'Media') {
+            html += `
+            <div style="display:flex; gap:24px; flex-wrap: wrap;">
+                <div class="clickable mock-card" style="flex:1; min-width: 280px; border: 2px dashed var(--primary); display:flex; flex-direction: column; align-items:center; justify-content:center; height: 280px; background: var(--primary-light); color: var(--primary); font-weight: bold; text-align: center; cursor: pointer;">
+                    <span style="font-size: 48px; margin-bottom: 16px;">🖼️</span>
+                    <span style="font-size: 16px;">Drag & Drop Image Here</span>
+                    <span style="font-size: 12px; font-weight: normal; margin-top: 8px; opacity: 0.8;">Or click to browse files</span>
+                </div>
+                <div style="flex:1; min-width: 280px; display:flex; flex-direction: column; gap: 20px;">
+                    <div class="mock-card">
+                        <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:bold; color:var(--text-secondary); margin-bottom:12px;"><span>Compression</span> <span style="color:var(--primary);">85%</span></div>
+                        <input type="range" value="85" style="width:100%; accent-color: var(--primary);" class="clickable">
+                        <div style="display:flex; justify-content:space-between; margin-top: 4px; font-size:11px; color:var(--text-muted);"><span>Smaller File</span><span>Better Quality</span></div>
+                    </div>
+                    <div class="mock-card">
+                        <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:bold; color:var(--text-secondary); margin-bottom:8px; text-transform:uppercase;"><span>Output Format</span></div>
+                        <select class="mock-input clickable" style="width:100%;">
+                            <option>WebP (Next-Gen)</option>
+                            <option>JPEG</option>
+                            <option>PNG</option>
+                            <option>AVIF</option>
+                        </select>
+                    </div>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <button class="mock-btn mock-btn-secondary">Strip EXIF</button>
+                        <button class="mock-btn mock-btn-secondary">Add Watermark</button>
+                    </div>
+                    <button class="mock-btn" style="margin-top:auto; background: var(--success);">⬇️ Export Image</button>
+                </div>
+            </div>`;
+        } else {
+             html += `<div style="padding: 60px; text-align: center; color: var(--text-muted); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);">Interactive preview active.</div>`;
+        }
+
+        return html;
+      };
+
+      const openToolDemo = (t) => {
+        demoModalTitle.textContent = t.name;
+        demoModalContent.innerHTML = generateMockup(t);
+        demoModalOverlay.classList.add('active');
+        demoModalOverlay.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        bindCursorHover();
+      };
+
       const renderDirectory = (filterCat = 'all', query = '') => {
         dirGrid.innerHTML = '';
         let filtered = allToolsData;
@@ -719,31 +816,17 @@
               <p>${t.useCase}</p>
             </div>
             <div class="dir-action">
-              <button class="dir-btn clickable" data-tool="${t.name}">▶ Run Live Demo</button>
+              <button class="dir-btn clickable">▶ Run Live Demo</button>
             </div>
           `;
+          
+          // Bind Demo Open
+          card.querySelector('.dir-btn').addEventListener('click', () => openToolDemo(t));
+          
           dirGrid.appendChild(card);
         });
 
-        document.querySelectorAll('.dir-btn').forEach(btn => {
-          btn.addEventListener('click', (e) => {
-            const toolName = e.target.getAttribute('data-tool');
-            showDemoToast(`Simulating launch: <b>${toolName}</b>`);
-          });
-        });
-
         bindCursorHover(); 
-      };
-
-      // Toast Logic for Demos
-      const demoToast = document.getElementById('demo-toast');
-      const demoToastMsg = document.getElementById('demo-toast-msg');
-      let toastTimer;
-      const showDemoToast = (msg) => {
-        clearTimeout(toastTimer);
-        demoToastMsg.innerHTML = msg;
-        demoToast.classList.add('show');
-        toastTimer = setTimeout(() => demoToast.classList.remove('show'), 3000);
       };
 
       // Search & Filter Events
@@ -754,8 +837,9 @@
 
       dirFilters.forEach(btn => {
         btn.addEventListener('click', (e) => {
-          dirFilters.forEach(b => b.classList.remove('active'));
+          dirFilters.forEach(b => { b.classList.remove('active'); b.setAttribute('aria-checked', 'false'); });
           e.target.classList.add('active');
+          e.target.setAttribute('aria-checked', 'true');
           renderDirectory(e.target.getAttribute('data-filter'), dirSearch.value);
         });
       });
@@ -780,20 +864,38 @@
         filtered.forEach((t, index) => {
             const item = document.createElement('div');
             item.className = `cmd-item clickable ${index === 0 ? 'selected' : ''}`;
+            item.setAttribute('role', 'option');
+            item.setAttribute('aria-selected', index === 0 ? 'true' : 'false');
+            item.setAttribute('tabindex', '0');
             item.innerHTML = `
-              <div style="width: 32px; height: 32px; background: var(--surface-tertiary); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; border: 1px solid var(--border);">${t.icon}</div>
-              <div style="font-weight: 600; font-size: 15px; color: var(--text-primary);">${t.name}</div>
-              <div style="font-size: 11px; color: var(--text-muted); margin-left: auto; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">${t.cat}</div>
+              <div class="icon">${t.icon}</div>
+              <div class="text">${t.name}</div>
+              <div class="category">${t.cat}</div>
             `;
-            item.addEventListener('mouseenter', () => { document.querySelectorAll('.cmd-item').forEach(i => i.classList.remove('selected')); item.classList.add('selected'); });
-            item.addEventListener('click', () => { closeCmd(); showDemoToast(`Launching: <b>${t.name}</b>`); });
+            item.addEventListener('mouseenter', () => { 
+              document.querySelectorAll('.cmd-item').forEach(i => { i.classList.remove('selected'); i.setAttribute('aria-selected', 'false'); }); 
+              item.classList.add('selected'); 
+              item.setAttribute('aria-selected', 'true');
+            });
+            item.addEventListener('click', () => { closeCmd(); openToolDemo(t); });
             cmdResults.appendChild(item);
         });
         bindCursorHover();
       };
 
-      const openCmd = () => { cmdModal.classList.add('active'); cmdInput.focus(); renderCmdResults(); document.body.style.overflow = 'hidden'; };
-      const closeCmd = () => { cmdModal.classList.remove('active'); cmdInput.value = ''; document.body.style.overflow = ''; };
+      const openCmd = () => { 
+        cmdModal.classList.add('active'); 
+        cmdModal.setAttribute('aria-hidden', 'false');
+        cmdInput.focus(); 
+        renderCmdResults(); 
+        document.body.style.overflow = 'hidden'; 
+      };
+      const closeCmd = () => { 
+        cmdModal.classList.remove('active'); 
+        cmdModal.setAttribute('aria-hidden', 'true');
+        cmdInput.value = ''; 
+        document.body.style.overflow = ''; 
+      };
 
       cmdTrigger.addEventListener('click', openCmd);
       cmdModal.addEventListener('click', (e) => { if (e.target === cmdModal) closeCmd(); });
@@ -809,10 +911,18 @@
             
             if (e.key === 'ArrowDown') {
                 e.preventDefault();
-                if (selectedIdx < items.length - 1) { items[selectedIdx].classList.remove('selected'); items[selectedIdx + 1].classList.add('selected'); items[selectedIdx + 1].scrollIntoView({block: 'nearest'}); }
+                if (selectedIdx < items.length - 1) { 
+                  items[selectedIdx].classList.remove('selected'); items[selectedIdx].setAttribute('aria-selected', 'false');
+                  items[selectedIdx + 1].classList.add('selected'); items[selectedIdx + 1].setAttribute('aria-selected', 'true');
+                  items[selectedIdx + 1].scrollIntoView({block: 'nearest'}); 
+                }
             } else if (e.key === 'ArrowUp') {
                 e.preventDefault();
-                if (selectedIdx > 0) { items[selectedIdx].classList.remove('selected'); items[selectedIdx - 1].classList.add('selected'); items[selectedIdx - 1].scrollIntoView({block: 'nearest'}); }
+                if (selectedIdx > 0) { 
+                  items[selectedIdx].classList.remove('selected'); items[selectedIdx].setAttribute('aria-selected', 'false');
+                  items[selectedIdx - 1].classList.add('selected'); items[selectedIdx - 1].setAttribute('aria-selected', 'true');
+                  items[selectedIdx - 1].scrollIntoView({block: 'nearest'}); 
+                }
             } else if (e.key === 'Enter') {
                 e.preventDefault();
                 if (selectedIdx > -1) items[selectedIdx].click();
@@ -820,20 +930,7 @@
         }
       });
 
-      // 8. Showcase Tab Switching
-      const showcaseTabs = document.querySelectorAll('.showcase-tab');
-      const showcaseContents = document.querySelectorAll('.showcase-content');
-      
-      showcaseTabs.forEach(tab => {
-        tab.addEventListener('click', () => {
-          showcaseTabs.forEach(t => t.classList.remove('active'));
-          showcaseContents.forEach(c => c.classList.remove('active'));
-          tab.classList.add('active');
-          document.getElementById(tab.dataset.target).classList.add('active');
-        });
-      });
-
-      // 9. Smooth Scroll for Anchor Links
+      // 8. Smooth Scroll for Anchor Links
       document.querySelectorAll('a[href^="#"]').forEach(anchor => {
         anchor.addEventListener('click', function (e) {
           e.preventDefault();
