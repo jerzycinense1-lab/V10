@@ -3,71 +3,71 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SEO Tools Pro | Linktool Intelligence Suite</title>
+  <title>SEO Tools Pro | Linktool CRM Intelligence</title>
   <style>
     /* ==================== DESIGN SYSTEM ROOT ==================== */
     :root {
       --primary: #2563EB;
       --primary-hover: #1D4ED8;
       --primary-light: #DBEAFE;
-      --primary-gradient: linear-gradient(135deg, #1B2A4A 0%, #2563EB 100%);
+      --primary-gradient: linear-gradient(135deg, #1E3A8A 0%, #3B82F6 100%);
+      
       --success: #10B981;
       --success-light: #D1FAE5;
       --success-dark: #059669;
+      
       --warning: #F59E0B;
       --warning-light: #FEF3C7;
       --warning-dark: #D97706;
+      
       --error: #EF4444;
       --error-light: #FEE2E2;
       --error-dark: #DC2626;
+      
       --info: #3B82F6;
       --info-light: #DBEAFE;
-      --info-dark: #2563EB;
+      --info-dark: #1D4ED8;
+      
       --purple: #8B5CF6;
       --purple-light: #EDE9FE;
-      --purple-dark: #7C3AED;
+      --purple-dark: #6D28D9;
       
       --surface: #FFFFFF;
       --surface-secondary: #F8FAFC;
       --surface-tertiary: #F1F5F9;
       --surface-hover: #E2E8F0;
       
-      --text-primary: #111827;
+      --text-primary: #0F172A;
       --text-secondary: #475569;
-      --text-muted: #9CA3AF;
+      --text-muted: #94A3B8;
       --text-inverse: #FFFFFF;
       
       --border: #E2E8F0;
-      --border-light: #F1F5F9;
+      --border-light: #F8FAFC;
       --border-focus: #93C5FD;
       
-      --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
-      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
-      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
-      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
-      --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
       
       --radius-sm: 6px;
       --radius-md: 8px;
       --radius-lg: 12px;
       --radius-xl: 16px;
-      --radius-2xl: 20px;
       --radius-full: 9999px;
       
-      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      --font-mono: 'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', monospace;
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Fira Code', 'SF Mono', monospace;
       
-      --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
-      --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
-      --transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
-      --transition-spring: 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
+      --transition-fast: 150ms ease;
+      --sidebar-width: 260px;
     }
 
     /* ==================== DARK MODE ==================== */
     body.dark-theme {
       --primary: #3B82F6;
-      --primary-hover: #2563EB;
-      --primary-light: #1E3A8A;
+      --primary-hover: #60A5FA;
+      --primary-light: rgba(59, 130, 246, 0.15);
       --primary-gradient: linear-gradient(135deg, #0F172A 0%, #1D4ED8 100%);
       
       --surface: #0F172A;
@@ -77,633 +77,270 @@
       
       --text-primary: #F8FAFC;
       --text-secondary: #CBD5E1;
-      --text-muted: #94A3B8;
-      --text-inverse: #0F172A;
+      --text-muted: #64748B;
       
       --border: #334155;
-      --border-light: #475569;
-      --border-focus: #1D4ED8;
+      --border-light: #1E293B;
       
-      --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
-      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
-      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
-      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.6);
-      --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.7);
-      
-      --success-light: #064E3B;
-      --warning-light: #78350F;
-      --error-light: #7F1D1D;
-      --info-light: #1E3A8A;
-      --purple-light: #3B1F6E;
+      --success-light: rgba(16, 185, 129, 0.15);
+      --warning-light: rgba(245, 158, 11, 0.15);
+      --error-light: rgba(239, 68, 68, 0.15);
+      --info-light: rgba(59, 130, 246, 0.15);
+      --purple-light: rgba(139, 92, 246, 0.15);
     }
 
-    /* ==================== GLOBAL STYLES ==================== */
+    /* ==================== GLOBAL ==================== */
     * { margin: 0; padding: 0; box-sizing: border-box; }
     
     body { 
       font-family: var(--font-sans); 
       background: var(--surface-secondary); 
       color: var(--text-primary); 
-      transition: background var(--transition-base), color var(--transition-base);
-      min-height: 100vh;
+      height: 100vh;
+      overflow: hidden;
       -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
     }
 
-    /* ==================== APP SHELL ==================== */
-    .app-shell {
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: var(--radius-full); }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    /* ==================== APP LAYOUT ==================== */
+    .app-shell { 
+      display: flex; 
+      height: 100vh; 
+    }
+
+    /* --- SIDEBAR --- */
+    .sidebar {
+      width: var(--sidebar-width);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      min-height: 100vh;
-    }
-
-    /* ==================== COMMAND BAR (Search + Quick Actions) ==================== */
-    .command-bar {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 24px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      position: sticky;
-      top: 72px;
-      z-index: 90;
-      box-shadow: var(--shadow-xs);
-    }
-/* ==================== INLINE EDITING ==================== */
-.editable-cell {
-  position: relative;
-  transition: background var(--transition-fast);
-  cursor: text;
-}
-
-.editable-cell:hover {
-  background: var(--surface-secondary);
-}
-
-.editable-cell.editing {
-  background: var(--surface);
-  box-shadow: 0 0 0 2px var(--primary);
-  border-radius: var(--radius-sm);
-  padding: 0;
-}
-
-.editable-cell input,
-.editable-cell textarea {
-  width: 100%;
-  padding: 6px 8px;
-  border: none;
-  background: transparent;
-  color: var(--text-primary);
-  font-family: inherit;
-  font-size: inherit;
-  outline: none;
-  box-sizing: border-box;
-}
-
-.editable-cell textarea {
-  resize: vertical;
-  min-height: 40px;
-}
-
-.editable-cell .edit-icon {
-  position: absolute;
-  right: 4px;
-  top: 50%;
-  transform: translateY(-50%);
-  opacity: 0;
-  font-size: 12px;
-  color: var(--text-muted);
-  transition: opacity var(--transition-fast);
-  pointer-events: none;
-}
-
-.editable-cell:hover .edit-icon {
-  opacity: 0.5;
-}
-
-/* Sort indicators */
-th {
-  cursor: pointer;
-  user-select: none;
-  white-space: nowrap;
-  transition: background var(--transition-fast);
-}
-
-th:hover {
-  background: var(--surface-hover);
-}
-
-th .sort-icon {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  margin-left: 4px;
-  vertical-align: middle;
-  opacity: 0.3;
-  transition: opacity var(--transition-fast), transform var(--transition-fast);
-}
-
-th:hover .sort-icon {
-  opacity: 0.7;
-}
-
-th.sorted .sort-icon {
-  opacity: 1;
-  color: var(--primary);
-}
-
-th.sorted-asc .sort-icon {
-  transform: rotate(180deg);
-}
-    .global-search {
-      flex: 1;
-      max-width: 500px;
-      position: relative;
-    }
-
-    .global-search input {
-      width: 100%;
-      padding: 10px 16px 10px 44px;
-      border: 2px solid var(--border);
-      border-radius: var(--radius-full);
-      font-size: 14px;
-      font-family: var(--font-sans);
-      background: var(--surface-secondary);
-      color: var(--text-primary);
-      outline: none;
-      transition: all var(--transition-fast);
-    }
-
-    .global-search input:focus {
-      border-color: var(--primary);
-      background: var(--surface);
-      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
-    }
-
-    .global-search .search-icon {
-      position: absolute;
-      left: 16px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: var(--text-muted);
-      font-size: 18px;
-      pointer-events: none;
-    }
-
-    .global-search .search-shortcut {
-      position: absolute;
-      right: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: var(--surface-tertiary);
-      border: 1px solid var(--border);
-      padding: 2px 8px;
-      border-radius: var(--radius-sm);
-      font-size: 11px;
-      font-family: var(--font-mono);
-      color: var(--text-muted);
-      font-weight: 700;
-    }
-
-    .quick-actions-bar {
-      display: flex;
-      gap: 8px;
-    }
-
-    .action-chip {
-      padding: 8px 16px;
-      border-radius: var(--radius-full);
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text-secondary);
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all var(--transition-fast);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .action-chip:hover {
-      background: var(--primary);
-      color: white;
-      border-color: var(--primary);
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-md);
-    }
-
-    .action-chip.danger:hover {
-      background: var(--error);
-      border-color: var(--error);
-    }
-
-    /* ==================== HEADER ==================== */
-    .header { 
-      padding: 16px 24px; 
-      background: var(--surface); 
-      border-bottom: 1px solid var(--border);
-      display: flex; 
-      justify-content: space-between; 
-      align-items: center; 
-      position: sticky; 
-      top: 0; 
+      flex-shrink: 0;
       z-index: 100;
-      box-shadow: var(--shadow-sm);
     }
-    
-    .header-left {
+
+    .sidebar-header {
+      padding: 24px;
       display: flex;
       align-items: center;
       gap: 12px;
+      border-bottom: 1px solid var(--border-light);
     }
 
     .app-logo {
-      width: 42px;
-      height: 42px;
+      width: 36px; height: 36px;
       background: var(--primary-gradient);
-      border-radius: var(--radius-lg);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
-    }
-
-    .header h1 { 
-      margin: 0; 
-      font-size: 20px; 
-      font-weight: 800; 
-      display: flex; 
-      align-items: center; 
-      gap: 4px;
-      line-height: 1.2;
-    }
-
-    .header-subtitle {
-      font-size: 11px;
-      color: var(--text-muted);
-      font-weight: 500;
-    }
-
-    .header-right {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-
-    /* ==================== STATS TILES (Horizontal Scroll Cards) ==================== */
-    .stats-scroll {
-      display: flex;
-      gap: 12px;
-      padding: 20px 24px;
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    .stats-scroll::-webkit-scrollbar { height: 4px; }
-    .stats-scroll::-webkit-scrollbar-track { background: transparent; }
-    .stats-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: var(--radius-full); }
-
-    .stat-tile {
-      flex: 0 0 auto;
-      min-width: 180px;
-      padding: 16px 20px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-xl);
-      box-shadow: var(--shadow-xs);
-      scroll-snap-align: start;
-      transition: all var(--transition-fast);
-      cursor: pointer;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .stat-tile:hover {
-      transform: translateY(-2px);
-      box-shadow: var(--shadow-md);
-      border-color: var(--primary);
-    }
-
-    .stat-tile::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 3px;
-      background: var(--primary-gradient);
-      opacity: 0;
-      transition: opacity var(--transition-fast);
-    }
-
-    .stat-tile:hover::before {
-      opacity: 1;
-    }
-
-    .stat-tile-icon {
-      width: 40px;
-      height: 40px;
       border-radius: var(--radius-md);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
-      margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; color: white;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
+      flex-shrink: 0;
     }
 
-    .stat-tile-value {
-      font-size: 28px;
-      font-weight: 800;
-      color: var(--text-primary);
-      line-height: 1;
-      margin-bottom: 4px;
-    }
+    .sidebar-header h1 { font-size: 16px; font-weight: 800; line-height: 1.2; }
+    .sidebar-header span { color: var(--primary); }
+    .sidebar-subtitle { font-size: 10px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }
 
-    .stat-tile-label {
-      font-size: 11px;
-      color: var(--text-muted);
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    .stat-tile-trend {
-      font-size: 11px;
-      font-weight: 700;
-      margin-top: 4px;
-    }
-
-    .stat-tile-trend.up { color: var(--success); }
-    .stat-tile-trend.down { color: var(--error); }
-
-    /* ==================== TAB NAVIGATION (Icon + Label) ==================== */
-    .tab-navigation {
-      display: flex;
-      gap: 2px;
-      padding: 0 24px;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      overflow-x: auto;
-    }
-
-    .tab-navigation::-webkit-scrollbar { display: none; }
-
-    .nav-tab {
-      flex: 0 0 auto;
-      padding: 14px 20px;
-      border: none;
-      background: transparent;
-      color: var(--text-secondary);
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 600;
-      border-bottom: 2px solid transparent;
-      transition: all var(--transition-fast);
-      white-space: nowrap;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      position: relative;
-    }
-
-    .nav-tab:hover {
-      color: var(--primary);
-      background: var(--surface-secondary);
-    }
-
-    .nav-tab.active {
-      color: var(--primary);
-      border-bottom-color: var(--primary);
-      background: var(--primary-light);
-    }
-
-    .nav-tab .tab-badge {
-      padding: 2px 8px;
-      border-radius: var(--radius-full);
-      font-size: 10px;
-      font-weight: 700;
-      background: var(--surface-tertiary);
-      color: var(--text-secondary);
-      transition: all var(--transition-fast);
-    }
-
-    .nav-tab.active .tab-badge {
-      background: var(--primary);
-      color: white;
-    }
-
-    /* ==================== MAIN CONTENT AREA ==================== */
-    .content-area {
+    .sidebar-nav {
       flex: 1;
-      padding: 24px;
-      max-width: 1400px;
-      margin: 0 auto;
-      width: 100%;
-    }
-
-    .view-panel {
-      display: none;
-      animation: fadeSlideIn 0.3s ease;
-    }
-
-    .view-panel.active {
-      display: block;
-    }
-
-    @keyframes fadeSlideIn {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* ==================== DATA TABLE (Enhanced) ==================== */
-    .table-wrapper {
-      background: var(--surface);
-      border-radius: var(--radius-xl);
-      border: 1px solid var(--border);
-      box-shadow: var(--shadow-sm);
-      overflow: hidden;
-    }
-
-    .table-toolbar {
+      padding: 24px 12px;
       display: flex;
-      gap: 12px;
-      padding: 16px 20px;
-      border-bottom: 1px solid var(--border);
-      background: var(--surface-secondary);
-      align-items: center;
-      flex-wrap: wrap;
-    }
-
-    .table-toolbar .filter-group {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .table-toolbar select,
-    .table-toolbar input {
-      padding: 8px 12px;
-      border: 1.5px solid var(--border);
-      border-radius: var(--radius-md);
-      font-size: 13px;
-      font-family: var(--font-sans);
-      background: var(--surface);
-      color: var(--text-primary);
-      outline: none;
-      transition: all var(--transition-fast);
-    }
-
-    .table-toolbar select:focus,
-    .table-toolbar input:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-    }
-
-    .table-container {
-      overflow-x: auto;
-      max-height: calc(100vh - 480px);
+      flex-direction: column;
+      gap: 6px;
       overflow-y: auto;
     }
 
-    .table-container::-webkit-scrollbar { width: 5px; height: 5px; }
-    .table-container::-webkit-scrollbar-track { background: transparent; }
-    .table-container::-webkit-scrollbar-thumb { background: var(--border); border-radius: var(--radius-full); }
-
-    table {
+    .nav-tab {
       width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-    }
-
-    thead {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-    }
-
-    th {
       padding: 12px 16px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
       text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all var(--transition-fast);
+    }
+
+    .nav-tab .icon { font-size: 16px; opacity: 0.8; }
+    .nav-tab:hover { background: var(--surface-secondary); color: var(--text-primary); }
+    .nav-tab.active { background: var(--primary-light); color: var(--primary); font-weight: 700; }
+    .nav-tab.active .icon { opacity: 1; }
+
+    .nav-tab .tab-badge {
+      margin-left: auto;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
       font-size: 10px;
       font-weight: 800;
+      background: var(--surface-tertiary);
       color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      background: var(--surface-secondary);
-      border-bottom: 2px solid var(--border);
-      white-space: nowrap;
-      cursor: pointer;
-      user-select: none;
-      transition: background var(--transition-fast);
     }
+    .nav-tab.active .tab-badge { background: var(--primary); color: white; }
 
-    th:hover {
-      background: var(--surface-hover);
-    }
-
-    th .sort-indicator {
-      display: inline-block;
-      margin-left: 4px;
-      opacity: 0.3;
-      transition: opacity var(--transition-fast);
-    }
-
-    th.sorted .sort-indicator {
-      opacity: 1;
-      color: var(--primary);
-    }
-
-    td {
-      padding: 10px 16px;
-      border-bottom: 1px solid var(--border-light);
-      vertical-align: middle;
-    }
-
-    tbody tr {
-      transition: background var(--transition-fast);
-      cursor: default;
-    }
-
-    tbody tr:hover {
-      background: var(--surface-secondary);
-    }
-
-    tbody tr.selected {
-      background: var(--primary-light);
-    }
-
-    tbody tr.pbn-row {
-      background: var(--error-light);
-      border-left: 3px solid var(--error);
-    }
-
-    tbody tr.pbn-row:hover {
-      background: #FECACA;
-    }
-
-    body.dark-theme tbody tr.pbn-row {
-      background: #7F1D1D;
-    }
-
-    tbody tr.approved-row {
-      background: var(--success-light);
-      border-left: 3px solid var(--success);
-    }
-
-    .domain-cell {
+    .sidebar-footer {
+      padding: 20px 16px;
+      border-top: 1px solid var(--border-light);
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 8px;
     }
 
-    .domain-link {
-      color: var(--primary);
-      font-weight: 700;
-      text-decoration: none;
-      font-size: 14px;
-      transition: color var(--transition-fast);
-    }
-
-    .domain-link:hover {
-      color: var(--primary-hover);
-      text-decoration: underline;
-    }
-
-    .domain-meta {
+    /* --- MAIN AREA --- */
+    .main-wrapper {
+      flex: 1;
       display: flex;
-      gap: 12px;
-      font-size: 11px;
-      color: var(--text-muted);
+      flex-direction: column;
+      overflow: hidden;
     }
 
-    .price-cell {
-      font-weight: 800;
-      font-size: 14px;
-      color: var(--success-dark);
-    }
-
-    .client-cell {
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-
-    .status-badge {
-      display: inline-flex;
+    /* TOP BAR */
+    .top-bar {
+      height: 72px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      display: flex;
       align-items: center;
-      gap: 4px;
-      padding: 4px 10px;
-      border-radius: var(--radius-full);
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
+      justify-content: space-between;
+      gap: 24px;
+      flex-shrink: 0;
     }
 
+    .global-search { flex: 1; max-width: 500px; position: relative; }
+    .global-search input {
+      width: 100%; padding: 10px 16px 10px 40px; border: 1.5px solid var(--border);
+      border-radius: var(--radius-md); font-size: 13px; font-weight: 500;
+      background: var(--surface-secondary); color: var(--text-primary); outline: none; transition: all var(--transition-fast);
+    }
+    .global-search input:focus { border-color: var(--primary); background: var(--surface); box-shadow: 0 0 0 3px var(--primary-light); }
+    .global-search .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+    .global-search .search-shortcut { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: var(--surface-tertiary); border: 1px solid var(--border); padding: 2px 6px; border-radius: 4px; font-size: 10px; font-family: var(--font-mono); color: var(--text-muted); font-weight: 700; }
+
+    .top-actions { display: flex; gap: 10px; }
+
+    /* CONTENT SCROLL AREA */
+    .content-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 32px;
+    }
+
+    .view-panel { display: none; animation: fadeSlideUp 0.3s ease; }
+    .view-panel.active { display: block; }
+    @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ==================== STATS GRID ==================== */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .stat-tile {
+      padding: 20px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+      transition: all var(--transition-fast); cursor: pointer;
+      display: flex; flex-direction: column; position: relative; overflow: hidden;
+    }
+    .stat-tile:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--border-focus); }
+    
+    .stat-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+    .stat-tile-icon { width: 38px; height: 38px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .stat-tile-trend { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: var(--radius-full); }
+    .stat-tile-trend.up { color: var(--success-dark); background: var(--success-light); }
+    .stat-tile-trend.down { color: var(--error-dark); background: var(--error-light); }
+    .stat-tile-trend.neutral { color: var(--info-dark); background: var(--info-light); }
+
+    .stat-tile-value { font-size: 28px; font-weight: 800; color: var(--text-primary); line-height: 1; margin-bottom: 4px; }
+    .stat-tile-label { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+
+    /* ==================== COLLAPSIBLE IMPORT (ACCORDION) ==================== */
+    .import-accordion {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); margin-bottom: 24px; box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .import-accordion summary {
+      padding: 16px 20px; font-size: 14px; font-weight: 700; color: var(--text-primary);
+      cursor: pointer; display: flex; align-items: center; gap: 8px; user-select: none;
+      background: var(--surface-secondary); transition: background var(--transition-fast);
+    }
+    .import-accordion summary:hover { background: var(--surface-hover); }
+    .import-accordion summary::marker { display: none; } /* Hide default arrow */
+    .import-accordion summary::-webkit-details-marker { display: none; }
+    .import-accordion summary::after { content: '▼'; margin-left: auto; font-size: 10px; transition: transform 0.2s; }
+    .import-accordion[open] summary::after { transform: rotate(180deg); border-bottom: 1px solid var(--border); }
+    
+    .import-accordion-content { padding: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+
+    .import-zone {
+      border: 2px dashed var(--border); border-radius: var(--radius-md); padding: 24px;
+      text-align: center; cursor: pointer; transition: all var(--transition-fast); height: 100%; display: flex; flex-direction: column; justify-content: center;
+    }
+    .import-zone:hover { border-color: var(--primary); background: var(--primary-light); }
+    .import-zone .icon { font-size: 28px; margin-bottom: 8px; }
+    .import-zone .text { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
+
+    .uniform-textarea {
+      width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-md);
+      font-family: var(--font-mono); font-size: 12px; background: var(--surface); color: var(--text-primary); resize: vertical; outline: none; transition: border-color var(--transition-fast);
+    }
+    .uniform-textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+
+    /* ==================== TABLE SYSTEM ==================== */
+    .table-wrapper { background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: var(--shadow-sm); overflow: hidden; display: flex; flex-direction: column; }
+    .table-toolbar { display: flex; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--surface); align-items: center; flex-wrap: wrap; }
+    .table-toolbar select, .table-toolbar input { padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 12px; font-weight: 500; background: var(--surface-secondary); color: var(--text-primary); outline: none; transition: all var(--transition-fast); }
+    .table-toolbar select:focus, .table-toolbar input:focus { border-color: var(--primary); background: var(--surface); }
+    .filter-group { display: flex; gap: 8px; align-items: center; }
+
+    .table-container { overflow-x: auto; max-height: calc(100vh - 350px); overflow-y: auto; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+    thead { position: sticky; top: 0; z-index: 10; }
+    th { padding: 12px 16px; text-align: left; font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; background: var(--surface-tertiary); border-bottom: 1px solid var(--border); white-space: nowrap; cursor: pointer; user-select: none; }
+    th:hover { background: var(--border); color: var(--text-primary); }
+    th.sorted { color: var(--primary); }
+    
+    td { padding: 10px 16px; border-bottom: 1px solid var(--border-light); vertical-align: middle; }
+    tbody tr { transition: background var(--transition-fast); }
+    tbody tr:hover { background: var(--surface-secondary); }
+    tbody tr.selected { background: var(--primary-light); }
+    
+    /* Row Indicators */
+    tbody tr.pbn-row td:first-child { border-left: 3px solid var(--error); }
+    tbody tr.pbn-row { background: var(--error-light); }
+    tbody tr.approved-row td:first-child { border-left: 3px solid var(--success); }
+
+    /* Cell Typographies */
+    .domain-cell { display: flex; flex-direction: column; gap: 2px; }
+    .domain-link { color: var(--text-primary); font-weight: 600; text-decoration: none; font-size: 13px; transition: color var(--transition-fast); }
+    .domain-link:hover { color: var(--primary); text-decoration: underline; }
+    .domain-meta { display: flex; gap: 8px; font-size: 11px; color: var(--text-muted); }
+    .price-cell { font-weight: 700; color: var(--success-dark); font-family: var(--font-mono); }
+    
+    /* Editable Cell */
+    .editable-cell { display: block; padding: 4px 6px; margin: -4px -6px; border-radius: 4px; cursor: text; position: relative; transition: background 0.2s; }
+    .editable-cell:hover { background: var(--surface-hover); }
+    .editable-cell.editing { background: var(--surface); box-shadow: 0 0 0 2px var(--primary); padding: 0; margin: 0; }
+    .editable-cell input, .editable-cell textarea { width: 100%; padding: 4px 6px; border: none; background: transparent; font: inherit; color: inherit; outline: none; }
+    .editable-cell .edit-icon { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); opacity: 0; font-size: 10px; color: var(--text-muted); pointer-events: none; }
+    .editable-cell:hover .edit-icon { opacity: 1; }
+
+    /* Badges */
+    .status-badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 600; letter-spacing: 0.3px; }
     .status-badge.active { background: var(--success-light); color: var(--success-dark); }
     .status-badge.pending { background: var(--warning-light); color: var(--warning-dark); }
     .status-badge.blocked { background: var(--error-light); color: var(--error-dark); }
@@ -711,749 +348,379 @@ th.sorted-asc .sort-icon {
 
     /* ==================== BULK ACTION BAR ==================== */
     .bulk-action-bar {
-      display: none;
-      padding: 10px 20px;
-      background: var(--primary-light);
-      border: 1px solid var(--primary);
-      border-radius: var(--radius-lg);
-      margin-bottom: 16px;
-      align-items: center;
-      gap: 12px;
-      animation: fadeSlideIn 0.2s ease;
+      display: none; padding: 12px 24px; background: var(--primary); border-radius: var(--radius-lg);
+      margin-bottom: 24px; align-items: center; gap: 12px; box-shadow: var(--shadow-md); animation: fadeSlideUp 0.2s ease;
     }
-
-    .bulk-action-bar.active {
-      display: flex;
-    }
-
-    .bulk-action-bar .selected-count {
-      font-weight: 800;
-      color: var(--primary);
-      font-size: 14px;
-    }
-
-    .bulk-action-bar button {
-      padding: 6px 14px;
-      border-radius: var(--radius-full);
-      border: 1px solid var(--border);
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all var(--transition-fast);
-      white-space: nowrap;
-      background: var(--surface);
-      color: var(--text-primary);
-    }
-
-    .bulk-action-bar button:hover {
-      background: var(--primary);
-      color: white;
-      border-color: var(--primary);
-    }
-
-    .bulk-action-bar button.danger:hover {
-      background: var(--error);
-      border-color: var(--error);
-    }
+    .bulk-action-bar.active { display: flex; flex-wrap: wrap; }
+    .bulk-action-bar .selected-count { font-weight: 700; color: white; font-size: 13px; padding-right: 16px; border-right: 1px solid rgba(255,255,255,0.3); }
+    .bulk-action-bar button { padding: 6px 14px; border-radius: var(--radius-md); border: none; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; background: rgba(255,255,255,0.15); color: white; }
+    .bulk-action-bar button:hover { background: rgba(255,255,255,0.25); transform: translateY(-1px); }
+    .bulk-action-bar button.danger { background: var(--error); }
+    .bulk-action-bar button.danger:hover { background: var(--error-dark); }
 
     /* ==================== PAGINATION ==================== */
-    .pagination-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px 20px;
-      border-top: 1px solid var(--border);
-      background: var(--surface-secondary);
-      border-radius: 0 0 var(--radius-xl) var(--radius-xl);
-    }
+    .pagination-bar { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; border-top: 1px solid var(--border); background: var(--surface); }
+    .pagination-info { font-size: 12px; color: var(--text-secondary); }
+    .pagination-controls { display: flex; gap: 4px; }
+    .page-btn { padding: 6px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-primary); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .page-btn:hover:not(:disabled) { background: var(--surface-hover); }
+    .page-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+    .page-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .page-jump input { width: 50px; padding: 4px; border: 1px solid var(--border); border-radius: 4px; text-align: center; font-size: 12px; margin-left: 8px;}
 
-    .pagination-info {
-      font-size: 12px;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-
-    .pagination-controls {
-      display: flex;
-      gap: 4px;
-    }
-
-    .page-btn {
-      padding: 8px 14px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      background: var(--surface);
-      color: var(--text-primary);
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all var(--transition-fast);
-    }
-
-    .page-btn:hover:not(:disabled) {
-      background: var(--primary);
-      color: white;
-      border-color: var(--primary);
-    }
-
-    .page-btn:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-
-    .page-btn.active {
-      background: var(--primary);
-      color: white;
-      border-color: var(--primary);
-    }
-
-    .page-jump {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .page-jump input {
-      width: 50px;
-      padding: 6px 8px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      text-align: center;
-      font-size: 12px;
-      font-family: var(--font-sans);
-      background: var(--surface);
-      color: var(--text-primary);
-    }
-
-    /* ==================== EMPTY STATE ==================== */
-    .empty-state {
-      text-align: center;
-      padding: 60px 20px;
-      color: var(--text-muted);
-    }
-
-    .empty-state-icon {
-      font-size: 56px;
-      margin-bottom: 16px;
-      opacity: 0.5;
-    }
-
-    .empty-state h2 {
-      font-size: 18px;
-      color: var(--text-secondary);
-      margin-bottom: 8px;
-    }
-
-    .empty-state p {
-      font-size: 13px;
-      margin-bottom: 20px;
-    }
-
-    /* ==================== IMPORT PANEL (Sidebar) ==================== */
-    .import-panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-xl);
-      padding: 20px;
-      box-shadow: var(--shadow-sm);
-      margin-bottom: 20px;
-    }
-
-    .import-panel h3 {
-      font-size: 14px;
-      font-weight: 800;
-      margin-bottom: 16px;
-      color: var(--text-primary);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .import-zone {
-      border: 2px dashed var(--border);
-      border-radius: var(--radius-lg);
-      padding: 24px;
-      text-align: center;
-      cursor: pointer;
-      transition: all var(--transition-fast);
-      margin-bottom: 12px;
-    }
-
-    .import-zone:hover {
-      border-color: var(--primary);
-      background: var(--primary-light);
-    }
-
-    .import-zone.dragover {
-      border-color: var(--primary);
-      background: var(--primary-light);
-      transform: scale(1.02);
-    }
-
-    .import-zone .icon {
-      font-size: 32px;
-      margin-bottom: 8px;
-    }
-
-    .import-zone .text {
-      font-size: 12px;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-
-    /* ==================== BUTTONS ==================== */
-    .btn { 
-      padding: 10px 20px; 
-      border-radius: var(--radius-md); 
-      border: none; 
-      font-weight: 700; 
-      cursor: pointer; 
-      display: inline-flex; 
-      align-items: center; 
-      justify-content: center; 
-      gap: 8px; 
-      transition: all var(--transition-fast); 
-      font-size: 13px; 
-      font-family: var(--font-sans); 
-      white-space: nowrap;
-    }
-
-    .btn-primary { 
-      background: var(--primary-gradient); 
-      color: white; 
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
-    }
-    .btn-primary:hover { filter: brightness(1.05); transform: translateY(-1px); box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4); }
-    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
-
-    .btn-secondary { 
-      background: var(--surface-tertiary); 
-      border: 1px solid var(--border); 
-      color: var(--text-primary); 
-    }
-    .btn-secondary:hover { background: var(--border); }
-
-    .btn-danger { 
-      background: var(--error-light); 
-      color: var(--error); 
-      border: 1px solid var(--error); 
-    }
+    /* ==================== BUTTONS & UI ==================== */
+    .btn { padding: 8px 16px; border-radius: var(--radius-md); border: none; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; font-size: 13px; font-family: inherit; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-hover); box-shadow: var(--shadow-sm); }
+    .btn-secondary { background: var(--surface); border: 1px solid var(--border); color: var(--text-primary); }
+    .btn-secondary:hover { background: var(--surface-hover); }
+    .btn-danger { background: var(--error-light); color: var(--error-dark); }
     .btn-danger:hover { background: var(--error); color: white; }
+    .btn-success { background: var(--success); color: white; }
+    .btn-success:hover { background: var(--success-dark); }
+    .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: var(--radius-sm); }
 
-    .btn-success {
-      background: var(--success);
-      color: white;
-    }
-    .btn-success:hover { filter: brightness(1.05); }
+    .custom-checkbox { width: 16px; height: 16px; border: 1.5px solid var(--text-muted); border-radius: 4px; cursor: pointer; appearance: none; -webkit-appearance: none; position: relative; background: var(--surface); margin: 0; vertical-align: middle; transition: 0.2s; }
+    .custom-checkbox:checked { background: var(--primary); border-color: var(--primary); }
+    .custom-checkbox:checked::after { content: '✓'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-size: 10px; font-weight: bold; }
 
-    .btn-sm {
-      padding: 6px 12px;
-      font-size: 11px;
-      border-radius: var(--radius-sm);
-    }
+    /* Action Menu */
+    .row-action-btn { background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 16px; padding: 4px 8px; border-radius: 4px; }
+    .row-action-btn:hover { background: var(--surface-hover); color: var(--text-primary); }
+    
+    .action-menu { position: absolute; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); z-index: 50; min-width: 160px; display: none; padding: 6px; }
+    .action-menu.open { display: block; animation: fadeSlideUp 0.15s ease; }
+    .action-menu-item { padding: 8px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 8px; color: var(--text-primary); font-weight: 500; }
+    .action-menu-item:hover { background: var(--surface-secondary); }
+    .action-menu-item.danger { color: var(--error); }
+    .action-menu-item.danger:hover { background: var(--error-light); }
 
-    .btn-icon {
-      width: 34px;
-      height: 34px;
-      padding: 0;
-      border-radius: var(--radius-md);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    /* ==================== TOAST NOTIFICATIONS ==================== */
-    .toast-container { 
-      position: fixed; 
-      bottom: 24px; 
-      right: 24px; 
-      z-index: 9999; 
-      display: flex; 
-      flex-direction: column; 
-      gap: 10px; 
-    }
-
-    .toast { 
-      padding: 14px 20px; 
-      border-radius: var(--radius-lg); 
-      font-weight: 600; 
-      font-size: 13px; 
-      box-shadow: var(--shadow-lg); 
-      display: flex; 
-      align-items: center; 
-      gap: 12px; 
-      transform: translateY(50px); 
-      opacity: 0; 
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
-      min-width: 280px;
-      max-width: 420px;
-    }
-
-    .toast.show { 
-      transform: translateY(0); 
-      opacity: 1; 
-    }
-
-    .toast.success { background: var(--success); color: white; }
-    .toast.error { background: var(--error); color: white; }
-    .toast.warning { background: var(--warning); color: #1a1a1a; }
-    .toast.info { background: var(--primary); color: white; }
-
-    .toast .toast-icon {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: rgba(255,255,255,0.2);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 12px;
-      flex-shrink: 0;
-    }
-
-    /* ==================== CHECKBOX (Enhanced) ==================== */
-    .checkbox-wrapper {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .custom-checkbox {
-      width: 18px;
-      height: 18px;
-      border: 2px solid var(--border);
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      appearance: none;
-      -webkit-appearance: none;
-      transition: all var(--transition-fast);
-      position: relative;
-      background: var(--surface);
-    }
-
-    .custom-checkbox:checked {
-      background: var(--primary);
-      border-color: var(--primary);
-    }
-
-    .custom-checkbox:checked::after {
-      content: '✓';
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      color: white;
-      font-size: 12px;
-      font-weight: 800;
-    }
-
-    .custom-checkbox:hover {
-      border-color: var(--primary);
-    }
-
-    /* ==================== ROW ACTIONS DROPDOWN ==================== */
-    .row-actions {
-      position: relative;
-    }
-
-    .row-action-btn {
-      padding: 6px 10px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      background: var(--surface);
-      color: var(--text-secondary);
-      cursor: pointer;
-      font-size: 12px;
-      font-weight: 600;
-      transition: all var(--transition-fast);
-    }
-
-    .row-action-btn:hover {
-      background: var(--primary);
-      color: white;
-      border-color: var(--primary);
-    }
-
-    .action-menu {
-      position: absolute;
-      right: 0;
-      top: 100%;
-      margin-top: 4px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      box-shadow: var(--shadow-lg);
-      z-index: 50;
-      min-width: 160px;
-      display: none;
-      overflow: hidden;
-    }
-
-    .action-menu.open {
-      display: block;
-      animation: fadeSlideIn 0.15s ease;
-    }
-
-    .action-menu-item {
-      padding: 8px 14px;
-      font-size: 12px;
-      cursor: pointer;
-      transition: background var(--transition-fast);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--text-primary);
-      font-weight: 500;
-    }
-
-    .action-menu-item:hover {
-      background: var(--surface-secondary);
-    }
-
-    .action-menu-item.danger {
-      color: var(--error);
-    }
-
-    .action-menu-item.danger:hover {
-      background: var(--error-light);
-    }
+    /* Toasts */
+    .toast-container { position: fixed; bottom: 32px; right: 32px; z-index: 9999; display: flex; flex-direction: column; gap: 12px; }
+    .toast { padding: 12px 16px; border-radius: var(--radius-md); font-weight: 500; font-size: 13px; box-shadow: var(--shadow-lg); display: flex; align-items: center; gap: 12px; transform: translateY(20px); opacity: 0; transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); background: var(--surface); color: var(--text-primary); border-left: 4px solid var(--primary); }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { border-left-color: var(--success); }
+    .toast.error { border-left-color: var(--error); }
+    .toast.warning { border-left-color: var(--warning); }
+    .toast .toast-icon { font-size: 14px; }
   </style>
 </head>
 <body>
 
   <div class="app-shell">
     
-    <!-- ==================== HEADER ==================== -->
-    <header class="header">
-      <div class="header-left">
+    <!-- ==================== LEFT SIDEBAR ==================== -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
         <div class="app-logo">🗄️</div>
         <div>
-          <h1>Linktool <span style="color: var(--primary);">Intelligence</span></h1>
-          <div class="header-subtitle">Master Database • Outreach Tracking • PBN Detection</div>
+          <h1>Linktool <br><span>CRM</span></h1>
+          <div class="sidebar-subtitle">Intelligence Suite</div>
         </div>
       </div>
-      <div class="header-right">
-        <button class="btn btn-secondary btn-sm" id="btnImportFile">
-          📥 Import CSV
+
+      <nav class="sidebar-nav" id="tabNav" role="tablist" aria-label="Main Navigation">
+        <button class="nav-tab active" data-tab="db" role="tab" aria-selected="true" aria-controls="viewDB">
+          <span class="icon">📊</span> Master DB <span class="tab-badge" id="badgeDB">0</span>
         </button>
-        <button class="btn btn-secondary btn-sm" id="btnExportAll">
-          📤 Export All
+        <button class="nav-tab" data-tab="approved" role="tab" aria-selected="false" aria-controls="viewApproved">
+          <span class="icon">✅</span> Approved <span class="tab-badge" id="badgeApproved">0</span>
         </button>
-        <button class="btn btn-primary btn-sm" id="btnQuickAdd">
-          ➕ Quick Add
+        <button class="nav-tab" data-tab="outreached" role="tab" aria-selected="false" aria-controls="viewOutreached">
+          <span class="icon">📨</span> Outreached <span class="tab-badge" id="badgeOutreached">0</span>
+        </button>
+        <button class="nav-tab" data-tab="closedDeals" role="tab" aria-selected="false" aria-controls="viewClosedDeals">
+          <span class="icon">🤝</span> Closed Deals <span class="tab-badge" id="badgeClosedDeals">0</span>
+        </button>
+        <button class="nav-tab" data-tab="pbn" role="tab" aria-selected="false" aria-controls="viewPBN">
+          <span class="icon">🏴</span> Blacklist <span class="tab-badge" id="badgePBN">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-secondary btn-sm" id="btnRefreshData" style="width: 100%; justify-content: flex-start;">
+          🔄 Sync Data
+        </button>
+        <button class="btn btn-secondary btn-sm" id="btnRestoreBackup" style="width: 100%; justify-content: flex-start; color: var(--warning-dark);">
+          ⏪ Restore Backup
+        </button>
+        <button class="btn btn-secondary btn-sm" id="btnWipeData" style="width: 100%; justify-content: flex-start; color: var(--error);">
+          🗑️ Factory Reset
         </button>
       </div>
-    </header>
+    </aside>
 
-    <!-- ==================== STATS TILES ==================== -->
-    <div class="stats-scroll" id="statsScroll">
-      <div class="stat-tile" data-tab="db">
-        <div class="stat-tile-icon" style="background: var(--primary-light); color: var(--primary);">📊</div>
-        <div class="stat-tile-value" id="statTotal">-</div>
-        <div class="stat-tile-label">Indexed Domains</div>
-        <div class="stat-tile-trend up">Active Database</div>
-      </div>
-      <div class="stat-tile" data-tab="approved">
-        <div class="stat-tile-icon" style="background: var(--success-light); color: var(--success);">✅</div>
-        <div class="stat-tile-value" id="statApproved">-</div>
-        <div class="stat-tile-label">Approved Targets</div>
-        <div class="stat-tile-trend up">Ready for Outreach</div>
-      </div>
-      <div class="stat-tile" data-tab="outreached">
-        <div class="stat-tile-icon" style="background: var(--info-light); color: var(--info);">📨</div>
-        <div class="stat-tile-value" id="statOutreached">-</div>
-        <div class="stat-tile-label">Outreached Sites</div>
-        <div class="stat-tile-trend">Awaiting Reply</div>
-      </div>
-      <div class="stat-tile" data-tab="closedDeals">
-        <div class="stat-tile-icon" style="background: var(--purple-light); color: var(--purple);">🤝</div>
-        <div class="stat-tile-value" id="statClosedDeals">-</div>
-        <div class="stat-tile-label">Closed Deals</div>
-        <div class="stat-tile-trend up">Completed</div>
-      </div>
-      <div class="stat-tile">
-        <div class="stat-tile-icon" style="background: var(--success-light); color: var(--success-dark);">💰</div>
-        <div class="stat-tile-value" id="statAvgPrice">$0</div>
-        <div class="stat-tile-label">Avg. Guest Post Price</div>
-        <div class="stat-tile-trend">Based on History</div>
-      </div>
-      <div class="stat-tile" data-tab="pbn">
-        <div class="stat-tile-icon" style="background: var(--error-light); color: var(--error);">🏴</div>
-        <div class="stat-tile-value" id="statPBN">-</div>
-        <div class="stat-tile-label">Blocked PBN Sites</div>
-        <div class="stat-tile-trend down">Toxic Network</div>
-      </div>
-    </div>
-
-    <!-- ==================== TAB NAVIGATION ==================== -->
-    <nav class="tab-navigation" id="tabNav">
-      <button class="nav-tab active" data-tab="db">
-        📊 Master DB <span class="tab-badge" id="badgeDB">0</span>
-      </button>
-      <button class="nav-tab" data-tab="approved">
-        ✅ Approved <span class="tab-badge" id="badgeApproved">0</span>
-      </button>
-      <button class="nav-tab" data-tab="outreached">
-        📨 Outreached <span class="tab-badge" id="badgeOutreached">0</span>
-      </button>
-      <button class="nav-tab" data-tab="closedDeals">
-        🤝 Closed Deals <span class="tab-badge" id="badgeClosedDeals">0</span>
-      </button>
-      <button class="nav-tab" data-tab="pbn">
-        🏴 PBN Blacklist <span class="tab-badge" id="badgePBN">0</span>
-      </button>
-    </nav>
-
-    <!-- ==================== COMMAND BAR ==================== -->
-    <div class="command-bar">
-      <div class="global-search">
-        <span class="search-icon">🔍</span>
-        <input type="text" id="globalSearch" placeholder="Search across all databases...">
-        <span class="search-shortcut">⌘K</span>
-      </div>
-      <div class="quick-actions-bar">
-        <button class="action-chip" id="btnSelectAll">☑️ Select All</button>
-        <button class="action-chip" id="btnDeselectAll">⬜ Clear Selection</button>
-        <button class="action-chip" id="btnRefreshData">🔄 Refresh</button>
-        <button class="action-chip danger" id="btnWipeData">🗑️ Wipe Database</button>
-      </div>
-    </div>
-
-    <!-- ==================== CONTENT AREA ==================== -->
-    <div class="content-area">
+    <!-- ==================== MAIN AREA ==================== -->
+    <main class="main-wrapper">
       
-      <!-- Bulk Action Bar -->
-      <div class="bulk-action-bar" id="bulkActionBar">
-        <span class="selected-count" id="selectedCount">0 selected</span>
-        <button id="btnBulkDelete">🗑️ Delete Selected</button>
-        <button id="btnBulkExport">📤 Export Selected</button>
-        <button id="btnBulkClear">✕ Clear Selection</button>
-      </div>
+      <!-- TOP BAR -->
+      <header class="top-bar">
+        <div class="global-search">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="globalSearch" placeholder="Search data or use filters (e.g. price:>50)..." aria-label="Global Search">
+          <span class="search-shortcut">⌘K</span>
+        </div>
+        <div class="top-actions">
+          <button class="btn btn-secondary btn-sm" id="btnExportAll" aria-label="Export All Databases">📤 Export All</button>
+          <button class="btn btn-primary btn-sm" id="btnQuickAdd" aria-label="Quick Add Entry">➕ Quick Add</button>
+        </div>
+      </header>
 
-      <!-- Master Database View -->
-      <div class="view-panel active" id="viewDB">
-        <div class="import-panel" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
-          <div>
-            <h3>📥 Import Master Data</h3>
-            <div class="import-zone" id="importZoneDB">
-              <div class="icon">📁</div>
-              <div class="text">Drop CSV file here or click to browse</div>
+      <!-- SCROLLABLE CONTENT -->
+      <div class="content-scroll">
+        
+        <!-- STATS GRID -->
+        <section class="stats-grid" id="statsScroll" aria-label="Database Statistics">
+          <div class="stat-tile" data-tab="db">
+            <div class="stat-header">
+              <div class="stat-tile-icon" style="background: var(--primary-light); color: var(--primary-dark);">📊</div>
+              <span class="stat-tile-trend neutral">Active</span>
             </div>
-            <input type="file" id="fileInputDB" accept=".csv,.txt" style="display: none;">
+            <div class="stat-tile-value" id="statTotal">-</div>
+            <div class="stat-tile-label">Total Indexed Domains</div>
           </div>
-          <div>
-            <h3>✍️ Paste Raw Data</h3>
-            <textarea id="textInputDB" rows="3" placeholder="domain.com  150  ClientName  Date" style="width: 100%; padding: 10px; border: 1.5px solid var(--border); border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 12px; background: var(--surface); color: var(--text-primary); resize: vertical;"></textarea>
-            <button class="btn btn-primary btn-sm" style="margin-top: 8px; width: 100%;" id="btnProcessDB">💾 Process Data</button>
-          </div>
-        </div>
-
-        <div class="table-wrapper">
-          <div class="table-toolbar">
-            <select id="sortFilterDB">
-              <option value="domain-asc">Domain (A → Z)</option>
-              <option value="domain-desc">Domain (Z → A)</option>
-              <option value="price-asc">Price (Low → High)</option>
-              <option value="price-desc">Price (High → Low)</option>
-              <option value="date-desc">Date (Newest First)</option>
-            </select>
-            <select id="clientFilterDB">
-              <option value="">All Clients</option>
-            </select>
-            <div class="filter-group">
-              <input type="number" id="priceMinDB" placeholder="Min $" style="width: 80px;">
-              <span style="color: var(--text-muted);">—</span>
-              <input type="number" id="priceMaxDB" placeholder="Max $" style="width: 80px;">
+          
+          <div class="stat-tile" data-tab="approved">
+            <div class="stat-header">
+              <div class="stat-tile-icon" style="background: var(--success-light); color: var(--success-dark);">✅</div>
+              <span class="stat-tile-trend up">Ready</span>
             </div>
-            <button class="btn btn-secondary btn-sm" id="btnExportCSV">📤 Export CSV</button>
+            <div class="stat-tile-value" id="statApproved">-</div>
+            <div class="stat-tile-label">Approved Targets</div>
           </div>
-          <div class="table-container">
-            <table id="tableDB">
-              <thead>
-                <tr>
-                  <th style="width: 40px;"><input type="checkbox" id="selectAllDB" class="custom-checkbox"></th>
-                  <th style="width: 35%;">Domain <span class="sort-indicator">↕</span></th>
-                  <th style="width: 15%;">Price <span class="sort-indicator">↕</span></th>
-                  <th style="width: 20%;">Client</th>
-                  <th style="width: 15%;">Last Updated</th>
-                  <th style="width: 10%;">Actions</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
+          
+          <div class="stat-tile" data-tab="outreached">
+            <div class="stat-header">
+              <div class="stat-tile-icon" style="background: var(--info-light); color: var(--info-dark);">📨</div>
+              <span class="stat-tile-trend neutral">Pending</span>
+            </div>
+            <div class="stat-tile-value" id="statOutreached">-</div>
+            <div class="stat-tile-label">Outreached Sites</div>
           </div>
-          <div class="pagination-bar">
-            <div class="pagination-info" id="paginationInfoDB">Showing 0 of 0 entries</div>
-            <div class="pagination-controls" id="paginationControlsDB"></div>
-            <div class="page-jump">
-              <span style="font-size: 11px; color: var(--text-muted);">Go to</span>
-              <input type="number" id="pageJumpDB" min="1" value="1">
+          
+          <div class="stat-tile" data-tab="closedDeals">
+            <div class="stat-header">
+              <div class="stat-tile-icon" style="background: var(--purple-light); color: var(--purple-dark);">🤝</div>
+              <span class="stat-tile-trend up">Won</span>
+            </div>
+            <div class="stat-tile-value" id="statClosedDeals">-</div>
+            <div class="stat-tile-label">Closed Deals</div>
+          </div>
+          
+          <div class="stat-tile">
+            <div class="stat-header">
+              <div class="stat-tile-icon" style="background: var(--success-light); color: var(--success-dark);">💰</div>
+              <span class="stat-tile-trend neutral">Avg</span>
+            </div>
+            <div class="stat-tile-value" id="statAvgPrice">$0</div>
+            <div class="stat-tile-label">Historical Post Price</div>
+          </div>
+        </section>
+
+        <!-- DYNAMIC BULK ACTION BAR -->
+        <div class="bulk-action-bar" id="bulkActionBar" aria-live="polite">
+          <span class="selected-count" id="selectedCount">0 selected</span>
+          <button id="btnBulkVerify" style="display: none;">✅ Verify Emails</button>
+          <button id="btnBulkDraft" style="display: none;">✉️ Create Drafts</button>
+          <button id="btnBulkTransfer" style="display: none;">📨 Move to Outreached</button>
+          
+          <div style="flex-grow: 1;"></div> <!-- Spacer -->
+          
+          <button id="btnBulkExport">📤 Export</button>
+          <button id="btnBulkDelete" class="danger">🗑️ Delete</button>
+          <button id="btnBulkClear" style="background: transparent; border: 1px solid rgba(255,255,255,0.3);">✕ Clear</button>
+        </div>
+
+        <!-- ==================== MASTER DB VIEW ==================== -->
+        <div class="view-panel active" id="viewDB" role="tabpanel">
+          
+          <details class="import-accordion">
+            <summary>📥 Import Master Data</summary>
+            <div class="import-accordion-content">
+              <div class="import-zone" id="importZoneDB" tabindex="0" role="button">
+                <div class="icon">📁</div>
+                <div class="text">Drop CSV file here or click to browse</div>
+                <input type="file" id="fileInputDB" accept=".csv,.txt" style="display: none;">
+              </div>
+              <div style="display: flex; flex-direction: column;">
+                <textarea id="textInputDB" class="uniform-textarea" rows="4" placeholder="Paste tab or comma-separated data here...&#10;Format: domain.com, 150, ClientName, Date"></textarea>
+                <button class="btn btn-primary btn-sm" style="margin-top: 12px;" id="btnProcessDB">💾 Process Raw Data</button>
+              </div>
+            </div>
+          </details>
+
+          <div class="table-wrapper">
+            <div class="table-toolbar">
+              <select id="sortFilterDB" aria-label="Sort Database">
+                <option value="domain-asc">Sort: Domain (A → Z)</option>
+                <option value="domain-desc">Sort: Domain (Z → A)</option>
+                <option value="price-asc">Sort: Price (Low → High)</option>
+                <option value="price-desc">Sort: Price (High → Low)</option>
+                <option value="date-desc">Sort: Date (Newest First)</option>
+              </select>
+              <select id="clientFilterDB" aria-label="Filter by Client">
+                <option value="">Filter: All Clients</option>
+              </select>
+              <div class="filter-group">
+                <input type="number" id="priceMinDB" placeholder="Min $" style="width: 80px;" aria-label="Minimum Price">
+                <span style="color: var(--text-muted); font-weight:700;">—</span>
+                <input type="number" id="priceMaxDB" placeholder="Max $" style="width: 80px;" aria-label="Maximum Price">
+              </div>
+              <button class="btn btn-secondary btn-sm" id="btnExportCSV" style="margin-left: auto;">📤 Export View</button>
+            </div>
+            <div class="table-container gdi-scrollbar">
+              <table id="tableDB">
+                <thead></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="pagination-bar">
+              <div class="pagination-info" id="paginationInfoDB">Showing 0 of 0 entries</div>
+              <div class="pagination-controls" id="paginationControlsDB"></div>
+              <div class="page-jump">
+                <span style="font-size: 11px; color: var(--text-muted); font-weight:600;">PAGE</span>
+                <input type="number" id="pageJumpDB" min="1" value="1" aria-label="Page Jump">
+              </div>
             </div>
           </div>
         </div>
+
+        <!-- ==================== APPROVED VIEW ==================== -->
+        <div class="view-panel" id="viewApproved" role="tabpanel">
+          <details class="import-accordion">
+            <summary>✅ Batch Import Approved Targets</summary>
+            <div class="import-accordion-content" style="display: flex; flex-direction: column;">
+              <textarea id="textInputApproved" class="uniform-textarea" rows="3" placeholder="domain.com contact@email.com&#10;domain2.com info@domain2.com"></textarea>
+              <button class="btn btn-success btn-sm" style="margin-top: 12px; align-self: flex-start;" id="btnProcessApproved">➕ Parse & Add Targets</button>
+            </div>
+          </details>
+
+          <div class="table-wrapper">
+            <div class="table-toolbar">
+              <select id="sortFilterApproved" aria-label="Sort Approved Targets">
+                <option value="date-desc">Sort: Date Added (Newest)</option>
+                <option value="domain-asc">Sort: Domain (A → Z)</option>
+                <option value="status">Sort: Status</option>
+              </select>
+              <button class="btn btn-primary btn-sm" id="btnAutoScrapeEmails">🔍 Auto-Scrape Emails</button>
+              <button class="btn btn-secondary btn-sm" id="btnExportApproved" style="margin-left: auto;">📤 Export View</button>
+            </div>
+            <div class="table-container gdi-scrollbar">
+              <table id="tableApproved">
+                <thead></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="pagination-bar">
+              <div class="pagination-info" id="paginationInfoApproved">Showing 0 of 0 entries</div>
+              <div class="pagination-controls" id="paginationControlsApproved"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== OUTREACHED VIEW ==================== -->
+        <div class="view-panel" id="viewOutreached" role="tabpanel">
+          <details class="import-accordion">
+            <summary>📨 Batch Import Outreached Sites</summary>
+            <div class="import-accordion-content" style="display: flex; flex-direction: column;">
+              <textarea id="textInputOutreached" class="uniform-textarea" rows="3" placeholder="domain.com contact@email.com"></textarea>
+              <button class="btn btn-primary btn-sm" style="margin-top: 12px; align-self: flex-start;" id="btnProcessOutreached">➕ Parse & Add Sent Campaigns</button>
+            </div>
+          </details>
+
+          <div class="table-wrapper">
+            <div class="table-toolbar">
+              <select id="sortFilterOutreached" aria-label="Sort Outreached Targets">
+                <option value="date-desc">Sort: Date Sent (Newest)</option>
+                <option value="domain-asc">Sort: Domain (A → Z)</option>
+                <option value="status">Sort: Status</option>
+              </select>
+              <button class="btn btn-secondary btn-sm" id="btnExportOutreached" style="margin-left: auto;">📤 Export View</button>
+            </div>
+            <div class="table-container gdi-scrollbar">
+              <table id="tableOutreached">
+                <thead></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="pagination-bar">
+              <div class="pagination-info" id="paginationInfoOutreached">Showing 0 of 0 entries</div>
+              <div class="pagination-controls" id="paginationControlsOutreached"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== CLOSED DEALS VIEW ==================== -->
+        <div class="view-panel" id="viewClosedDeals" role="tabpanel">
+          <details class="import-accordion">
+            <summary>🤝 Import Closed Deal Histories</summary>
+            <div class="import-accordion-content" style="display: flex; flex-direction: column;">
+              <textarea id="textInputClosed" class="uniform-textarea" rows="4" placeholder="Category  Domain  Contact  Price  Dummy Email"></textarea>
+              <button class="btn btn-primary btn-sm" style="margin-top: 12px; align-self: flex-start;" id="btnProcessClosed">➕ Parse & Add Deals</button>
+            </div>
+          </details>
+
+          <div class="table-wrapper">
+            <div class="table-toolbar">
+              <select id="sortFilterClosed" aria-label="Sort Deals">
+                <option value="domain-asc">Sort: Domain (A → Z)</option>
+                <option value="price-asc">Sort: Price (Low → High)</option>
+                <option value="price-desc">Sort: Price (High → Low)</option>
+              </select>
+              <select id="categoryFilterClosed" aria-label="Filter by Category">
+                <option value="">Filter: All Categories</option>
+              </select>
+              <button class="btn btn-secondary btn-sm" id="btnExportClosed" style="margin-left: auto;">📤 Export Revenue</button>
+            </div>
+            <div class="table-container gdi-scrollbar">
+              <table id="tableClosed">
+                <thead></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="pagination-bar">
+              <div class="pagination-info" id="paginationInfoClosed">Showing 0 of 0 entries</div>
+              <div class="pagination-controls" id="paginationControlsClosed"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== PBN BLACKLIST VIEW ==================== -->
+        <div class="view-panel" id="viewPBN" role="tabpanel">
+          <details class="import-accordion">
+            <summary>🏴 Import Toxic Domains / PBNs</summary>
+            <div class="import-accordion-content" style="display: flex; flex-direction: column;">
+              <textarea id="textInputPBN" class="uniform-textarea" rows="3" placeholder="spam-network1.com&#10;spam-network2.com"></textarea>
+              <button class="btn btn-danger btn-sm" style="margin-top: 12px; align-self: flex-start;" id="btnProcessPBN">🏴 Flag Domains as Toxic</button>
+            </div>
+          </details>
+
+          <div class="table-wrapper">
+            <div class="table-toolbar">
+              <select id="sortFilterPBN" aria-label="Sort Blacklist">
+                <option value="domain-asc">Sort: Domain (A → Z)</option>
+                <option value="date-desc">Sort: Date Flagged (Newest)</option>
+              </select>
+              <button class="btn btn-secondary btn-sm" id="btnExportPBN" style="margin-left: auto;">📤 Export Disavow Text File (.txt)</button>
+            </div>
+            <div class="table-container gdi-scrollbar">
+              <table id="tablePBN">
+                <thead></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="pagination-bar">
+              <div class="pagination-info" id="paginationInfoPBN">Showing 0 of 0 entries</div>
+              <div class="pagination-controls" id="paginationControlsPBN"></div>
+            </div>
+          </div>
+        </div>
+
       </div>
-
-      <!-- Approved View -->
-      <div class="view-panel" id="viewApproved">
-        <div class="import-panel" style="margin-bottom: 20px;">
-          <h3>✅ Add Approved Targets</h3>
-          <textarea id="textInputApproved" rows="3" placeholder="domain.com contact@email.com&#10;domain2.com info@domain2.com" style="width: 100%; padding: 10px; border: 1.5px solid var(--border); border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 12px; background: var(--surface); color: var(--text-primary); resize: vertical;"></textarea>
-          <button class="btn btn-success btn-sm" style="margin-top: 8px; width: 100%;" id="btnProcessApproved">➕ Process Targets</button>
-        </div>
-
-        <div class="table-wrapper">
-          <div class="table-toolbar">
-            <select id="sortFilterApproved">
-              <option value="date-desc">Date Added (Newest)</option>
-              <option value="domain-asc">Domain (A → Z)</option>
-              <option value="status">Status</option>
-            </select>
-            <button class="btn btn-primary btn-sm" id="btnAutoScrapeEmails">🔍 Auto-Find Emails</button>
-            <button class="btn btn-secondary btn-sm" id="btnExportApproved">📤 Export Outreach CSV</button>
-          </div>
-          <div class="table-container">
-            <table id="tableApproved">
-              <thead>
-                <tr>
-                  <th style="width: 40px;"><input type="checkbox" id="selectAllApproved" class="custom-checkbox"></th>
-                  <th style="width: 35%;">Domain</th>
-                  <th style="width: 30%;">Emails Found</th>
-                  <th style="width: 15%;">Status</th>
-                  <th style="width: 10%;">Actions</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-          <div class="pagination-bar">
-            <div class="pagination-info" id="paginationInfoApproved">Showing 0 of 0 entries</div>
-            <div class="pagination-controls" id="paginationControlsApproved"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Outreached View -->
-      <div class="view-panel" id="viewOutreached">
-        <div class="import-panel" style="margin-bottom: 20px;">
-          <h3>📨 Add Outreached Sites</h3>
-          <textarea id="textInputOutreached" rows="3" placeholder="domain.com contact@email.com" style="width: 100%; padding: 10px; border: 1.5px solid var(--border); border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 12px; background: var(--surface); color: var(--text-primary); resize: vertical;"></textarea>
-          <button class="btn btn-primary btn-sm" style="margin-top: 8px; width: 100%;" id="btnProcessOutreached">➕ Add Outreached</button>
-        </div>
-
-        <div class="table-wrapper">
-          <div class="table-toolbar">
-            <select id="sortFilterOutreached">
-              <option value="date-desc">Date Sent (Newest)</option>
-              <option value="domain-asc">Domain (A → Z)</option>
-              <option value="status">Status</option>
-            </select>
-            <button class="btn btn-secondary btn-sm" id="btnExportOutreached">📤 Export CSV</button>
-          </div>
-          <div class="table-container">
-            <table id="tableOutreached">
-              <thead>
-                <tr>
-                  <th style="width: 40px;"><input type="checkbox" id="selectAllOutreached" class="custom-checkbox"></th>
-                  <th style="width: 30%;">Domain</th>
-                  <th style="width: 25%;">Email Contacted</th>
-                  <th style="width: 15%;">Date Sent</th>
-                  <th style="width: 15%;">Status</th>
-                  <th style="width: 10%;">Actions</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-          <div class="pagination-bar">
-            <div class="pagination-info" id="paginationInfoOutreached">Showing 0 of 0 entries</div>
-            <div class="pagination-controls" id="paginationControlsOutreached"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Closed Deals View -->
-      <div class="view-panel" id="viewClosedDeals">
-        <div class="import-panel" style="margin-bottom: 20px;">
-          <h3>🤝 Add Closed Deals</h3>
-          <textarea id="textInputClosed" rows="4" placeholder="Category  Domain  Contact  Price  Dummy Email" style="width: 100%; padding: 10px; border: 1.5px solid var(--border); border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 12px; background: var(--surface); color: var(--text-primary); resize: vertical;"></textarea>
-          <button class="btn btn-primary btn-sm" style="margin-top: 8px; width: 100%;" id="btnProcessClosed">➕ Add Deals</button>
-        </div>
-
-        <div class="table-wrapper">
-          <div class="table-toolbar">
-            <select id="sortFilterClosed">
-              <option value="domain-asc">Domain (A → Z)</option>
-              <option value="price-asc">Price (Low → High)</option>
-              <option value="price-desc">Price (High → Low)</option>
-            </select>
-            <select id="categoryFilterClosed">
-              <option value="">All Categories</option>
-            </select>
-            <button class="btn btn-secondary btn-sm" id="btnExportClosed">📤 Export CSV</button>
-          </div>
-          <div class="table-container">
-            <table id="tableClosed">
-              <thead>
-                <tr>
-                  <th style="width: 40px;"><input type="checkbox" id="selectAllClosed" class="custom-checkbox"></th>
-                  <th style="width: 15%;">Category</th>
-                  <th style="width: 25%;">Domain</th>
-                  <th style="width: 20%;">Contact</th>
-                  <th style="width: 10%;">Price</th>
-                  <th style="width: 15%;">Dummy Email</th>
-                  <th style="width: 10%;">Actions</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-          <div class="pagination-bar">
-            <div class="pagination-info" id="paginationInfoClosed">Showing 0 of 0 entries</div>
-            <div class="pagination-controls" id="paginationControlsClosed"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- PBN View -->
-      <div class="view-panel" id="viewPBN">
-        <div class="import-panel" style="margin-bottom: 20px;">
-          <h3>🏴 Add to Blacklist</h3>
-          <textarea id="textInputPBN" rows="3" placeholder="spam-network1.com&#10;spam-network2.com" style="width: 100%; padding: 10px; border: 1.5px solid var(--border); border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 12px; background: var(--surface); color: var(--text-primary); resize: vertical;"></textarea>
-          <button class="btn btn-danger btn-sm" style="margin-top: 8px; width: 100%;" id="btnProcessPBN">🏴 Flag Toxic Sites</button>
-        </div>
-
-        <div class="table-wrapper">
-          <div class="table-toolbar">
-            <select id="sortFilterPBN">
-              <option value="domain-asc">Domain (A → Z)</option>
-              <option value="date-desc">Date Added (Newest)</option>
-            </select>
-            <button class="btn btn-secondary btn-sm" id="btnExportPBN">📤 Export Disavow .txt</button>
-          </div>
-          <div class="table-container">
-            <table id="tablePBN">
-              <thead>
-                <tr>
-                  <th style="width: 40px;"><input type="checkbox" id="selectAllPBN" class="custom-checkbox"></th>
-                  <th style="width: 75%;">Toxic Domain</th>
-                  <th style="width: 10%;">Date Flagged</th>
-                  <th style="width: 10%;">Actions</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-          <div class="pagination-bar">
-            <div class="pagination-info" id="paginationInfoPBN">Showing 0 of 0 entries</div>
-            <div class="pagination-controls" id="paginationControlsPBN"></div>
-          </div>
-        </div>
-      </div>
-
-    </div>
+    </main>
   </div>
 
-  <div class="toast-container" id="toastContainer"></div>
+  <div class="toast-container" id="toastContainer" aria-live="assertive"></div>
 
   <script src="database.js"></script>
 </body>

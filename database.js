@@ -1,4 +1,4 @@
-// ==================== LINKTOOL INTELLIGENCE SUITE v2.6 ====================
+// ==================== LINKTOOL INTELLIGENCE SUITE v2.9 ====================
 
 (function() {
   'use strict';
@@ -118,10 +118,106 @@
         requestAnimationFrame(() => toast.classList.add('show'));
       });
 
+      // Increase timeout slightly so user can click undo
       setTimeout(() => {
         toast.classList.remove('show');
         setTimeout(() => toast.remove(), 300);
-      }, 3500);
+      }, 5000); 
+    }
+  };
+
+  // ==================== UNDO MANAGER ====================
+  const UndoManager = {
+    stack: [],
+    
+    pushAction(type, data, restoreCallback) {
+      this.stack.push({ type, data, restoreCallback });
+      
+      Toast.show(`Action executed. <a id="btnToastUndo" style="color:var(--primary); font-weight:bold; cursor:pointer; text-decoration:underline; margin-left:8px;">Undo</a>`, 'info');
+      
+      setTimeout(() => {
+        const undoBtn = document.getElementById('btnToastUndo');
+        if (undoBtn) {
+          undoBtn.onclick = () => {
+            const action = this.stack.pop();
+            if (action && action.restoreCallback) {
+              action.restoreCallback(action.data);
+              Toast.show('↩️ Action reverted!', 'success');
+            }
+          };
+        }
+      }, 50);
+    }
+  };
+
+  // ==================== STORAGE BACKUP ====================
+  const StorageBackup = {
+    createSnapshot(reason = 'auto') {
+      chrome.storage.local.get(['linktoolDB', 'approvedSites', 'outreachedSites', 'closedDeals', 'pbnBlacklist'], (res) => {
+        const snapshot = {
+          timestamp: new Date().toISOString(),
+          reason: reason,
+          data: res
+        };
+        chrome.storage.local.set({ gdi_last_backup: snapshot }, () => {
+          console.log(`🛡️ Database Auto-Snapshot created (${reason})`);
+        });
+      });
+    },
+
+    restoreLastSnapshot() {
+      chrome.storage.local.get(['gdi_last_backup'], (res) => {
+        if (!res.gdi_last_backup) {
+          Toast.show('No backup snapshot found.', 'warning');
+          return;
+        }
+        if (confirm(`Restore database backup from ${new Date(res.gdi_last_backup.timestamp).toLocaleString()}?`)) {
+          chrome.storage.local.set(res.gdi_last_backup.data, () => {
+            DataLoader.loadAll();
+            Toast.show('✅ Database restored from backup!', 'success');
+          });
+        }
+      });
+    }
+  };
+
+  // ==================== DEEP EMAIL VERIFICATION ENGINE ====================
+  const EmailVerifier = {
+    rolePrefixes: ['info', 'contact', 'admin', 'sales', 'support', 'hello', 'team', 'enquiries', 'webmaster', 'editor'],
+    freeDomains: ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'aol.com', 'icloud.com', 'protonmail.com'],
+    disposableDomains: ['tempmail.com', '10minutemail.com', 'guerrillamail.com', 'mailinator.com', 'yopmail.com', 'throwawaymail.com'],
+    
+    async verify(email) {
+      // Strip any existing status emojis
+      let cleanEmail = email.replace(/[✅🟢⚠️❌❓\s]/g, '').trim();
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      
+      if (!emailRegex.test(cleanEmail)) return `❌ ${cleanEmail}`; // Invalid Syntax
+      
+      const [localPart, domain] = cleanEmail.toLowerCase().split('@');
+      
+      if (this.disposableDomains.includes(domain)) return `❌ ${cleanEmail}`; // Disposable/Fake
+      
+      try {
+        // Live DNS Check for Mail Exchange (MX) Records
+        const res = await fetch(`https://dns.google/resolve?name=${domain}&type=MX`);
+        const data = await res.json();
+        
+        if (!data.Answer || data.Answer.length === 0) {
+          return `❌ ${cleanEmail}`; // Dead Domain / No Mail Server
+        }
+        
+        // Categorize Valid Emails
+        if (this.freeDomains.includes(domain)) {
+          return `🟢 ${cleanEmail}`; // Valid: Free/Personal Address
+        } else if (this.rolePrefixes.includes(localPart)) {
+          return `⚠️ ${cleanEmail}`; // Valid: Catch-all / Role Address
+        } else {
+          return `✅ ${cleanEmail}`; // Valid: Direct Corporate Address
+        }
+      } catch (err) {
+        return `❓ ${cleanEmail}`; // DNS Timeout or Network Error
+      }
     }
   };
 
@@ -146,6 +242,42 @@
     if (!price || price === '-') return '-';
     const num = parseFloat(String(price).replace(/[^0-9.]/g, ''));
     return isNaN(num) ? price : '$' + price;
+  }
+
+  function matchesAdvancedQuery(entry, query, tab) {
+    if (!query) return true;
+    let q = query.toLowerCase().trim();
+
+    // Handle price comparison operator (e.g., price:>50 or price:<200)
+    const priceMatch = q.match(/price:(>|<|>=|<=)?(\d+)/);
+    if (priceMatch && (tab === 'db' || tab === 'closedDeals')) {
+      const operator = priceMatch[1] || '==';
+      const targetPrice = parseFloat(priceMatch[2]);
+      const rawPrice = tab === 'db' ? entry.latestPrice : entry.price;
+      const price = parseFloat(String(rawPrice || '').replace(/[^0-9.]/g, '')) || 0;
+
+      switch (operator) {
+        case '>': if (!(price > targetPrice)) return false; break;
+        case '<': if (!(price < targetPrice)) return false; break;
+        case '>=': if (!(price >= targetPrice)) return false; break;
+        case '<=': if (!(price <= targetPrice)) return false; break;
+        default: if (price !== targetPrice) return false;
+      }
+      q = q.replace(priceMatch[0], '').trim();
+    }
+
+    if (!q) return true;
+
+    // Fallback to full text match
+    const searchStr = JSON.stringify(entry).toLowerCase();
+    return searchStr.includes(q);
+  }
+
+  function downloadFile(content, filename, type) {
+    const blob = new Blob(['\ufeff' + content], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+    URL.revokeObjectURL(url);
   }
 
   // ==================== INLINE EDITING SYSTEM ====================
@@ -320,12 +452,28 @@
     },
 
     loadAll() {
-      this.sanitizeDatabase(() => {
-        this.loadMasterDB();
-        this.loadApproved();
-        this.loadOutreached();
-        this.loadClosedDeals();
-        this.loadPBN();
+      this.loadMasterDB();
+      this.loadApproved();
+      this.loadOutreached();
+      this.loadClosedDeals();
+      this.loadPBN();
+    },
+
+    loadCategory(storageKey, stateKey, mapCallback) {
+      chrome.storage.local.get([storageKey], (res) => {
+        if (chrome.runtime.lastError) return;
+        
+        const rawData = res[storageKey] || [];
+        State[stateKey] = mapCallback ? rawData.map(mapCallback) : rawData;
+        
+        const tabMap = {
+          'approvedSites': 'approved',
+          'outreachedSites': 'outreached',
+          'closedDeals': 'closedDeals',
+          'pbnBlacklist': 'pbn'
+        };
+        
+        this.updateStatsAndRender(tabMap[storageKey]);
       });
     },
 
@@ -341,50 +489,15 @@
       });
     },
 
-    loadApproved() {
-      chrome.storage.local.get(['approvedSites'], (res) => {
-        if (chrome.runtime.lastError) return;
-        State.approvedEntries = (res.approvedSites || []).map(item => ({
-          ...item,
-          status: item.status || 'Pending'
-        }));
-        this.updateStatsAndRender('approved');
-      });
-    },
-
-    loadOutreached() {
-      chrome.storage.local.get(['outreachedSites'], (res) => {
-        if (chrome.runtime.lastError) return;
-        State.outreachedEntries = (res.outreachedSites || []).map(item => ({
-          ...item,
-          status: item.status || 'Outreached'
-        }));
-        this.updateStatsAndRender('outreached');
-      });
-    },
-
-    loadClosedDeals() {
-      chrome.storage.local.get(['closedDeals'], (res) => {
-        if (chrome.runtime.lastError) return;
-        State.closedDealEntries = res.closedDeals || [];
-        this.updateStatsAndRender('closedDeals');
-      });
-    },
-
-    loadPBN() {
-      chrome.storage.local.get(['pbnBlacklist'], (res) => {
-        if (chrome.runtime.lastError) return;
-        State.pbnEntries = (res.pbnBlacklist || []).map(item => 
-          typeof item === 'string' ? { domain: item, date: 'Legacy' } : item
-        );
-        this.updateStatsAndRender('pbn');
-      });
-    },
+    loadApproved() { this.loadCategory('approvedSites', 'approvedEntries', item => ({ ...item, status: item.status || 'Pending' })); },
+    loadOutreached() { this.loadCategory('outreachedSites', 'outreachedEntries', item => ({ ...item, status: item.status || 'Outreached' })); },
+    loadClosedDeals() { this.loadCategory('closedDeals', 'closedDealEntries', null); },
+    loadPBN() { this.loadCategory('pbnBlacklist', 'pbnEntries', item => typeof item === 'string' ? { domain: item, date: 'Legacy' } : item); },
 
     updateStatsAndRender(tab) {
       this.updateQuickStats();
       this.updateTabBadges();
-      if (tab) this.renderView(tab);
+      if (tab && State.activeTab === tab) this.renderView(tab);
     },
 
     updateQuickStats() {
@@ -479,12 +592,7 @@
       let filtered = [...State.dbEntries];
 
       if (search) {
-        const q = search.toLowerCase();
-        filtered = filtered.filter(e => 
-          e.domain.toLowerCase().includes(q) ||
-          e.latestClient.toLowerCase().includes(q) ||
-          String(e.latestPrice).toLowerCase().includes(q)
-        );
+        filtered = filtered.filter(e => matchesAdvancedQuery(e, search, 'db'));
       }
       if (client) {
         filtered = filtered.filter(e => e.latestClient.toLowerCase() === client.toLowerCase());
@@ -583,7 +691,7 @@
           tdDomain.appendChild(domainCell);
           tr.appendChild(tdDomain);
           
-          // Price (editable)
+          // Price (editable with Optimistic UI)
           const tdPrice = document.createElement('td');
           tdPrice.className = 'price-cell';
           const priceEditable = makeCellEditable('db', 'latestPrice', String(displayPrice), (newValue) => {
@@ -592,7 +700,8 @@
               if (db[entry.domain] && db[entry.domain].length > 0) {
                 db[entry.domain][0][0] = newValue;
                 chrome.storage.local.set({ linktoolDB: db }, () => {
-                  DataLoader.loadMasterDB();
+                  const stateEntry = State.dbEntries.find(e => e.domain === entry.domain);
+                  if (stateEntry) stateEntry.latestPrice = newValue;
                   Toast.show('✅ Updated!', 'success');
                 });
               }
@@ -601,7 +710,7 @@
           tdPrice.appendChild(priceEditable);
           tr.appendChild(tdPrice);
           
-          // Client (editable)
+          // Client (editable with Optimistic UI)
           const tdClient = document.createElement('td');
           tdClient.className = 'client-cell';
           const clientEditable = makeCellEditable('db', 'latestClient', entry.latestClient || '-', (newValue) => {
@@ -610,7 +719,8 @@
               if (db[entry.domain] && db[entry.domain].length > 0) {
                 db[entry.domain][0][1] = newValue;
                 chrome.storage.local.set({ linktoolDB: db }, () => {
-                  DataLoader.loadMasterDB();
+                  const stateEntry = State.dbEntries.find(e => e.domain === entry.domain);
+                  if (stateEntry) stateEntry.latestClient = newValue;
                   Toast.show('✅ Updated!', 'success');
                 });
               }
@@ -654,11 +764,7 @@
       let filtered = [...State.approvedEntries];
 
       if (search) {
-        const q = search.toLowerCase();
-        filtered = filtered.filter(e => 
-          e.domain.toLowerCase().includes(q) ||
-          (e.emails || '').toLowerCase().includes(q)
-        );
+        filtered = filtered.filter(e => matchesAdvancedQuery(e, search, 'approved'));
       }
 
       filtered = this.sortApproved(filtered);
@@ -747,7 +853,7 @@
           tdDomain.appendChild(domainCell);
           tr.appendChild(tdDomain);
           
-          // Emails (editable)
+          // Emails (editable with Optimistic UI)
           const tdEmails = document.createElement('td');
           tdEmails.style.cssText = 'font-size:12px;color:var(--text-secondary);';
           const emailsEditable = makeCellEditable('approved', 'emails', entry.emails || 'No email found', (newValue) => {
@@ -757,7 +863,8 @@
               if (idx > -1) {
                 list[idx].emails = newValue || 'No email found';
                 chrome.storage.local.set({ approvedSites: list }, () => {
-                  DataLoader.loadApproved();
+                  const stateEntry = State.approvedEntries.find(e => e.domain === entry.domain);
+                  if (stateEntry) stateEntry.emails = newValue || 'No email found';
                   Toast.show('✅ Updated!', 'success');
                 });
               }
@@ -809,11 +916,7 @@
       let filtered = [...State.outreachedEntries];
 
       if (search) {
-        const q = search.toLowerCase();
-        filtered = filtered.filter(e => 
-          e.domain.toLowerCase().includes(q) ||
-          (e.emails || '').toLowerCase().includes(q)
-        );
+        filtered = filtered.filter(e => matchesAdvancedQuery(e, search, 'outreached'));
       }
 
       filtered = this.sortApproved(filtered);
@@ -865,9 +968,18 @@
                               entry.status === 'Needs Follow-Up' ? 'blocked' : 'outreached';
           const isSelected = State.selectedRows.has(entry.domain);
           
+          const MS_PER_DAY = 1000 * 60 * 60 * 24;
+          const sentDate = new Date(entry.date);
+          const daysSinceSent = Math.floor((Date.now() - sentDate.getTime()) / MS_PER_DAY);
+
+          let isStale = false;
+          if (entry.status === 'Outreached' && daysSinceSent >= 7) {
+            isStale = true;
+          }
+          
           const tr = document.createElement('tr');
           tr.dataset.domain = entry.domain;
-          tr.className = isSelected ? 'selected' : '';
+          tr.className = `${isSelected ? 'selected' : ''} ${isStale ? 'stale-warning' : ''}`;
           
           // Checkbox
           const tdCheck = document.createElement('td');
@@ -904,7 +1016,7 @@
           tdDomain.appendChild(domainCell);
           tr.appendChild(tdDomain);
           
-          // Email (editable)
+          // Email (editable with Optimistic UI)
           const tdEmail = document.createElement('td');
           tdEmail.style.cssText = 'font-size:12px;color:var(--text-secondary);';
           const emailEditable = makeCellEditable('outreached', 'emails', entry.emails || 'No email', (newValue) => {
@@ -914,7 +1026,8 @@
               if (idx > -1) {
                 list[idx].emails = newValue || 'No email found';
                 chrome.storage.local.set({ outreachedSites: list }, () => {
-                  DataLoader.loadOutreached();
+                  const stateEntry = State.outreachedEntries.find(e => e.domain === entry.domain);
+                  if (stateEntry) stateEntry.emails = newValue || 'No email found';
                   Toast.show('✅ Updated!', 'success');
                 });
               }
@@ -926,7 +1039,9 @@
           // Date
           const tdDate = document.createElement('td');
           tdDate.style.cssText = 'font-size:12px;color:var(--text-secondary);';
-          tdDate.textContent = entry.date || '-';
+          tdDate.innerHTML = isStale 
+            ? `<span style="color:var(--error); font-weight:bold;">⚠️ ${entry.date} (${daysSinceSent}d ago)</span>` 
+            : entry.date || '-';
           tr.appendChild(tdDate);
           
           // Status
@@ -972,13 +1087,7 @@
       let filtered = [...State.closedDealEntries];
 
       if (search) {
-        const q = search.toLowerCase();
-        filtered = filtered.filter(e => 
-          (e.domain || '').toLowerCase().includes(q) ||
-          (e.contact || '').toLowerCase().includes(q) ||
-          (e.dummyEmail || '').toLowerCase().includes(q) ||
-          (e.category || '').toLowerCase().includes(q)
-        );
+        filtered = filtered.filter(e => matchesAdvancedQuery(e, search, 'closedDeals'));
       }
       if (category) {
         filtered = filtered.filter(e => (e.category || '').toLowerCase() === category.toLowerCase());
@@ -1056,7 +1165,7 @@
           tdCheck.appendChild(checkbox);
           tr.appendChild(tdCheck);
           
-          // Category (editable)
+          // Category (editable with Optimistic UI)
           const tdCategory = document.createElement('td');
           tdCategory.style.cssText = 'font-weight:600;color:var(--text-secondary);';
           const catEditable = makeCellEditable('closedDeals', 'category', entry.category || '-', (newValue) => {
@@ -1065,7 +1174,7 @@
               if (actualIndex >= 0 && actualIndex < list.length) {
                 list[actualIndex].category = newValue;
                 chrome.storage.local.set({ closedDeals: list }, () => {
-                  DataLoader.loadClosedDeals();
+                  if(State.closedDealEntries[actualIndex]) State.closedDealEntries[actualIndex].category = newValue;
                   Toast.show('✅ Updated!', 'success');
                 });
               }
@@ -1088,7 +1197,7 @@
           tdDomain.appendChild(domainCell);
           tr.appendChild(tdDomain);
           
-          // Contact (editable)
+          // Contact (editable with Optimistic UI)
           const tdContact = document.createElement('td');
           tdContact.style.cssText = 'font-size:13px;';
           const contactEditable = makeCellEditable('closedDeals', 'contact', entry.contact || '-', (newValue) => {
@@ -1097,7 +1206,7 @@
               if (actualIndex >= 0 && actualIndex < list.length) {
                 list[actualIndex].contact = newValue;
                 chrome.storage.local.set({ closedDeals: list }, () => {
-                  DataLoader.loadClosedDeals();
+                  if(State.closedDealEntries[actualIndex]) State.closedDealEntries[actualIndex].contact = newValue;
                   Toast.show('✅ Updated!', 'success');
                 });
               }
@@ -1106,7 +1215,7 @@
           tdContact.appendChild(contactEditable);
           tr.appendChild(tdContact);
           
-          // Price (editable)
+          // Price (editable with Optimistic UI)
           const tdPrice = document.createElement('td');
           tdPrice.className = 'price-cell';
           const priceEditable = makeCellEditable('closedDeals', 'price', String(displayPrice), (newValue) => {
@@ -1115,7 +1224,7 @@
               if (actualIndex >= 0 && actualIndex < list.length) {
                 list[actualIndex].price = newValue;
                 chrome.storage.local.set({ closedDeals: list }, () => {
-                  DataLoader.loadClosedDeals();
+                  if(State.closedDealEntries[actualIndex]) State.closedDealEntries[actualIndex].price = newValue;
                   Toast.show('✅ Updated!', 'success');
                 });
               }
@@ -1124,7 +1233,7 @@
           tdPrice.appendChild(priceEditable);
           tr.appendChild(tdPrice);
           
-          // Dummy Email (editable)
+          // Dummy Email (editable with Optimistic UI)
           const tdEmail = document.createElement('td');
           tdEmail.style.cssText = 'font-family:var(--font-mono);font-size:12px;color:var(--text-secondary);';
           const dummyEditable = makeCellEditable('closedDeals', 'dummyEmail', entry.dummyEmail || '-', (newValue) => {
@@ -1133,7 +1242,7 @@
               if (actualIndex >= 0 && actualIndex < list.length) {
                 list[actualIndex].dummyEmail = newValue;
                 chrome.storage.local.set({ closedDeals: list }, () => {
-                  DataLoader.loadClosedDeals();
+                  if(State.closedDealEntries[actualIndex]) State.closedDealEntries[actualIndex].dummyEmail = newValue;
                   Toast.show('✅ Updated!', 'success');
                 });
               }
@@ -1171,8 +1280,7 @@
       let filtered = [...State.pbnEntries];
 
       if (search) {
-        const q = search.toLowerCase();
-        filtered = filtered.filter(e => e.domain.toLowerCase().includes(q));
+        filtered = filtered.filter(e => matchesAdvancedQuery(e, search, 'pbn'));
       }
 
       filtered = this.sortPBN(filtered);
@@ -1451,9 +1559,11 @@
         const isEmailTab = State.activeTab === 'approved' || State.activeTab === 'outreached';
         const verifyBtn = document.getElementById('btnBulkVerify');
         const draftBtn = document.getElementById('btnBulkDraft');
+        const transferBtn = document.getElementById('btnBulkTransfer');
         
         if (verifyBtn) verifyBtn.style.display = isEmailTab ? 'inline-block' : 'none';
         if (draftBtn) draftBtn.style.display = isEmailTab ? 'inline-block' : 'none';
+        if (transferBtn) transferBtn.style.display = State.activeTab === 'approved' ? 'inline-block' : 'none';
         
       } else {
         bar.classList.remove('active');
@@ -1554,7 +1664,7 @@
         case 'copy-email': {
           const entry = State.approvedEntries.find(e => e.domain === domain) || State.outreachedEntries.find(e => e.domain === domain);
           if (entry?.emails) {
-            const cleanEmail = entry.emails.split(',')[0].replace(/[✅❌⚠️❓\s]/g, '').trim();
+            const cleanEmail = entry.emails.split(',')[0].replace(/[✅🟢⚠️❌❓\s]/g, '').trim();
             navigator.clipboard.writeText(cleanEmail).then(() => Toast.show('✅ Copied!', 'success'));
           }
           break;
@@ -1575,51 +1685,85 @@
           break;
         }
         case 'open-site': window.open(`https://${domain}`, '_blank'); break;
+        
+        // --- Single Deletions using Undo Buffer ---
         case 'delete-db':
-          if (!confirm(`Delete "${domain}" from database?`)) return;
           chrome.storage.local.get(['linktoolDB'], (res) => {
             const db = res.linktoolDB || {};
+            const deletedData = db[domain];
             delete db[domain];
             chrome.storage.local.set({ linktoolDB: db }, () => {
               State.selectedRows.delete(domain);
               DataLoader.loadMasterDB();
-              Toast.show('✅ Deleted', 'success');
+              UndoManager.pushAction('delete-db', { domain, data: deletedData }, (payload) => {
+                chrome.storage.local.get(['linktoolDB'], (res2) => {
+                  const db2 = res2.linktoolDB || {};
+                  db2[payload.domain] = payload.data;
+                  chrome.storage.local.set({ linktoolDB: db2 }, () => DataLoader.loadMasterDB());
+                });
+              });
             });
           });
           break;
         case 'delete-approved':
-          if (!confirm(`Remove "${domain}" from approved?`)) return;
           chrome.storage.local.get(['approvedSites'], (res) => {
-            const list = (res.approvedSites || []).filter(item => item.domain !== domain);
-            chrome.storage.local.set({ approvedSites: list }, () => {
-              State.selectedRows.delete(domain);
-              DataLoader.loadApproved();
-              Toast.show('✅ Removed', 'success');
-            });
+            let list = res.approvedSites || [];
+            const idx = list.findIndex(item => item.domain === domain);
+            if (idx > -1) {
+              const deletedData = list[idx];
+              list.splice(idx, 1);
+              chrome.storage.local.set({ approvedSites: list }, () => {
+                State.selectedRows.delete(domain);
+                DataLoader.loadApproved();
+                UndoManager.pushAction('delete-approved', { data: deletedData }, (payload) => {
+                  chrome.storage.local.get(['approvedSites'], (res2) => {
+                    const l2 = res2.approvedSites || [];
+                    l2.push(payload.data);
+                    chrome.storage.local.set({ approvedSites: l2 }, () => DataLoader.loadApproved());
+                  });
+                });
+              });
+            }
           });
           break;
         case 'delete-outreached':
-          if (!confirm(`Remove "${domain}" from outreached?`)) return;
           chrome.storage.local.get(['outreachedSites'], (res) => {
-            const list = (res.outreachedSites || []).filter(item => item.domain !== domain);
-            chrome.storage.local.set({ outreachedSites: list }, () => {
-              State.selectedRows.delete(domain);
-              DataLoader.loadOutreached();
-              Toast.show('✅ Removed', 'success');
-            });
+            let list = res.outreachedSites || [];
+            const idx = list.findIndex(item => item.domain === domain);
+            if (idx > -1) {
+              const deletedData = list[idx];
+              list.splice(idx, 1);
+              chrome.storage.local.set({ outreachedSites: list }, () => {
+                State.selectedRows.delete(domain);
+                DataLoader.loadOutreached();
+                UndoManager.pushAction('delete-outreached', { data: deletedData }, (payload) => {
+                  chrome.storage.local.get(['outreachedSites'], (res2) => {
+                    const l2 = res2.outreachedSites || [];
+                    l2.push(payload.data);
+                    chrome.storage.local.set({ outreachedSites: l2 }, () => DataLoader.loadOutreached());
+                  });
+                });
+              });
+            }
           });
           break;
         case 'delete-closed':
-          if (!confirm('Remove this deal?')) return;
           chrome.storage.local.get(['closedDeals'], (res) => {
-            const list = res.closedDeals || [];
+            let list = res.closedDeals || [];
             const idx = parseInt(index);
             if (idx >= 0 && idx < list.length) {
+              const deletedData = list[idx];
               list.splice(idx, 1);
               chrome.storage.local.set({ closedDeals: list }, () => {
                 State.selectedRows.delete(`closed-${idx}`);
                 DataLoader.loadClosedDeals();
-                Toast.show('✅ Removed', 'success');
+                UndoManager.pushAction('delete-closed', { data: deletedData }, (payload) => {
+                  chrome.storage.local.get(['closedDeals'], (res2) => {
+                    const l2 = res2.closedDeals || [];
+                    l2.push(payload.data);
+                    chrome.storage.local.set({ closedDeals: l2 }, () => DataLoader.loadClosedDeals());
+                  });
+                });
               });
             }
           });
@@ -1628,12 +1772,22 @@
         case 'unflag-pbn':
           chrome.storage.local.get(['pbnBlacklist'], (res) => {
             let list = (res.pbnBlacklist || []).map(item => typeof item === 'string' ? { domain: item } : item);
-            list = list.filter(item => item.domain !== domain);
-            chrome.storage.local.set({ pbnBlacklist: list }, () => {
-              State.selectedRows.delete(domain);
-              DataLoader.loadPBN();
-              Toast.show('✅ Removed from blacklist', 'success');
-            });
+            const idx = list.findIndex(item => item.domain === domain);
+            if (idx > -1) {
+              const deletedData = list[idx];
+              list.splice(idx, 1);
+              chrome.storage.local.set({ pbnBlacklist: list }, () => {
+                State.selectedRows.delete(domain);
+                DataLoader.loadPBN();
+                UndoManager.pushAction('unflag-pbn', { data: deletedData }, (payload) => {
+                  chrome.storage.local.get(['pbnBlacklist'], (res2) => {
+                    const l2 = res2.pbnBlacklist || [];
+                    l2.push(payload.data);
+                    chrome.storage.local.set({ pbnBlacklist: l2 }, () => DataLoader.loadPBN());
+                  });
+                });
+              });
+            }
           });
           break;
       }
@@ -1643,7 +1797,7 @@
       const entry = State.approvedEntries.find(e => e.domain === domain) || State.outreachedEntries.find(e => e.domain === domain);
       let targetEmail = '';
       if (entry && entry.emails && !entry.emails.includes('No email')) {
-          targetEmail = entry.emails.split(',')[0].replace(/[✅❌⚠️❓\s]/g, '').trim();
+          targetEmail = entry.emails.split(',')[0].replace(/[✅🟢⚠️❌❓\s]/g, '').trim();
       }
 
       chrome.storage.sync.get(['personas', 'customTemplates'], (res) => {
@@ -1822,12 +1976,67 @@
       });
     },
 
+    async verifyAndSaveEmails(entry, isApproved) {
+      const emails = entry.emails.split(',').map(e => e.trim()).filter(Boolean);
+      const originalEmails = entry.emails; // Save state for Undo
+      let verifiedEmails = [];
+      let hasWarnings = false;
+
+      Toast.show(`Verifying ${emails.length} email(s)...`, 'info');
+
+      // Process sequentially for a single row
+      for (let email of emails) {
+        const result = await EmailVerifier.verify(email);
+        verifiedEmails.push(result);
+        if (result.includes('❌') || result.includes('❓') || result.includes('⚠️')) hasWarnings = true;
+      }
+
+      const newEmailStr = verifiedEmails.join(', ');
+      entry.emails = newEmailStr;
+      
+      chrome.storage.local.get([isApproved ? 'approvedSites' : 'outreachedSites'], (res) => {
+        const list = res[isApproved ? 'approvedSites' : 'outreachedSites'] || [];
+        const idx = list.findIndex(item => item.domain === entry.domain);
+        
+        if (idx > -1) {
+          list[idx].emails = newEmailStr;
+          chrome.storage.local.set({ [isApproved ? 'approvedSites' : 'outreachedSites']: list }, () => {
+            if (isApproved) DataLoader.loadApproved();
+            else DataLoader.loadOutreached();
+            
+            // Push to Undo Buffer
+            UndoManager.pushAction('verify-single', { 
+              key: isApproved ? 'approvedSites' : 'outreachedSites', 
+              domain: entry.domain, 
+              oldEmails: originalEmails 
+            }, (payload) => {
+              chrome.storage.local.get([payload.key], (resUndo) => {
+                const undoList = resUndo[payload.key] || [];
+                const uIdx = undoList.findIndex(i => i.domain === payload.domain);
+                if (uIdx > -1) {
+                  undoList[uIdx].emails = payload.oldEmails;
+                  chrome.storage.local.set({ [payload.key]: undoList }, () => {
+                    if (payload.key === 'approvedSites') DataLoader.loadApproved();
+                    else DataLoader.loadOutreached();
+                  });
+                }
+              });
+            });
+
+            if (!hasWarnings) Toast.show(`✅ Verification complete!`, 'success');
+            else Toast.show(`Verification complete (with warnings)`, 'warning');
+          });
+        }
+      });
+    },
+
     async bulkVerify() {
       if (State.selectedRows.size === 0) return;
       const domains = Array.from(State.selectedRows);
       const isApproved = State.activeTab === 'approved';
+      const storageKey = isApproved ? 'approvedSites' : 'outreachedSites';
+      
       const list = isApproved ? State.approvedEntries : State.outreachedEntries;
-
       const entriesToVerify = list.filter(e => domains.includes(e.domain) && e.emails && !e.emails.includes('No email'));
 
       if (entriesToVerify.length === 0) {
@@ -1835,51 +2044,63 @@
         return;
       }
 
-      Toast.show(`Verifying ${entriesToVerify.length} sites... Please wait.`, 'info');
+      if (!confirm(`Ready to verify emails for ${entriesToVerify.length} sites?`)) return;
 
-      let verifiedCount = 0;
-      for (let entry of entriesToVerify) {
+      const btn = document.getElementById('btnBulkVerify');
+      const origText = btn.innerHTML;
+      btn.disabled = true;
+
+      StorageBackup.createSnapshot('Pre-BulkVerify');
+
+      let completed = 0;
+      const CONCURRENCY_LIMIT = 5; // Verifies 5 domains simultaneously
+
+      // Processor for the Concurrency Pool
+      const processTarget = async (entry) => {
         const emails = entry.emails.split(',').map(e => e.trim()).filter(Boolean);
-        let updatedEmails = [];
-
+        const verifiedEmails = [];
+        
         for (let email of emails) {
-          let cleanEmail = email.replace(/[✅❌⚠️❓\s]/g, '').trim();
-          const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-          if (!emailRegex.test(cleanEmail)) {
-            updatedEmails.push(`❌ ${cleanEmail}`);
-            continue;
-          }
-
-          const domain = cleanEmail.split('@')[1];
-          try {
-            const res = await fetch(`https://dns.google/resolve?name=${domain}&type=MX`);
-            const data = await res.json();
-            if (data.Answer && data.Answer.length > 0) {
-              updatedEmails.push(`✅ ${cleanEmail}`);
-            } else {
-              updatedEmails.push(`⚠️ ${cleanEmail}`);
-            }
-          } catch (err) {
-            updatedEmails.push(`❓ ${cleanEmail}`);
-          }
+          verifiedEmails.push(await EmailVerifier.verify(email));
         }
+        
+        entry.emails = verifiedEmails.join(', ');
+        completed++;
+        btn.innerHTML = `⏳ Verifying ${completed}/${entriesToVerify.length}...`;
+      };
 
-        entry.emails = updatedEmails.join(', ');
-        verifiedCount++;
+      // Run in parallel chunks
+      for (let i = 0; i < entriesToVerify.length; i += CONCURRENCY_LIMIT) {
+        const chunk = entriesToVerify.slice(i, i + CONCURRENCY_LIMIT);
+        await Promise.all(chunk.map(entry => processTarget(entry)));
       }
 
-      chrome.storage.local.get([isApproved ? 'approvedSites' : 'outreachedSites'], (res) => {
-        const savedList = res[isApproved ? 'approvedSites' : 'outreachedSites'] || [];
+      // Save processed chunk to DB
+      chrome.storage.local.get([storageKey], (res) => {
+        const savedList = res[storageKey] || [];
+        const originalData = JSON.parse(JSON.stringify(savedList)); // Clone for Undo
+
         entriesToVerify.forEach(verifiedEntry => {
           const idx = savedList.findIndex(item => item.domain === verifiedEntry.domain);
           if (idx > -1) savedList[idx].emails = verifiedEntry.emails;
         });
 
-        chrome.storage.local.set({ [isApproved ? 'approvedSites' : 'outreachedSites']: savedList }, () => {
+        chrome.storage.local.set({ [storageKey]: savedList }, () => {
+          btn.innerHTML = origText;
+          btn.disabled = false;
+          
           if (isApproved) DataLoader.loadApproved();
           else DataLoader.loadOutreached();
-          Toast.show(`✅ Bulk verification complete for ${verifiedCount} sites!`, 'success');
+          
+          // Protect with Undo Buffer
+          UndoManager.pushAction('bulk-verify', { list: originalData, key: storageKey }, (payload) => {
+             chrome.storage.local.set({ [payload.key]: payload.list }, () => {
+                 if (payload.key === 'approvedSites') DataLoader.loadApproved();
+                 else DataLoader.loadOutreached();
+             });
+          });
+          
+          Toast.show(`✅ Bulk verification complete for ${completed} sites!`, 'success');
         });
       });
     },
@@ -1986,7 +2207,7 @@
 
           entriesToDraft.forEach((entry, i) => {
             setTimeout(() => {
-              let toEmail = entry.emails.split(',')[0].replace(/[✅❌⚠️❓\s]/g, '').trim();
+              let toEmail = entry.emails.split(',')[0].replace(/[✅🟢⚠️❌❓\s]/g, '').trim();
               let webmaster = 'Webmaster';
               if (toEmail) {
                 const namePart = toEmail.split('@')[0];
@@ -2050,53 +2271,42 @@
       });
     },
 
-    async verifyAndSaveEmails(entry, isApproved) {
-      const emails = entry.emails.split(',').map(e => e.trim()).filter(Boolean);
-      let updatedEmails = [];
-      let allValid = true;
+    bulkTransferOutreach() {
+      if (State.selectedRows.size === 0) return;
+      if (!confirm(`Move ${State.selectedRows.size} selected sites to Outreached?`)) return;
 
-      Toast.show(`Verifying ${emails.length} email(s)...`, 'info');
+      chrome.storage.local.get(['approvedSites', 'outreachedSites'], (res) => {
+        let approved = res.approvedSites || [];
+        let outreached = res.outreachedSites || [];
+        const dateStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+        let movedCount = 0;
 
-      for (let email of emails) {
-        let cleanEmail = email.replace(/[✅❌⚠️❓\s]/g, '').trim();
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        
-        if (!emailRegex.test(cleanEmail)) {
-          updatedEmails.push(`❌ ${cleanEmail}`);
-          allValid = false;
-          continue;
-        }
+        const selectedDomains = Array.from(State.selectedRows);
 
-        const domain = cleanEmail.split('@')[1];
-        try {
-          const res = await fetch(`https://dns.google/resolve?name=${domain}&type=MX`);
-          const data = await res.json();
-          if (data.Answer && data.Answer.length > 0) {
-            updatedEmails.push(`✅ ${cleanEmail}`);
-          } else {
-            updatedEmails.push(`⚠️ ${cleanEmail}`);
-            allValid = false;
+        selectedDomains.forEach(domain => {
+          const idx = approved.findIndex(item => item.domain === domain);
+          if (idx > -1) {
+            const site = approved[idx];
+            if (!outreached.find(o => o.domain === domain)) {
+              outreached.push({
+                domain: site.domain,
+                emails: site.emails || 'No email found',
+                date: dateStr,
+                status: 'Outreached'
+              });
+            }
+            approved.splice(idx, 1);
+            movedCount++;
           }
-        } catch (err) {
-          updatedEmails.push(`❓ ${cleanEmail}`);
-          allValid = false;
-        }
-      }
+        });
 
-      const newEmailStr = updatedEmails.join(', ');
-      entry.emails = newEmailStr;
-      
-      chrome.storage.local.get([isApproved ? 'approvedSites' : 'outreachedSites'], (res) => {
-        const list = res[isApproved ? 'approvedSites' : 'outreachedSites'] || [];
-        const idx = list.findIndex(item => item.domain === entry.domain);
-        if (idx > -1) {
-          list[idx].emails = newEmailStr;
-          chrome.storage.local.set({ [isApproved ? 'approvedSites' : 'outreachedSites']: list }, () => {
-            if (isApproved) DataLoader.loadApproved();
-            else DataLoader.loadOutreached();
-            
-            if (allValid) Toast.show(`✅ Verification complete!`, 'success');
-            else Toast.show(`Verification complete (with warnings)`, 'warning');
+        if (movedCount > 0) {
+          StorageBackup.createSnapshot('Pre-BulkTransfer');
+          chrome.storage.local.set({ approvedSites: approved, outreachedSites: outreached }, () => {
+            State.selectedRows.clear();
+            DataLoader.loadApproved();
+            DataLoader.loadOutreached();
+            Toast.show(`✅ Transferred ${movedCount} sites to Outreached!`, 'success');
           });
         }
       });
@@ -2145,6 +2355,8 @@
       if (State.selectedRows.size === 0) return;
       if (!confirm(`Delete ${State.selectedRows.size} selected items? This cannot be undone.`)) return;
 
+      StorageBackup.createSnapshot('Pre-BulkDelete');
+
       const tab = State.activeTab;
       const selected = Array.from(State.selectedRows);
 
@@ -2191,7 +2403,7 @@
     }
   };
 
-  // ==================== AUTO-SCRAPER LOGIC ====================
+  // ==================== AUTO-SCRAPER LOGIC (CONCURRENT) ====================
   async function autoScrapeEmails() {
     const targets = State.approvedEntries.filter(e => !e.emails || e.emails === 'No email found' || e.emails === 'No email');
     if (targets.length === 0) {
@@ -2199,15 +2411,16 @@
       return;
     }
 
-    if (!confirm(`Ready to scan ${targets.length} sites for emails?\n\nThis will check their Home, Contact, and About pages automatically. It may take a few minutes.`)) return;
+    if (!confirm(`Ready to scan ${targets.length} sites concurrently for emails?\n\nThis will check their Home, Contact, and About pages automatically. It may take a few minutes.`)) return;
 
     const btn = document.getElementById('btnAutoScrapeEmails');
     if (!btn) return;
     const origText = btn.innerHTML;
-    btn.innerHTML = `⏳ Scanning 0/${targets.length}...`;
     btn.disabled = true;
 
+    let completed = 0;
     let foundCount = 0;
+    const CONCURRENCY_LIMIT = 4; // Run 4 sites in parallel
 
     const scrapeEmailsFromUrl = async (url) => {
       try {
@@ -2227,33 +2440,19 @@
       }
     };
 
-    const invalidDomains = ['example.com', 'test.com', 'domain.com', 'sentry.io', 'wixpress.com', 'wix.com', 'google.com'];
-    const invalidExtensions = ['.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp'];
-
-    for (let i = 0; i < targets.length; i++) {
-      btn.innerHTML = `⏳ Scanning ${i+1}/${targets.length}...`;
-      const entry = targets[i];
-      
+    const processTarget = async (entry) => {
       try {
         let emails = [];
-        // 1. Check Homepage
         emails.push(...(await scrapeEmailsFromUrl(`https://${entry.domain}`)));
-        
-        // 2. If nothing, check /contact
-        if (emails.length === 0) {
-           emails.push(...(await scrapeEmailsFromUrl(`https://${entry.domain}/contact`)));
-        }
-        // 3. Check /about
-        if (emails.length === 0) {
-           emails.push(...(await scrapeEmailsFromUrl(`https://${entry.domain}/about`)));
-        }
+        if (emails.length === 0) emails.push(...(await scrapeEmailsFromUrl(`https://${entry.domain}/contact`)));
+        if (emails.length === 0) emails.push(...(await scrapeEmailsFromUrl(`https://${entry.domain}/about`)));
 
         if (emails.length > 0) {
           const cleanEmails = [...new Set(emails.map(e => e.toLowerCase()))].filter(email => {
             const domainPart = email.split('@')[1];
             if (!domainPart) return false;
-            if (invalidDomains.some(d => domainPart.includes(d))) return false;
-            if (invalidExtensions.some(ext => email.endsWith(ext))) return false;
+            if (['example.com', 'test.com', 'wixpress.com', 'sentry.io', 'google.com'].some(d => domainPart.includes(d))) return false;
+            if (['.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp'].some(ext => email.endsWith(ext))) return false;
             if (email.startsWith('u003e') || email.startsWith('u003c')) return false;
             return true;
           }).slice(0, 3);
@@ -2264,11 +2463,20 @@
           }
         }
       } catch (err) {
-        console.warn(`Failed on ${entry.domain}`);
+        console.warn(`Failed scraping ${entry.domain}`);
+      } finally {
+        completed++;
+        btn.innerHTML = `⏳ Scanned ${completed}/${targets.length}...`;
       }
+    };
+
+    // Run in chunks of CONCURRENCY_LIMIT
+    for (let i = 0; i < targets.length; i += CONCURRENCY_LIMIT) {
+      const chunk = targets.slice(i, i + CONCURRENCY_LIMIT);
+      await Promise.all(chunk.map(entry => processTarget(entry)));
     }
 
-    // Save to storage
+    // Save changes
     chrome.storage.local.get(['approvedSites'], (res) => {
       const list = res.approvedSites || [];
       list.forEach(savedItem => {
@@ -2289,28 +2497,22 @@
 
   // ==================== INITIALIZATION ====================
   function initialize() {
-    console.log('🗄️ Initializing Linktool Intelligence Suite v2.6');
+    console.log('🗄️ Initializing Linktool Intelligence Suite v2.9');
 
-    // Inject Bulk Buttons dynamically BEFORE loading data
-    const bulkActionBar = document.getElementById('bulkActionBar');
-    if (bulkActionBar && !document.getElementById('btnBulkVerify')) {
-      const verifyBtn = document.createElement('button');
-      verifyBtn.id = 'btnBulkVerify';
-      verifyBtn.innerHTML = '✅ Verify Emails';
-      verifyBtn.onclick = () => ActionHandler.bulkVerify();
-      verifyBtn.style.display = 'none'; // Hidden by default
+    // Attach event listeners to the native bulk action buttons
+    const btnBulkVerify = document.getElementById('btnBulkVerify');
+    if (btnBulkVerify) btnBulkVerify.addEventListener('click', () => ActionHandler.bulkVerify());
 
-      const draftBtn = document.createElement('button');
-      draftBtn.id = 'btnBulkDraft';
-      draftBtn.innerHTML = '✉️ Create Drafts';
-      draftBtn.onclick = () => ActionHandler.bulkDrafts();
-      draftBtn.style.display = 'none'; // Hidden by default
+    const btnBulkDraft = document.getElementById('btnBulkDraft');
+    if (btnBulkDraft) btnBulkDraft.addEventListener('click', () => ActionHandler.bulkDrafts());
 
-      bulkActionBar.insertBefore(verifyBtn, document.getElementById('btnBulkExport'));
-      bulkActionBar.insertBefore(draftBtn, document.getElementById('btnBulkExport'));
-    }
+    const btnBulkTransfer = document.getElementById('btnBulkTransfer');
+    if (btnBulkTransfer) btnBulkTransfer.addEventListener('click', () => ActionHandler.bulkTransferOutreach());
 
-    DataLoader.loadAll();
+    // Run sanitization on startup only, then load all data
+    DataLoader.sanitizeDatabase(() => {
+      DataLoader.loadAll();
+    });
 
     // Event delegation for sortable headers
     document.addEventListener('click', (e) => {
@@ -2442,6 +2644,9 @@
       document.getElementById('textInputDB')?.scrollIntoView({ behavior: 'smooth' });
     });
     
+    // Backup UI listener
+    document.getElementById('btnRestoreBackup')?.addEventListener('click', () => StorageBackup.restoreLastSnapshot());
+    
     // Auto-Scrape Emails Listener
     document.getElementById('btnAutoScrapeEmails')?.addEventListener('click', autoScrapeEmails);
 
@@ -2454,7 +2659,7 @@
       });
     }
 
-    console.log('✅ Linktool Intelligence Suite v2.6 ready');
+    console.log('✅ Linktool Intelligence Suite v2.9 ready');
   }
 
   // ==================== IMPORT FUNCTIONS ====================
@@ -2462,6 +2667,8 @@
     const file = document.getElementById('fileInputDB')?.files?.[0];
     const text = document.getElementById('textInputDB')?.value?.trim();
     if (!file && !text) { Toast.show('Please upload a file or paste data.', 'warning'); return; }
+
+    StorageBackup.createSnapshot('Pre-Import MasterDB');
 
     const btn = document.getElementById('btnProcessDB');
     if (btn) { btn.textContent = '⏳ Processing...'; btn.disabled = true; }
@@ -2501,8 +2708,11 @@
           document.getElementById('textInputDB').value = '';
           resetBtn();
           State.currentPages.db = 1;
-          DataLoader.loadMasterDB();
-          Toast.show(`✅ New: ${newCount} | Updated: ${updateCount}`, 'success');
+          // Apply sanitization after import before loading
+          DataLoader.sanitizeDatabase(() => {
+             DataLoader.loadMasterDB();
+             Toast.show(`✅ New: ${newCount} | Updated: ${updateCount}`, 'success');
+          });
         });
       });
     };
@@ -2528,6 +2738,9 @@
   function processApprovedImport() {
     const text = document.getElementById('textInputApproved')?.value?.trim();
     if (!text) { Toast.show('Please paste data first.', 'warning'); return; }
+
+    StorageBackup.createSnapshot('Pre-Import Approved');
+
     const lines = text.split('\n').filter(l => l.trim());
     chrome.storage.local.get(['approvedSites', 'pbnBlacklist', 'outreachedSites', 'closedDeals', 'linktoolDB'], (res) => {
       const pbns = (res.pbnBlacklist || []).map(item => typeof item === 'string' ? { domain: item } : item);
@@ -2560,10 +2773,12 @@
       chrome.storage.local.set({ approvedSites: approved }, () => {
         document.getElementById('textInputApproved').value = '';
         State.currentPages.approved = 1;
-        DataLoader.loadApproved();
-        let msg = `✅ Added: ${added}`;
-        if (skipped > 0) msg += ` | Skipped: ${skipped} (Already contacted/in DB)`;
-        Toast.show(msg, 'success');
+        DataLoader.sanitizeDatabase(() => {
+            DataLoader.loadApproved();
+            let msg = `✅ Added: ${added}`;
+            if (skipped > 0) msg += ` | Skipped: ${skipped} (Already contacted/in DB)`;
+            Toast.show(msg, 'success');
+        });
       });
     });
   }
@@ -2571,6 +2786,9 @@
   function processOutreachedImport() {
     const text = document.getElementById('textInputOutreached')?.value?.trim();
     if (!text) { Toast.show('Please paste data first.', 'warning'); return; }
+
+    StorageBackup.createSnapshot('Pre-Import Outreached');
+
     const lines = text.split('\n').filter(l => l.trim());
     chrome.storage.local.get(['outreachedSites', 'approvedSites'], (res) => {
       const outreached = res.outreachedSites || [];
@@ -2594,9 +2812,11 @@
       chrome.storage.local.set({ outreachedSites: outreached, approvedSites: approved }, () => {
         document.getElementById('textInputOutreached').value = '';
         State.currentPages.outreached = 1;
-        DataLoader.loadOutreached();
-        DataLoader.loadApproved(); 
-        Toast.show(`✅ Added: ${added}`, 'success');
+        DataLoader.sanitizeDatabase(() => {
+            DataLoader.loadOutreached();
+            DataLoader.loadApproved(); 
+            Toast.show(`✅ Added: ${added}`, 'success');
+        });
       });
     });
   }
@@ -2604,6 +2824,9 @@
   function processClosedImport() {
     const text = document.getElementById('textInputClosed')?.value?.trim();
     if (!text) { Toast.show('Please paste data first.', 'warning'); return; }
+
+    StorageBackup.createSnapshot('Pre-Import Deals');
+
     const lines = text.split('\n').filter(l => l.trim());
     chrome.storage.local.get(['closedDeals', 'approvedSites', 'outreachedSites'], (res) => {
       const list = res.closedDeals || [];
@@ -2628,10 +2851,12 @@
         chrome.storage.local.set({ closedDeals: list, approvedSites: approved, outreachedSites: outreached }, () => {
           document.getElementById('textInputClosed').value = '';
           State.currentPages.closedDeals = 1;
-          DataLoader.loadClosedDeals();
-          DataLoader.loadApproved();
-          DataLoader.loadOutreached();
-          Toast.show(`✅ Added: ${added}`, 'success');
+          DataLoader.sanitizeDatabase(() => {
+              DataLoader.loadClosedDeals();
+              DataLoader.loadApproved();
+              DataLoader.loadOutreached();
+              Toast.show(`✅ Added: ${added}`, 'success');
+          });
         });
       } else Toast.show('Could not parse any deals.', 'error');
     });
@@ -2640,6 +2865,9 @@
   function processPBNImport() {
     const text = document.getElementById('textInputPBN')?.value?.trim();
     if (!text) { Toast.show('Please paste data first.', 'warning'); return; }
+
+    StorageBackup.createSnapshot('Pre-Import PBN');
+
     const domains = text.split(/[\s,]+/).map(d => cleanDomain(d)).filter(d => d && d.includes('.'));
     if (domains.length === 0) { Toast.show('No valid domains found.', 'error'); return; }
     chrome.storage.local.get(['pbnBlacklist', 'approvedSites'], (res) => {
@@ -2655,10 +2883,12 @@
         chrome.storage.local.set({ pbnBlacklist: list }, () => {
           document.getElementById('textInputPBN').value = '';
           State.currentPages.pbn = 1;
-          DataLoader.loadPBN();
-          let msg = `✅ Flagged: ${added}`;
-          if (skipped > 0) msg += ` | Skipped: ${skipped} (approved)`;
-          Toast.show(msg, 'success');
+          DataLoader.sanitizeDatabase(() => {
+             DataLoader.loadPBN();
+             let msg = `✅ Flagged: ${added}`;
+             if (skipped > 0) msg += ` | Skipped: ${skipped} (approved)`;
+             Toast.show(msg, 'success');
+          });
         });
       } else Toast.show('All already blacklisted or approved.', 'warning');
     });
@@ -2686,13 +2916,53 @@
     Toast.show('✅ Disavow file exported!', 'success');
   }
 
-  function exportSelected() { Toast.show('Export selected feature coming soon.', 'info'); }
+  function exportSelected() {
+    if (State.selectedRows.size === 0) {
+      Toast.show('No rows selected to export.', 'warning');
+      return;
+    }
 
-  function downloadFile(content, filename, type) {
-    const blob = new Blob(['\ufeff' + content], { type });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
-    URL.revokeObjectURL(url);
+    const tab = State.activeTab;
+    const selected = Array.from(State.selectedRows);
+    const date = new Date().toISOString().split('T')[0];
+    let csv = '', filename = `selected-${tab}-${date}.csv`;
+
+    switch (tab) {
+      case 'db': {
+        const items = State.dbEntries.filter(e => selected.includes(e.domain));
+        csv = 'Domain,Price,Client,Date,History Count\n' +
+          items.map(e => `"${e.domain}","${e.latestPrice}","${e.latestClient}","${e.latestDate}","${e.historyCount}"`).join('\n');
+        break;
+      }
+      case 'approved': {
+        const items = State.approvedEntries.filter(e => selected.includes(e.domain));
+        csv = 'Domain,Emails,Status,Date\n' +
+          items.map(e => `"${e.domain}","${e.emails || ''}","${e.status}","${e.date || ''}"`).join('\n');
+        break;
+      }
+      case 'outreached': {
+        const items = State.outreachedEntries.filter(e => selected.includes(e.domain));
+        csv = 'Domain,Email Contacted,Date Sent,Status\n' +
+          items.map(e => `"${e.domain}","${e.emails || ''}","${e.date || ''}","${e.status}"`).join('\n');
+        break;
+      }
+      case 'closedDeals': {
+        const selectedIndices = selected.map(k => parseInt(k.replace('closed-', '')));
+        const items = State.closedDealEntries.filter((_, idx) => selectedIndices.includes(idx));
+        csv = 'Category,Domain,Contact,Price,Dummy Email\n' +
+          items.map(e => `"${e.category || ''}","${e.domain || ''}","${e.contact || ''}","${e.price || ''}","${e.dummyEmail || ''}"`).join('\n');
+        break;
+      }
+      case 'pbn': {
+        const items = State.pbnEntries.filter(e => selected.includes(e.domain));
+        csv = 'Domain,Date Flagged\n' +
+          items.map(e => `"${e.domain}","${e.date || ''}"`).join('\n');
+        break;
+      }
+    }
+
+    downloadFile(csv, filename, 'text/csv;charset=utf-8');
+    Toast.show(`✅ Exported ${selected.length} selected items!`, 'success');
   }
 
   // ==================== SELECTION HELPERS ====================
@@ -2715,6 +2985,9 @@
   function wipeAllData() {
     if (!confirm('⚠️ This will permanently delete ALL database records. Are you SURE?')) return;
     if (!confirm('This action CANNOT be undone. Continue?')) return;
+    
+    StorageBackup.createSnapshot('Pre-Wipe');
+
     chrome.storage.local.remove(['linktoolDB', 'approvedSites', 'outreachedSites', 'closedDeals', 'pbnBlacklist'], () => {
       State.dbEntries = []; State.approvedEntries = []; State.outreachedEntries = [];
       State.closedDealEntries = []; State.pbnEntries = []; State.selectedRows.clear();

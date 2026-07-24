@@ -288,8 +288,7 @@ function setupEventListeners() {
   });
   safeClick('viewToggleBtn', () => { document.body.classList.toggle('compact-mode'); appSettings.compactMode = document.body.classList.contains('compact-mode'); chrome.storage.sync.set({ compactMode: appSettings.compactMode }); });
   safeClick('guideBtn', () => { window.open(chrome.runtime.getURL('guide.html')); });
-  safeClick('templatesBtn', () => { if (chrome.runtime.openOptionsPage) chrome.runtime.openOptionsPage(); else window.open(chrome.runtime.getURL('options.html')); });
-  safeClick('settingsBtn', () => { window.open(chrome.runtime.getURL('settings.html')); });
+safeClick('templatesBtn', () => { window.open(chrome.runtime.getURL('options.html')); });  safeClick('settingsBtn', () => { window.open(chrome.runtime.getURL('settings.html')); });
   safeClick('cloudBackupBtn', cloudBackupToGoogleSheets);
   const notifClose = document.querySelector('.notification-close');
   if (notifClose) notifClose.addEventListener('click', hideNotification);
