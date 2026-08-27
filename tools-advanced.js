@@ -3852,6 +3852,121 @@ function keywordRankTracker() {
     return extracted;
   }
 
+  // 🔥 NEW: Auto-numbering function
+  function applyAutoNumbering() {
+    const isAutoNumbering = sessionStorage.getItem('gdi_auto_number') === 'true';
+    if (!isAutoNumbering) return;
+
+    const targetDomain = sessionStorage.getItem('gdi_target_domain') || '';
+    
+    // Remove existing badges first
+    document.querySelectorAll('.gdi-rank-badge').forEach(b => b.remove());
+    
+    // Get all search result containers
+    const searchResults = document.querySelectorAll('div.g, div[data-hveid]');
+    let rankCounter = 0;
+    const seenUrls = new Set();
+    
+    searchResults.forEach((resultContainer) => {
+      // Skip ads and non-organic results
+      if (resultContainer.closest('.ads-ad, #tads, [data-text-ad]')) return;
+      if (resultContainer.textContent.toLowerCase().includes('sponsored')) return;
+      
+      const link = resultContainer.querySelector('a[href]');
+      const titleElement = resultContainer.querySelector('h3');
+      
+      if (!link || !titleElement) return;
+      
+      const url = cleanGoogleUrl(link.href);
+      if (!url || seenUrls.has(url)) return;
+      
+      // Check exclusions
+      if (EXCLUDE_PATTERNS.some(pattern => pattern.test(url))) return;
+      
+      const title = titleElement.textContent.trim();
+      if (INVALID_TITLE_PATTERNS.some(pattern => pattern.test(title))) return;
+      
+      seenUrls.add(url);
+      rankCounter++;
+      
+      // Create rank badge
+      const badge = document.createElement('div');
+      badge.className = 'gdi-rank-badge';
+      
+      // Check if this is the target domain
+      let isTarget = false;
+      if (targetDomain) {
+        try {
+          const urlObj = new URL(url);
+          const domain = urlObj.hostname.replace(/^www\./, '').toLowerCase();
+          isTarget = domain.includes(targetDomain.toLowerCase());
+        } catch (e) {}
+      }
+      
+      badge.style.cssText = `
+        position: absolute;
+        top: -8px;
+        left: -8px;
+        background: ${isTarget ? '#10b981' : '#3b82f6'};
+        color: white;
+        padding: 4px 8px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: bold;
+        z-index: 9999;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        font-family: Arial, sans-serif;
+      `;
+      badge.textContent = `#${rankCounter}${isTarget ? ' 🎯' : ''}`;
+      
+      // Position the badge relative to the result container
+      if (resultContainer.style.position !== 'relative') {
+        resultContainer.style.position = 'relative';
+      }
+      
+      resultContainer.appendChild(badge);
+    });
+    
+    // Save to session storage for persistence
+    sessionStorage.setItem('gdi_rank_tracker', JSON.stringify({
+      timestamp: Date.now(),
+      totalResults: rankCounter,
+      targetDomain: targetDomain
+    }));
+    
+    GDI.showNotification(`✅ Auto-numbered ${rankCounter} results`, 'success');
+  }
+
+  // 🔥 NEW: Listen for messages to trigger auto-numbering
+  window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'GDI_RUN_AUTO_NUMBER') {
+      applyAutoNumbering();
+    }
+  });
+
+  // 🔥 NEW: Auto-run on page load if enabled
+  function checkAndRunAutoNumbering() {
+    const isAutoNumbering = sessionStorage.getItem('gdi_auto_number') === 'true';
+    if (isAutoNumbering) {
+      // Wait for page to fully load
+      setTimeout(applyAutoNumbering, 1000);
+      
+      // Also observe for dynamic content changes
+      const observer = new MutationObserver(() => {
+        if (sessionStorage.getItem('gdi_auto_number') === 'true') {
+          applyAutoNumbering();
+        }
+      });
+      
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: false,
+        attributes: false
+      });
+    }
+  }
+
   function createStatusDiv() {
     const statusDiv = GDI.createElement('div', {
         attrs: { id: 'ranking-status' },
@@ -3935,6 +4050,10 @@ function keywordRankTracker() {
         const isAutoNumbering = sessionStorage.getItem('gdi_auto_number') === 'true';
 
         btnGroup.appendChild(GDI.createButton(isAutoNumbering ? '🛑 Turn Off Auto-Numbering' : '🔢 Auto-Number Search Results', () => {
+            const targetDomain = input.value.trim();
+            if (targetDomain) {
+                sessionStorage.setItem('gdi_target_domain', targetDomain);
+            }
             closeModal();
             resolve(isAutoNumbering ? 'turn_off_numbering' : 'turn_on_numbering');
         }, { variant: isAutoNumbering ? 'danger' : 'secondary', fullWidth: true }));
@@ -3972,9 +4091,11 @@ async function extractRankingsFromPages() {
     // --- 🔥 NEW: TOGGLE AUTO-NUMBERING ---
     if (actionMode === 'turn_on_numbering') {
         sessionStorage.setItem('gdi_auto_number', 'true');
-        sessionStorage.setItem('gdi_target_domain', targetDomain);
         sessionStorage.removeItem('gdi_rank_tracker'); // Clear memory for a fresh query
-        window.postMessage({ type: 'GDI_RUN_AUTO_NUMBER' }, '*');
+        
+        // Immediately apply numbering
+        applyAutoNumbering();
+        
         GDI.showNotification('✅ Auto-Numbering is ON! Pages will be numbered accurately as you navigate.', 'success');
         return;
     }
@@ -4240,6 +4361,10 @@ async function extractRankingsFromPages() {
   }
   
   extractionCancelled = false;
+  
+  // 🔥 Check if auto-numbering should run on page load
+  checkAndRunAutoNumbering();
+  
   extractRankingsFromPages();
 }
 
