@@ -3,458 +3,662 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SEO Tools Pro - User Guide & Documentation</title>
+  <meta name="description" content="SEO Tools Pro documentation, setup instructions, workflows, API integrations, CRM, widget, outreach, technical SEO and media tools.">
+  <title>SEO Tools Pro · Documentation & Guide</title>
   <link rel="stylesheet" href="popup.css">
   <style>
-    /* Ensure Perfect Readability in Light & Dark Mode */
     :root {
       --surface: #FFFFFF;
-      --surface-secondary: #F8FAFC;
-      --surface-tertiary: #F1F5F9;
-      --text-primary: #111827;
+      --surface-secondary: #F7F9FC;
+      --surface-tertiary: #EEF2F7;
+      --surface-elevated: rgba(255,255,255,.84);
+      --text-primary: #0F172A;
       --text-secondary: #475569;
-      --text-muted: #9CA3AF;
+      --text-muted: #94A3B8;
       --border: #E2E8F0;
+      --border-strong: #CBD5E1;
       --primary: #2563EB;
       --primary-light: #DBEAFE;
       --primary-dark: #1D4ED8;
-      --primary-gradient: linear-gradient(135deg, #1B2A4A 0%, #2563EB 100%);
+      --primary-gradient: linear-gradient(135deg, #172554 0%, #2563EB 55%, #3B82F6 100%);
       --warning: #F59E0B;
       --warning-light: #FEF3C7;
-      --warning-dark: #B45309;
+      --warning-dark: #92400E;
       --success: #10B981;
       --success-light: #D1FAE5;
+      --error: #EF4444;
+      --error-light: #FEE2E2;
       --info: #3B82F6;
       --purple: #8B5CF6;
-      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
-      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07);
+      --shadow-sm: 0 1px 2px rgba(15,23,42,.05), 0 1px 3px rgba(15,23,42,.08);
+      --shadow-md: 0 10px 30px rgba(15,23,42,.08);
+      --shadow-lg: 0 24px 60px rgba(15,23,42,.13);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 22px;
+      --header-h: 76px;
+      --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
     }
-    
+
     body.dark-mode {
       --surface: #0F172A;
-      --surface-secondary: #1E293B;
-      --surface-tertiary: #334155;
+      --surface-secondary: #080F1E;
+      --surface-tertiary: #172033;
+      --surface-elevated: rgba(15,23,42,.86);
       --text-primary: #F8FAFC;
       --text-secondary: #CBD5E1;
-      --text-muted: #94A3B8;
-      --border: #334155;
-      --primary: #3B82F6;
-      --primary-light: #1E3A8A;
-      --primary-dark: #60A5FA;
-      --primary-gradient: linear-gradient(135deg, #0F172A 0%, #1D4ED8 100%);
+      --text-muted: #7F8EA3;
+      --border: #263247;
+      --border-strong: #3A4963;
+      --primary: #60A5FA;
+      --primary-light: #172B4D;
+      --primary-dark: #93C5FD;
+      --primary-gradient: linear-gradient(135deg, #0B1220 0%, #1D4ED8 58%, #3B82F6 100%);
       --warning: #FBBF24;
-      --warning-light: #78350F;
+      --warning-light: #402E0B;
       --warning-dark: #FDE68A;
-      --success: #10B981;
-      --success-light: #064E3B;
-      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
-      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.6);
+      --success-light: #073B31;
+      --error-light: #451A1A;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,.3);
+      --shadow-md: 0 18px 40px rgba(0,0,0,.3);
+      --shadow-lg: 0 30px 80px rgba(0,0,0,.42);
     }
 
-    body { width: 100% !important; min-height: 100vh !important; margin: 0 !important; display: flex; flex-direction: column; background: var(--surface-secondary); transition: background 0.2s, color 0.2s; color: var(--text-primary); }
-    .guide-header { padding: 20px 40px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; box-shadow: var(--shadow-sm); z-index: 10; }
-    .guide-layout { display: flex; max-width: 1400px; margin: 40px auto; width: 100%; gap: 30px; padding: 0 20px; flex: 1; align-items: flex-start; }
-    
-    .guide-sidebar { width: 280px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; background: var(--surface); padding: 20px 16px; border-radius: 16px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); position: sticky; top: 40px; }
-    .guide-nav-btn { padding: 10px 16px; text-align: left; background: transparent; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--text-secondary); cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 12px; width: 100%; }
-    .guide-nav-btn:hover { background: var(--surface-secondary); color: var(--text-primary); }
-    .guide-nav-btn.active { background: var(--primary-light); color: var(--primary-dark); }
-    body.dark-mode .guide-nav-btn.active { background: var(--primary); color: #fff; }
-    .sidebar-section-title { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin: 16px 0 8px 12px; }
-    
-    .guide-content { flex: 1; background: var(--surface); border-radius: 16px; border: 1px solid var(--border); box-shadow: var(--shadow-md); overflow: hidden; display: flex; flex-direction: column; min-height: 600px; padding: 40px; }
-    .guide-panel { display: none; animation: fadeIn 0.3s ease-out; }
-    .guide-panel.active { display: block; }
-    
-    .guide-panel h2 { font-size: 28px; font-weight: 800; margin: 0 0 12px 0; color: var(--text-primary); letter-spacing: -0.5px; display: flex; align-items: center; gap: 12px; }
-    .guide-panel p.lead { font-size: 16px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--border); }
-    
-    .feature-block { margin-bottom: 32px; background: var(--surface-secondary); padding: 24px; border-radius: 12px; border: 1px solid var(--border); }
-    .feature-block h3 { font-size: 18px; font-weight: 800; color: var(--primary); margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px; }
-    .feature-block p { font-size: 14px; color: var(--text-primary); line-height: 1.6; margin: 0 0 16px 0; }
-    .feature-block ul, .feature-block ol { margin: 0 0 16px 0; padding-left: 24px; color: var(--text-primary); font-size: 14px; line-height: 1.6; }
-    .feature-block li { margin-bottom: 10px; }
-    .feature-block strong { color: var(--text-primary); font-weight: 800; }
-    
-    .pro-tip { background: var(--warning-light); border-left: 4px solid var(--warning); padding: 16px 20px; border-radius: 0 8px 8px 0; margin-top: 16px; }
-    .pro-tip strong { color: var(--warning-dark); font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 4px; }
-    .pro-tip p { margin: 0; font-size: 13px; color: var(--text-primary); line-height: 1.5; }
-
-    kbd { background: var(--surface-tertiary); border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; font-family: monospace; font-size: 12px; font-weight: bold; color: var(--text-primary); box-shadow: 0 2px 0 var(--border); }
-    
-    .keyboard-shortcuts { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; margin-top: 20px; }
-    .shortcut-card { display: flex; justify-content: space-between; align-items: center; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: var(--text-primary); font-size: 14px; font-weight: 500; }
-    
-    /* Diagram Styles */
-    .diagram { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 24px; background: var(--surface); border-radius: 12px; border: 1px dashed var(--border); margin: 20px 0; flex-wrap: wrap; }
-    .diagram-box { background: var(--surface-tertiary); border: 2px solid var(--primary); padding: 16px; border-radius: 12px; text-align: center; width: 140px; box-shadow: var(--shadow-sm); position: relative; }
-    .diagram-box .icon { font-size: 32px; margin-bottom: 8px; }
-    .diagram-box .title { font-weight: 800; font-size: 13px; color: var(--text-primary); }
-    .diagram-box .desc { font-size: 11px; color: var(--text-secondary); margin-top: 4px; line-height: 1.4; }
-    .diagram-arrow { font-size: 24px; color: var(--primary); font-weight: bold; }
-    
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-
-    /* Code Block Styles */
-    pre.code-block {
-      background: #0F172A;
-      color: #E2E8F0;
-      padding: 16px;
-      border-radius: 8px;
-      overflow-x: auto;
-      font-size: 13px;
-      line-height: 1.5;
-      font-family: var(--font-mono);
-      border: 1px solid #1E293B;
-      margin: 16px 0;
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      width: 100% !important;
+      min-height: 100vh !important;
+      margin: 0 !important;
+      display: block !important;
+      background:
+        radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--primary) 9%, transparent), transparent 28rem),
+        var(--surface-secondary);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      transition: background .2s ease, color .2s ease;
+      overflow-x: hidden;
     }
-    
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-  </style>
+    body.nav-open { overflow: hidden; }
+    button, input { font: inherit; }
+    a { color: var(--primary); }
+    a:hover { color: var(--primary-dark); }
+
+    #reading-progress {
+      position: fixed; inset: 0 auto auto 0; width: 0; height: 3px;
+      background: var(--primary-gradient); z-index: 3000;
+      box-shadow: 0 0 14px color-mix(in srgb, var(--primary) 65%, transparent);
+      transition: width .08s linear;
+    }
+
+    .guide-header {
+      min-height: var(--header-h);
+      padding: 12px 28px;
+      background: var(--surface-elevated);
+      border-bottom: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+      display: grid;
+      grid-template-columns: minmax(250px, .85fr) minmax(320px, 1.2fr) minmax(240px, .85fr);
+      align-items: center;
+      gap: 20px;
+      position: sticky;
+      top: 0;
+      z-index: 1200;
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      box-shadow: 0 8px 30px rgba(15,23,42,.04);
+    }
+    .guide-brand { display:flex; align-items:center; gap:12px; min-width:0; }
+    .guide-brand-icon {
+      width:44px; height:44px; flex:0 0 auto; border-radius:13px;
+      display:grid; place-items:center; color:#fff; font-size:21px;
+      background:var(--primary-gradient); box-shadow:0 8px 22px color-mix(in srgb, var(--primary) 26%, transparent);
+    }
+    .guide-brand-copy { min-width:0; }
+    .guide-brand h1 { margin:0; font-size:16px; font-weight:850; line-height:1.2; letter-spacing:-.25px; }
+    .guide-brand-meta { display:flex; align-items:center; gap:7px; margin-top:4px; color:var(--text-muted); font-size:11px; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .guide-brand-meta .dot { width:4px; height:4px; border-radius:50%; background:var(--border-strong); }
+
+    .guide-search-wrap { position:relative; width:100%; max-width:620px; justify-self:center; }
+    .guide-search {
+      width:100%; min-height:46px; border:1px solid var(--border); border-radius:14px;
+      background:var(--surface); color:var(--text-primary); display:flex; align-items:center; gap:10px;
+      padding:0 12px 0 15px; box-shadow:var(--shadow-sm); transition:.18s ease;
+    }
+    .guide-search:focus-within { border-color:var(--primary); box-shadow:0 0 0 4px color-mix(in srgb, var(--primary) 12%, transparent), var(--shadow-sm); }
+    .guide-search input { flex:1; min-width:0; border:0; outline:0; background:transparent; color:inherit; font-size:13px; }
+    .guide-search input::placeholder { color:var(--text-muted); }
+    .guide-search kbd { white-space:nowrap; }
+    .search-results {
+      position:absolute; top:calc(100% + 9px); left:0; right:0; z-index:1300;
+      max-height:min(520px,70vh); overflow:auto; padding:8px;
+      background:var(--surface); border:1px solid var(--border); border-radius:16px;
+      box-shadow:var(--shadow-lg); display:none;
+    }
+    .search-results.open { display:block; animation:searchIn .15s ease-out; }
+    .search-result {
+      width:100%; text-align:left; border:0; background:transparent; color:inherit; cursor:pointer;
+      padding:12px; border-radius:11px; display:grid; grid-template-columns:38px 1fr auto; gap:10px; align-items:start;
+    }
+    .search-result:hover, .search-result:focus-visible { background:var(--surface-secondary); outline:none; }
+    .search-result-icon { width:34px; height:34px; border-radius:9px; display:grid; place-items:center; background:var(--primary-light); }
+    .search-result-title { font-weight:800; font-size:13px; color:var(--text-primary); }
+    .search-result-excerpt { font-size:11px; color:var(--text-muted); margin-top:3px; line-height:1.45; }
+    .search-result-go { color:var(--text-muted); font-size:18px; padding-top:5px; }
+    .search-empty { padding:24px; text-align:center; color:var(--text-muted); font-size:13px; }
+
+    .guide-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
+    .guide-action-btn {
+      height:40px; border:1px solid var(--border); background:var(--surface); color:var(--text-secondary);
+      border-radius:11px; padding:0 12px; cursor:pointer; font-size:12px; font-weight:750;
+      display:inline-flex; align-items:center; justify-content:center; gap:7px; box-shadow:var(--shadow-sm); transition:.18s ease;
+      text-decoration:none;
+    }
+    .guide-action-btn:hover { color:var(--text-primary); border-color:var(--border-strong); transform:translateY(-1px); }
+    .guide-action-btn.icon-only { width:40px; padding:0; font-size:16px; }
+    .menu-btn { display:none; }
+
+    .guide-shell { max-width:1480px; margin:0 auto; padding:28px 28px 70px; }
+    .guide-layout { display:grid; grid-template-columns:280px minmax(0,1fr); gap:26px; align-items:start; }
+
+    .sidebar-backdrop { display:none; }
+    .guide-sidebar {
+      width:auto; display:flex; flex-direction:column; gap:3px; flex-shrink:0;
+      background:var(--surface); padding:12px; border-radius:18px; border:1px solid var(--border);
+      box-shadow:var(--shadow-sm); position:sticky; top:calc(var(--header-h) + 22px);
+      max-height:calc(100vh - var(--header-h) - 44px); overflow:auto;
+    }
+    .sidebar-top { padding:8px 8px 11px; border-bottom:1px solid var(--border); margin-bottom:3px; }
+    .sidebar-eyebrow { font-size:10px; letter-spacing:.11em; text-transform:uppercase; font-weight:900; color:var(--primary); }
+    .sidebar-current { margin-top:4px; font-size:13px; font-weight:800; color:var(--text-primary); line-height:1.35; }
+    .sidebar-section-title {
+      font-size:9px; font-weight:900; color:var(--text-muted); text-transform:uppercase; letter-spacing:.11em;
+      margin:15px 8px 5px; padding:0;
+    }
+    .guide-nav-btn {
+      min-height:42px; padding:9px 10px; text-align:left; background:transparent; border:1px solid transparent;
+      border-radius:10px; font-size:12px; font-weight:700; color:var(--text-secondary); cursor:pointer;
+      transition:.16s ease; display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%;
+    }
+    .guide-nav-btn:hover { background:var(--surface-secondary); color:var(--text-primary); }
+    .guide-nav-btn.active { background:var(--primary-light); color:var(--primary-dark); border-color:color-mix(in srgb,var(--primary) 18%,transparent); }
+    .guide-nav-btn.active .nav-chevron { transform:translateX(2px); opacity:1; }
+    .nav-label { min-width:0; }
+    .nav-chevron { font-size:18px; line-height:1; opacity:.38; transition:.15s; }
+
+    .guide-main { min-width:0; }
+    .guide-context-bar {
+      min-height:46px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:16px;
+      color:var(--text-muted); font-size:11px; font-weight:700;
+    }
+    .breadcrumb { display:flex; align-items:center; gap:7px; min-width:0; }
+    .breadcrumb strong { color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .context-hint { white-space:nowrap; }
+
+    .guide-content {
+      background:var(--surface); border-radius:22px; border:1px solid var(--border); box-shadow:var(--shadow-md);
+      min-height:650px; padding:clamp(28px,4vw,52px); position:relative; overflow:hidden;
+    }
+    .guide-content::before {
+      content:""; position:absolute; inset:0 0 auto; height:3px; background:var(--primary-gradient); opacity:.9;
+    }
+    .guide-panel { display:none; animation:fadeIn .24s ease-out; }
+    .guide-panel.active { display:block; }
+    .guide-panel > h2 {
+      font-size:clamp(28px,3vw,38px); font-weight:900; margin:0 0 10px; color:var(--text-primary);
+      letter-spacing:-1.15px; display:flex; align-items:center; gap:12px; line-height:1.15;
+    }
+    .guide-panel p.lead {
+      font-size:15px; color:var(--text-secondary); line-height:1.75; margin:0 0 30px; padding:0 0 26px;
+      border-bottom:1px solid var(--border); max-width:900px;
+    }
+
+    .feature-block {
+      margin:0 0 22px; background:linear-gradient(180deg,var(--surface-secondary),color-mix(in srgb,var(--surface-secondary) 70%,var(--surface)));
+      padding:22px; border-radius:15px; border:1px solid var(--border); position:relative;
+    }
+    .feature-block h3 { font-size:16px; font-weight:850; color:var(--primary-dark); margin:0 0 11px; display:flex; align-items:center; gap:8px; line-height:1.35; }
+    .feature-block h4 { color:var(--text-primary); }
+    .feature-block p { font-size:13px; color:var(--text-primary); line-height:1.7; margin:0 0 13px; }
+    .feature-block ul, .feature-block ol { margin:0 0 13px; padding-left:22px; color:var(--text-primary); font-size:13px; line-height:1.7; }
+    .feature-block li { margin-bottom:8px; }
+    .feature-block strong { color:var(--text-primary); font-weight:800; }
+
+    .pro-tip { background:var(--warning-light); border:1px solid color-mix(in srgb,var(--warning) 25%,transparent); border-left:4px solid var(--warning); padding:14px 17px; border-radius:10px; margin-top:14px; }
+    .pro-tip strong { color:var(--warning-dark); font-size:11px; text-transform:uppercase; letter-spacing:.07em; display:block; margin-bottom:4px; }
+    .pro-tip p { margin:0; font-size:12px; color:var(--text-primary); line-height:1.55; }
+
+    code:not(pre code) { font-family:var(--font-mono); background:var(--surface-tertiary); border:1px solid var(--border); border-radius:6px; padding:1px 5px; font-size:.92em; }
+    kbd { background:var(--surface-tertiary); border:1px solid var(--border-strong); border-radius:6px; padding:2px 6px; font-family:var(--font-mono); font-size:10px; font-weight:800; color:var(--text-primary); box-shadow:0 1px 0 var(--border-strong); }
+
+    .keyboard-shortcuts { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; margin-top:16px; }
+    .shortcut-card { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:13px; background:var(--surface); border:1px solid var(--border); border-radius:11px; color:var(--text-primary); font-size:12px; font-weight:650; }
+
+    .diagram { display:flex; align-items:center; justify-content:center; gap:12px; padding:20px; background:var(--surface); border-radius:13px; border:1px dashed var(--border-strong); margin:17px 0; flex-wrap:wrap; }
+    .diagram-box { background:var(--surface-secondary); border:1.5px solid var(--primary); padding:14px; border-radius:11px; text-align:center; width:140px; box-shadow:var(--shadow-sm); position:relative; }
+    .diagram-box .icon { font-size:28px; margin-bottom:6px; }
+    .diagram-box .title { font-weight:850; font-size:11px; color:var(--text-primary); }
+    .diagram-box .desc { font-size:9px; color:var(--text-secondary); margin-top:3px; line-height:1.4; }
+    .diagram-arrow { font-size:20px; color:var(--primary); font-weight:900; }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+
+    .code-shell { position:relative; margin:15px 0; }
+    pre.code-block { background:#07111F; color:#D6E2F0; padding:42px 17px 17px; border-radius:12px; overflow-x:auto; font-size:11px; line-height:1.65; font-family:var(--font-mono); border:1px solid #1E293B; margin:0; box-shadow:inset 0 1px 0 rgba(255,255,255,.035); }
+    .code-copy { position:absolute; top:9px; right:9px; z-index:2; background:#142033; color:#CBD5E1; border:1px solid #26364E; border-radius:7px; padding:5px 8px; font-size:9px; font-weight:800; cursor:pointer; }
+    .code-copy:hover { background:#1E2D43; color:#fff; }
+
+    .panel-pager { margin-top:34px; padding-top:20px; border-top:1px solid var(--border); display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .pager-btn { min-height:68px; border:1px solid var(--border); border-radius:13px; background:var(--surface-secondary); color:var(--text-primary); padding:12px 14px; cursor:pointer; text-align:left; transition:.16s ease; }
+    .pager-btn.next { text-align:right; }
+    .pager-btn:hover { border-color:var(--primary); transform:translateY(-1px); box-shadow:var(--shadow-sm); }
+    .pager-btn small { display:block; color:var(--text-muted); text-transform:uppercase; letter-spacing:.08em; font-size:8px; font-weight:900; margin-bottom:3px; }
+    .pager-btn span { font-size:11px; font-weight:800; }
+    .pager-btn[disabled] { opacity:.35; cursor:default; transform:none; }
+
+    .toast {
+      position:fixed; right:22px; bottom:22px; z-index:2200; max-width:340px; padding:11px 14px; border-radius:11px;
+      background:var(--text-primary); color:var(--surface); box-shadow:var(--shadow-lg); font-size:11px; font-weight:750;
+      opacity:0; transform:translateY(12px); pointer-events:none; transition:.2s ease;
+    }
+    .toast.show { opacity:1; transform:translateY(0); }
+
+    :focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes searchIn { from { opacity:0; transform:translateY(-5px) scale(.99); } to { opacity:1; transform:none; } }
+
+    @media (max-width: 1050px) {
+      .guide-header { grid-template-columns:minmax(220px,.8fr) minmax(280px,1.2fr) auto; padding-inline:18px; }
+      .guide-action-btn .action-label { display:none; }
+      .guide-action-btn { width:40px; padding:0; }
+      .guide-shell { padding-inline:18px; }
+      .guide-layout { grid-template-columns:245px minmax(0,1fr); gap:18px; }
+      .guide-content { padding:32px; }
+      .grid-2 { grid-template-columns:1fr; }
+    }
+
+    @media (max-width: 820px) {
+      :root { --header-h: 68px; }
+      .guide-header { grid-template-columns:1fr auto; min-height:var(--header-h); gap:10px; padding:10px 14px; }
+      .guide-brand-icon { width:40px; height:40px; border-radius:11px; }
+      .guide-brand-meta { display:none; }
+      .guide-search-wrap { grid-column:1 / -1; grid-row:2; max-width:none; display:none; }
+      .guide-header.search-open { padding-bottom:12px; }
+      .guide-header.search-open .guide-search-wrap { display:block; }
+      .guide-actions { gap:6px; }
+      .menu-btn { display:inline-flex; }
+      .desktop-docs-link { display:none; }
+      .guide-shell { padding:14px 12px 55px; }
+      .guide-layout { display:block; }
+      .sidebar-backdrop { display:block; position:fixed; inset:0; background:rgba(2,6,23,.55); z-index:1390; opacity:0; pointer-events:none; transition:.18s; backdrop-filter:blur(3px); }
+      body.nav-open .sidebar-backdrop { opacity:1; pointer-events:auto; }
+      .guide-sidebar { position:fixed; left:12px; top:12px; bottom:12px; width:min(320px,calc(100vw - 42px)); max-height:none; z-index:1400; transform:translateX(calc(-100% - 28px)); transition:.22s ease; box-shadow:var(--shadow-lg); }
+      body.nav-open .guide-sidebar { transform:translateX(0); }
+      .guide-context-bar { min-height:38px; margin:0 4px 8px; }
+      .context-hint { display:none; }
+      .guide-content { border-radius:17px; padding:25px 18px; }
+      .guide-panel > h2 { font-size:27px; }
+      .guide-panel p.lead { font-size:14px; }
+      .feature-block { padding:17px; }
+      .panel-pager { grid-template-columns:1fr; }
+      .pager-btn.next { text-align:left; }
+      .diagram-arrow { transform:rotate(90deg); }
+    }
+
+    @media (max-width: 520px) {
+      .guide-brand h1 { font-size:14px; }
+      .guide-actions .close-btn { display:none; }
+      .guide-panel > h2 { font-size:24px; }
+      .guide-content { padding:22px 14px; }
+      .feature-block { padding:15px; border-radius:12px; }
+      .keyboard-shortcuts { grid-template-columns:1fr; }
+      .toast { right:12px; bottom:12px; left:12px; max-width:none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+    }
+</style>
 </head>
 <body>
+  <div id="reading-progress" aria-hidden="true"></div>
 
-  <div class="guide-header">
-    <div style="display:flex; align-items:center; gap: 14px;">
-      <div style="width: 44px; height: 44px; background: var(--primary-gradient); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; color: white; box-shadow: var(--shadow-md);">📖</div>
-      <div>
-        <h1 style="margin:0; font-size: 20px; font-weight: 800; color: var(--text-primary); letter-spacing: -0.3px;">Documentation & Guide</h1>
-        <div style="font-size: 11px; color: var(--text-muted); font-weight: 600; margin-top: 1px;">The Ultimate Manual for SEO Tools Pro</div>
+  <header class="guide-header" id="guideHeader">
+    <div class="guide-brand">
+      <button class="guide-action-btn icon-only menu-btn" id="menuBtn" type="button" aria-label="Open documentation navigation" aria-expanded="false">☰</button>
+      <div class="guide-brand-icon" aria-hidden="true">📖</div>
+      <div class="guide-brand-copy">
+        <h1>SEO Tools Pro Documentation</h1>
+        <div class="guide-brand-meta"><span>90+ tool manual</span><span class="dot"></span><span>Setup · Workflows · Reference</span></div>
       </div>
     </div>
-    <button id="closeBtn" class="btn-secondary" style="padding: 10px 20px; font-size: 13px;">Close Guide</button>
-  </div>
 
-  <div class="guide-layout">
-    <nav class="guide-sidebar">
-      <div class="sidebar-section-title" style="margin-top:0;">Getting Started</div>
-      <button class="guide-nav-btn active" data-target="guide-intro">🚀 Welcome & Basics</button>
-      <button class="guide-nav-btn" data-target="guide-roles">🎭 Dual Role Profiles</button>
-      <button class="guide-nav-btn" data-target="guide-api">🔌 API Setup Guide</button>
-      
-      <div class="sidebar-section-title">Core Modules</div>
-      <button class="guide-nav-btn" data-target="guide-widget">🎈 The Live Widget</button>
-      <button class="guide-nav-btn" data-target="guide-database">🗄️ Linktool CRM Database</button>
-      
-      <div class="sidebar-section-title">Tool Explanations</div>
-      <button class="guide-nav-btn" data-target="guide-discovery">🗺️ Finding Targets</button>
-      <button class="guide-nav-btn" data-target="guide-outreach">📫 Outreach & Emails</button>
-      <button class="guide-nav-btn" data-target="guide-technical">⚙️ Fixing Websites (Tech)</button>
-      <button class="guide-nav-btn" data-target="guide-media">🎨 Images & Design</button>
-      <button class="guide-nav-btn" data-target="guide-reporting">📊 Reports & Checklists</button>
-      <button class="guide-nav-btn" data-target="guide-apps">💻 Big Web Apps</button>
-    </nav>
+    <div class="guide-search-wrap" id="searchWrap">
+      <label class="guide-search" for="guideSearch">
+        <span aria-hidden="true">⌕</span>
+        <input id="guideSearch" type="search" autocomplete="off" placeholder="Search setup, CRM, widget, APIs, tools…" aria-label="Search documentation" aria-controls="searchResults">
+        <kbd id="searchShortcut">Ctrl K</kbd>
+      </label>
+      <div class="search-results" id="searchResults" role="listbox" aria-label="Documentation search results"></div>
+    </div>
 
-    <div class="guide-content gdi-scrollbar" style="overflow-y: auto;">
-      
-      <div id="guide-intro" class="guide-panel active">
-        <h2>🚀 Welcome to SEO Tools Pro</h2>
-        <p class="lead">Stop juggling 20 tabs! This extension consolidates your entire SEO workflow into a single, beautiful, keyboard-driven interface — supercharged by Generative AI and built on a lightning-fast, zero-bloat architecture.</p>
+    <div class="guide-actions">
+      <button class="guide-action-btn icon-only" id="mobileSearchBtn" type="button" aria-label="Search documentation">⌕</button>
+      <button class="guide-action-btn icon-only" id="themeToggleBtn" type="button" aria-label="Toggle dark mode" title="Toggle theme">🌙</button>
+      <a href="landing.html" class="guide-action-btn desktop-docs-link" title="Open product overview"><span>⌂</span><span class="action-label">Overview</span></a>
+      <button id="closeBtn" class="guide-action-btn close-btn" type="button"><span>×</span><span class="action-label">Close</span></button>
+    </div>
+  </header>
 
-        <div class="feature-block">
-          <h3>🛠️ Installation & Setup (Developer Mode)</h3>
-          <p>Because SEO Tools Pro features heavy automation, local databases, and premium scraping tools, it is installed directly into your browser via Developer Mode.</p>
-          <ol>
-            <li>Save the <strong>V10</strong> folder containing the extension files to your computer.</li>
-            <li>Open Google Chrome or Microsoft Edge and go to the Extensions page (type <code>chrome://extensions/</code> in your URL bar).</li>
-            <li>In the top right corner, toggle <strong>Developer mode</strong> to ON.</li>
-            <li>Click the <strong>Load unpacked</strong> button in the top left.</li>
-            <li>Select the <strong>V10</strong> folder you saved earlier.</li>
-            <li><strong>Important:</strong> Click the "Puzzle Piece" icon in your Chrome toolbar and 📌 <strong>Pin</strong> SEO Tools Pro so you can access it instantly!</li>
-          </ol>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+  <div class="guide-shell">
+    <div class="guide-layout">
+      <nav class="guide-sidebar" id="guideSidebar" aria-label="Documentation sections">
+        <div class="sidebar-top">
+          <div class="sidebar-eyebrow">Documentation</div>
+          <div class="sidebar-current" id="sidebarCurrent">Welcome & Basics</div>
         </div>
-        
-        <div class="feature-block">
-          <h3>🧰 The Ultimate SEO Swiss Army Knife</h3>
-          <p>We built SEO Tools Pro because we were tired of paying for dozens of disjointed software subscriptions. Inside this one extension, you get:</p>
-          <ul>
-            <li><strong>90+ Professional Tools:</strong> From HTML cleaners and bulk URL openers, to image optimizers, meta tag generators, and local citation finders.</li>
-            <li><strong>Built-in CRM & Databases:</strong> Securely track your outreach campaigns, PBN blacklists, and closed deals directly inside your browser.</li>
-            <li><strong>Multi-Engine Scraper:</strong> Scrape Google safely using background Ghost Tabs or premium APIs like ScraperAPI and Firecrawl.</li>
-            <li><strong>AI Integration:</strong> Generate customized outreach emails, SEO meta tags, alt text, and content topics using Gemini or Groq.</li>
-          </ul>
+        <div class="sidebar-section-title">Getting Started</div>
+<button class="guide-nav-btn active" data-target="guide-intro" type="button"><span class="nav-label">🚀 Welcome & Basics</span><span class="nav-chevron" aria-hidden="true">›</span></button>
+<button class="guide-nav-btn" data-target="guide-roles" type="button"><span class="nav-label">🎭 Dual Role Profiles</span><span class="nav-chevron" aria-hidden="true">›</span></button>
+<button class="guide-nav-btn" data-target="guide-api" type="button"><span class="nav-label">🔌 API Setup Guide</span><span class="nav-chevron" aria-hidden="true">›</span></button>
+<div class="sidebar-section-title">Core Modules</div>
+<button class="guide-nav-btn" data-target="guide-widget" type="button"><span class="nav-label">🎈 The Live Widget</span><span class="nav-chevron" aria-hidden="true">›</span></button>
+<button class="guide-nav-btn" data-target="guide-database" type="button"><span class="nav-label">🗄️ Linktool CRM Database</span><span class="nav-chevron" aria-hidden="true">›</span></button>
+<div class="sidebar-section-title">Tool Explanations</div>
+<button class="guide-nav-btn" data-target="guide-discovery" type="button"><span class="nav-label">🗺️ Finding Targets</span><span class="nav-chevron" aria-hidden="true">›</span></button>
+<button class="guide-nav-btn" data-target="guide-outreach" type="button"><span class="nav-label">📫 Outreach & Emails</span><span class="nav-chevron" aria-hidden="true">›</span></button>
+<button class="guide-nav-btn" data-target="guide-technical" type="button"><span class="nav-label">⚙️ Fixing Websites (Tech)</span><span class="nav-chevron" aria-hidden="true">›</span></button>
+<button class="guide-nav-btn" data-target="guide-media" type="button"><span class="nav-label">🎨 Images & Design</span><span class="nav-chevron" aria-hidden="true">›</span></button>
+<button class="guide-nav-btn" data-target="guide-reporting" type="button"><span class="nav-label">📊 Reports & Checklists</span><span class="nav-chevron" aria-hidden="true">›</span></button>
+<button class="guide-nav-btn" data-target="guide-apps" type="button"><span class="nav-label">💻 Big Web Apps</span><span class="nav-chevron" aria-hidden="true">›</span></button>
+      </nav>
+
+      <main class="guide-main">
+        <div class="guide-context-bar">
+          <div class="breadcrumb" aria-label="Breadcrumb"><span>Docs</span><span aria-hidden="true">/</span><strong id="breadcrumbCurrent">Welcome & Basics</strong></div>
+          <div class="context-hint">Press <kbd>/</kbd> to search · <kbd>Esc</kbd> to close search</div>
         </div>
 
-        <div class="feature-block">
-          <h3>🎯 Quick Start: Your First 3 Steps</h3>
-          <p>To get the absolute most out of SEO Tools Pro immediately, do these three things:</p>
-          
-          <div class="diagram" style="margin-top: 20px;">
-            <div class="diagram-box" style="border-color: var(--primary);">
-              <div class="icon">🎭</div>
-              <div class="title">1. Pick a Role</div>
-              <div class="desc">Top-right dropdown</div>
-            </div>
-            <div class="diagram-arrow">➔</div>
-            <div class="diagram-box" style="border-color: var(--warning);">
-              <div class="icon">🔌</div>
-              <div class="title">2. Add APIs</div>
-              <div class="desc">In the Settings Menu</div>
-            </div>
-            <div class="diagram-arrow">➔</div>
-            <div class="diagram-box" style="border-color: var(--success);">
-              <div class="icon">⚡</div>
-              <div class="title">3. Hit Ctrl+Shift+G</div>
-              <div class="desc">Open the main menu</div>
-            </div>
-          </div>
-          
-          <ul style="margin-top: 16px;">
-            <li><strong>The Global Search:</strong> When the main menu is open, just press <kbd>/</kbd> on your keyboard to instantly search through all 90+ tools. It's much faster than using your mouse!</li>
-            <li><strong>Pinning Favorites:</strong> Hover over any tool and click the ⭐ star icon to pin it directly to your Favorites tab.</li>
-            <li><strong>Right-Click Menu:</strong> Your pinned favorites will automatically appear in your browser's right-click context menu so you can access them instantly on any webpage.</li>
-          </ul>
-        </div>
-
-        <div class="grid-2">
-          <div class="feature-block" style="margin-bottom: 0;">
-            <h3>⚡ The Philosophy: Zero Bloat</h3>
-            <p>Unlike other heavy SEO extensions that inject thousands of lines of code into every webpage you visit (which slows down your computer), SEO Tools Pro is built on a <strong>Strict Lazy-Loading Engine</strong>.</p>
-            <p>It injects <em>absolutely zero code</em> into your webpages until you actually click a tool. This ensures your browser runs at maximum speed 100% of the time.</p>
-          </div>
-
-          <div class="feature-block" style="margin-bottom: 0;">
-            <h3>🔒 100% Private & Secure</h3>
-            <p><strong>Your data is yours.</strong> SEO Tools Pro is a "Local-First" application. All of your CRM data, templates, API keys, and passwords are encrypted and stored directly on your own hard drive inside your browser.</p>
-            <p>Nothing is ever sent to our servers. Your client data and prospecting lists remain strictly confidential.</p>
-          </div>
-        </div>
-
-        <div class="feature-block" style="margin-top: 32px;">
-          <h3>⌨️ Essential Keyboard Shortcuts</h3>
-          <p>Master these shortcuts to navigate the extension at lightning speed without ever touching your mouse.</p>
-          <div class="keyboard-shortcuts">
-            <div class="shortcut-card"><span>Open Main Menu</span> <kbd>Ctrl+Shift+G</kbd></div>
-            <div class="shortcut-card"><span>Global Tool Search</span> <kbd>/</kbd> (while menu open)</div>
-            <div class="shortcut-card"><span>Open Settings</span> <kbd>Ctrl+S</kbd></div>
-            <div class="shortcut-card"><span>Open Templates</span> <kbd>Ctrl+T</kbd></div>
-            <div class="shortcut-card"><span>Toggle Dark Mode</span> <kbd>Ctrl+D</kbd></div>
-            <div class="shortcut-card"><span>Close Menu/Widget</span> <kbd>Esc</kbd></div>
-          </div>
-        </div>
-
-        <div class="pro-tip" style="margin-top: 24px;">
-            <strong>💡 UI Customization Tip</strong>
-            <p>Want a cleaner look? Click the 🔲 icon in the top right of the main menu to toggle <strong>Compact Mode</strong>, which shrinks all buttons so you can see more tools at once without scrolling. You can also fully customize the interface colors, fonts, and animation speeds in the ⚙️ Settings menu!</p>
-        </div>
-      </div>
-
-      <div id="guide-roles" class="guide-panel">
-        <h2>🎭 Dual Role Profiles</h2>
-        <p class="lead">SEO Tools Pro has two completely different menus depending on what your job is for the day. You can switch between them using the dropdown in the top-right corner of the main menu.</p>
-
-        <div class="grid-2">
-          <div class="feature-block" style="margin-bottom: 0;">
-            <h3>🔗 Link Builder Mode</h3>
-            <p>This mode is for people whose job is to talk to website owners and get links published. It hides all the confusing coding stuff and shows you tools for finding emails, negotiating prices, and writing messages.</p>
-          </div>
-
-          <div class="feature-block" style="margin-bottom: 0;">
-            <h3>🧙‍♂️ Senior SEO Mode</h3>
-            <p>This mode is for the technical experts who fix broken websites. It shows advanced tools for looking at HTML code, checking how fast a site loads, and finding broken links.</p>
-            <div class="pro-tip" style="margin-top: 10px;">
-              <strong>Security Tip</strong>
-              <p>You can lock the Senior SEO profile behind a Master Password (default is <code>admin</code>) to prevent beginners from accidentally clicking complex or destructive technical tools.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div id="guide-api" class="guide-panel">
-        <h2>🔌 API Setup Guide (Free Integrations)</h2>
-        <p class="lead">SEO Tools Pro becomes 10x more powerful when you connect it to external AI and Scraping APIs. All of these platforms offer <strong>free tiers</strong> that are more than enough for daily use.</p>
-
-        <div class="grid-2">
-          <div class="feature-block">
-            <h3>🤖 Google Gemini Key (Primary AI)</h3>
-            <p>Gemini is the brain behind the AI Pitch Writer, AI Meta Tags, and Topic Generator.</p>
-            <ol>
-              <li>Go to <a href="https://aistudio.google.com/" target="_blank" style="color: var(--primary);">Google AI Studio</a> and sign in.</li>
-              <li>Click <strong>"Get API Key"</strong> in the left sidebar.</li>
-              <li>Click <strong>"Create API Key"</strong> and copy it.</li>
-              <li>Open SEO Tools Pro <strong>⚙️ Settings</strong> -> <strong>🔌 API Integrations</strong>.</li>
-              <li>Under <strong>Elastic Custom LLM Proxies</strong>, click <strong>➕ Add Custom API Node</strong>.</li>
-              <li>Type <strong>Gemini</strong> as the Profile Name, and paste your key into the Authentication Key box.</li>
-            </ol>
-          </div>
-
-          <div class="feature-block">
-            <h3>⚡ Groq Key (Lightning Fast AI Fallback)</h3>
-            <p>Groq is the fastest AI engine on earth. It acts as a fallback if Gemini hits a rate limit.</p>
-            <ol>
-              <li>Go to <a href="https://console.groq.com/" target="_blank" style="color: var(--primary);">console.groq.com</a> and sign in.</li>
-              <li>Navigate to the <strong>API Keys</strong> section.</li>
-              <li>Click <strong>"Create API Key"</strong> and copy it.</li>
-              <li>Open SEO Tools Pro <strong>⚙️ Settings</strong> -> <strong>🔌 API Integrations</strong>.</li>
-              <li>Under <strong>Elastic Custom LLM Proxies</strong>, click <strong>➕ Add Custom API Node</strong>.</li>
-              <li>Type <strong>Groq</strong> as the Profile Name, and paste your key into the Authentication Key box.</li>
-            </ol>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div class="feature-block">
-            <h3>🚀 ScraperAPI Key (Best for Google)</h3>
-            <p>Uses residential proxies to completely bypass Google's 403 Forbidden blocks and CAPTCHAs.</p>
-            <ol>
-              <li>Go to <a href="https://www.scraperapi.com/" target="_blank" style="color: var(--primary);">scraperapi.com</a>.</li>
-              <li>Click <strong>"Start Free Trial"</strong> or "Sign Up".</li>
-              <li>Once logged in, look at the top of your Dashboard for the <strong>API Key</strong>.</li>
-              <li>Copy that key.</li>
-              <li>Open SEO Tools Pro <strong>⚙️ Settings</strong> -> <strong>🔌 API Integrations</strong> and paste it into the <strong>ScraperAPI Key</strong> box.</li>
-            </ol>
-          </div>
-
-          <div class="feature-block">
-            <h3>🔥 Firecrawl Key (Deep Site Scraping)</h3>
-            <p>Firecrawl is excellent for deep site extraction and bypassing basic bot protections on non-Google domains.</p>
-            <ol>
-              <li>Go to <a href="https://www.firecrawl.dev/" target="_blank" style="color: var(--primary);">firecrawl.dev</a> and sign up.</li>
-              <li>Navigate to the <strong>API Keys</strong> section.</li>
-              <li>Copy your API key (usually starts with <code>fc-</code>).</li>
-              <li>Open SEO Tools Pro <strong>⚙️ Settings</strong> -> <strong>🔌 API Integrations</strong> and paste it into the <strong>Firecrawl API Key</strong> box.</li>
-            </ol>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div class="feature-block">
-            <h3>📸 Pexels Key (Auto Images)</h3>
-            <p>Pexels provides high-quality, royalty-free stock photos directly into the Image Generator tool.</p>
-            <ol>
-              <li>Go to <a href="https://www.pexels.com/api/" target="_blank" style="color: var(--primary);">pexels.com/api/</a> and create a free account.</li>
-              <li>Once logged in, click on <strong>"Your API Key"</strong>.</li>
-              <li>Copy the generated key.</li>
-              <li>Open SEO Tools Pro <strong>⚙️ Settings</strong> -> <strong>🔌 API Integrations</strong>.</li>
-              <li>Under <strong>Elastic Custom LLM Proxies</strong>, click <strong>➕ Add Custom API Node</strong>.</li>
-              <li>Type <strong>Pexels</strong> as the Profile Name, and paste your key into the Authentication Key box.</li>
-            </ol>
-          </div>
-
-          <div class="feature-block">
-            <h3>📸 Pixabay Key (More Auto Images)</h3>
-            <p>Pixabay provides illustrations, vectors, and millions of extra photos.</p>
-            <ol>
-              <li>Go to <a href="https://pixabay.com/api/docs/" target="_blank" style="color: var(--primary);">pixabay.com/api/docs/</a> and sign in.</li>
-              <li>Look for the green <strong>"key"</strong> parameter in the URL documentation area.</li>
-              <li>Copy that key.</li>
-              <li>Open SEO Tools Pro <strong>⚙️ Settings</strong> -> <strong>🔌 API Integrations</strong>.</li>
-              <li>Under <strong>Elastic Custom LLM Proxies</strong>, click <strong>➕ Add Custom API Node</strong>.</li>
-              <li>Type <strong>Pixabay</strong> as the Profile Name, and paste your key into the Authentication Key box.</li>
-            </ol>
-          </div>
-        </div>
-
-      </div>
-
-      <div id="guide-widget" class="guide-panel">
-        <h2>🎈 The Intelligence Widget</h2>
-        <p class="lead">This is a sleek, draggable floating bar that sits at the top or bottom of your screen. It gives you instant answers about a website without you needing to click anything!</p>
-
-        <div class="feature-block">
-          <h3>🗄️ Linktool Memory (CRM Sync)</h3>
-          <p>The widget checks the website you are looking at against your saved databases.</p>
-          <ul>
-            <li><strong>🏴 Toxic PBN:</strong> Flashes black/red if the website is on your bad/spam list.</li>
-            <li><strong>🤝 Closed Deal:</strong> Alerts you if your agency has already worked with this website before.</li>
-            <li><strong>💰 IN DB: $150:</strong> Tells you exactly how much money you paid this website owner in the past!</li>
-          </ul>
-        </div>
-
-        <div class="feature-block">
-          <h3>⚙️ Widget Customization</h3>
-          <p>Open the Settings Dashboard to change how the widget looks:</p>
-          <ul>
-            <li><strong>Scale:</strong> Make it tiny or huge.</li>
-            <li><strong>Idle Opacity:</strong> Make it see-through so it doesn't block your reading.</li>
-            <li><strong>Smart Auto-Hide:</strong> The widget will slide off-screen when you scroll down, and pop back up when you scroll up!</li>
-            <li><strong>Domain Blacklist:</strong> Tell the widget to NEVER appear on certain websites (like Gmail or your company CRM).</li>
-          </ul>
-        </div>
-      </div>
-
-      <div id="guide-database" class="guide-panel">
-        <h2>🗄️ Linktool CRM Database</h2>
-        <p class="lead">Think of this as your digital notebook. Instead of using messy Excel files, this tool securely remembers every website you've worked with, right inside your browser!</p>
-
-        <div class="feature-block">
-          <h3>The 5 Database Tables</h3>
-          
-          <div class="diagram">
-            <div class="diagram-box" style="border-color: var(--primary);">
-              <div class="icon">📊</div>
-              <div class="title">Master DB</div>
-              <div class="desc">History & Prices</div>
-            </div>
-            <div class="diagram-arrow">↔️</div>
-            <div class="diagram-box" style="border-color: var(--success);">
-              <div class="icon">✅</div>
-              <div class="title">Approved</div>
-              <div class="desc">To-Do List</div>
-            </div>
-            <div class="diagram-arrow">↔️</div>
-            <div class="diagram-box" style="border-color: var(--info);">
-              <div class="icon">📨</div>
-              <div class="title">Outreached</div>
-              <div class="desc">Waiting for Reply</div>
-            </div>
-            <div class="diagram-arrow">↔️</div>
-            <div class="diagram-box" style="border-color: var(--purple);">
-              <div class="icon">🤝</div>
-              <div class="title">Closed Deals</div>
-              <div class="desc">Finished Work</div>
-            </div>
-          </div>
-          
-          <div class="diagram" style="margin-top: -10px; justify-content: flex-start; padding-left: 40px;">
-             <div class="diagram-box" style="border-color: var(--error); width: 100%;">
-              <div class="icon">🏴</div>
-              <div class="title">PBN Blacklist</div>
-              <div class="desc">Toxic Spam Sites (Avoid at all costs!)</div>
-            </div>
-          </div>
-        </div>
-        
-        <div class="feature-block">
-          <h3>✅ Free Email Verification (No API Needed)</h3>
-          <p>Don't waste time sending pitches to dead email addresses! The database includes a built-in email verifier that costs $0 and requires no API keys.</p>
-          <p>Inside the <strong>Approved</strong> or <strong>Outreached</strong> tabs, click the action menu (⋮) next to any site and select <strong>Verify Email</strong>. The tool will silently check Google's DNS servers to see if the website actually has a Mail Server configured.</p>
-          <ul>
-            <li>✅ <strong>Deliverable:</strong> The domain has an active Mail Exchange (MX) record.</li>
-            <li>⚠️ <strong>Risky:</strong> No mail server found. The email will likely bounce.</li>
-            <li>❌ <strong>Invalid:</strong> The email syntax is broken (e.g. missing an @ symbol).</li>
-          </ul>
-        </div>
-
-        <div class="feature-block">
-          <h3>Data Management</h3>
-          <p>The CRM runs 100% locally in your browser. To protect your data, use the <strong>Export CSV</strong> options to download spreadsheets of your progress.</p>
-          <div class="pro-tip">
-            <strong>Inline Editing</strong>
-            <p>You don't need to open complex menus to edit data! Just double-click any text (like a price or an email address) inside the database table, type your new text, and hit Enter to save it instantly!</p>
-          </div>
-        </div>
-
-        <div class="feature-block" style="margin-top: 32px;">
-          <h3>☁️ Cloud Backup to Google Sheets (Step-by-Step Guide)</h3>
-          <p>You can automatically backup your entire local database directly to a Google Sheet with a single click in the extension!</p>
-
-          <div style="background: var(--surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border); margin-top: 16px;">
-            <h4 style="color: var(--warning); margin-top: 0; font-size: 16px;">⚠️ Prerequisite: Webhook Setup</h4>
-            <p style="margin-top: 8px; font-size: 14px;">The extension needs a Google Apps Script to catch the data and place it into a Sheet.</p>
-            <ol style="margin-top: 8px; font-size: 14px;">
-              <li>Open a blank Google Sheet.</li>
-              <li>Click <strong>Extensions</strong> -> <strong>Apps Script</strong>.</li>
-              <li>Delete the placeholder code, and paste the entire script block below into the editor.</li>
-              <li>Click the blue <strong>Deploy</strong> button (top right) -> <strong>New Deployment</strong>.</li>
-              <li>Click the "Select type" gear icon and choose <strong>Web App</strong>.</li>
-              <li>Set "Execute as" to <strong>Me</strong> and "Who has access" to <strong>Anyone</strong>.</li>
-              <li>Click <strong>Deploy</strong> (You will need to authorize the script access to your Google Drive).</li>
-              <li>Copy the generated <strong>Web App URL</strong> and paste it into the <strong>Google Sheets Backup Webhook</strong> box in the SEO Tools Pro <strong>⚙️ Settings -> 🔌 API Integrations</strong> panel!</li>
-            </ol>
-
-            <h5 style="margin-top: 16px; margin-bottom: 8px; color: var(--text-secondary);">Apps Script Code to Paste:</h5>
-            <pre class="code-block"><code>function doPost(e) {
+        <article class="guide-content" id="guideContent">
+          <div class="guide-panel active" id="guide-intro">
+<h2>🚀 Welcome to SEO Tools Pro</h2>
+<p class="lead">Stop juggling 20 tabs! This extension consolidates your entire SEO workflow into a single, beautiful, keyboard-driven interface — supercharged by Generative AI and built on a lightning-fast, zero-bloat architecture.</p>
+<div class="feature-block">
+<h3>🛠️ Installation &amp; Setup (Developer Mode)</h3>
+<p>Because SEO Tools Pro features heavy automation, local databases, and premium scraping tools, it is installed directly into your browser via Developer Mode.</p>
+<ol>
+<li>Save the <strong>V10</strong> folder containing the extension files to your computer.</li>
+<li>Open Google Chrome or Microsoft Edge and go to the Extensions page (type <code>chrome://extensions/</code> in your URL bar).</li>
+<li>In the top right corner, toggle <strong>Developer mode</strong> to ON.</li>
+<li>Click the <strong>Load unpacked</strong> button in the top left.</li>
+<li>Select the <strong>V10</strong> folder you saved earlier.</li>
+<li><strong>Important:</strong> Click the "Puzzle Piece" icon in your Chrome toolbar and 📌 <strong>Pin</strong> SEO Tools Pro so you can access it instantly!</li>
+</ol>
+</div>
+<div class="feature-block">
+<h3>🧰 The Ultimate SEO Swiss Army Knife</h3>
+<p>We built SEO Tools Pro because we were tired of paying for dozens of disjointed software subscriptions. Inside this one extension, you get:</p>
+<ul>
+<li><strong>90+ Professional Tools:</strong> From HTML cleaners and bulk URL openers, to image optimizers, meta tag generators, and local citation finders.</li>
+<li><strong>Built-in CRM &amp; Databases:</strong> Securely track your outreach campaigns, PBN blacklists, and closed deals directly inside your browser.</li>
+<li><strong>Multi-Engine Scraper:</strong> Scrape Google safely using background Ghost Tabs or premium APIs like ScraperAPI and Firecrawl.</li>
+<li><strong>AI Integration:</strong> Generate customized outreach emails, SEO meta tags, alt text, and content topics using Gemini or Groq.</li>
+</ul>
+</div>
+<div class="feature-block">
+<h3>🎯 Quick Start: Your First 3 Steps</h3>
+<p>To get the absolute most out of SEO Tools Pro immediately, do these three things:</p>
+<div class="diagram" style="margin-top: 20px;">
+<div class="diagram-box" style="border-color: var(--primary);">
+<div class="icon">🎭</div>
+<div class="title">1. Pick a Role</div>
+<div class="desc">Top-right dropdown</div>
+</div>
+<div class="diagram-arrow">➔</div>
+<div class="diagram-box" style="border-color: var(--warning);">
+<div class="icon">🔌</div>
+<div class="title">2. Add APIs</div>
+<div class="desc">In the Settings Menu</div>
+</div>
+<div class="diagram-arrow">➔</div>
+<div class="diagram-box" style="border-color: var(--success);">
+<div class="icon">⚡</div>
+<div class="title">3. Hit Ctrl+Shift+G</div>
+<div class="desc">Open the main menu</div>
+</div>
+</div>
+<ul style="margin-top: 16px;">
+<li><strong>The Global Search:</strong> When the main menu is open, just press <kbd>/</kbd> on your keyboard to instantly search through all 90+ tools. It's much faster than using your mouse!</li>
+<li><strong>Pinning Favorites:</strong> Hover over any tool and click the ⭐ star icon to pin it directly to your Favorites tab.</li>
+<li><strong>Right-Click Menu:</strong> Your pinned favorites will automatically appear in your browser's right-click context menu so you can access them instantly on any webpage.</li>
+</ul>
+</div>
+<div class="grid-2">
+<div class="feature-block" style="margin-bottom: 0;">
+<h3>⚡ The Philosophy: Zero Bloat</h3>
+<p>Unlike other heavy SEO extensions that inject thousands of lines of code into every webpage you visit (which slows down your computer), SEO Tools Pro is built on a <strong>Strict Lazy-Loading Engine</strong>.</p>
+<p>It injects <em>absolutely zero code</em> into your webpages until you actually click a tool. This ensures your browser runs at maximum speed 100% of the time.</p>
+</div>
+<div class="feature-block" style="margin-bottom: 0;">
+<h3>🔒 100% Private &amp; Secure</h3>
+<p><strong>Your data is yours.</strong> SEO Tools Pro is a "Local-First" application. All of your CRM data, templates, API keys, and passwords are encrypted and stored directly on your own hard drive inside your browser.</p>
+<p>Nothing is ever sent to our servers. Your client data and prospecting lists remain strictly confidential.</p>
+</div>
+</div>
+<div class="feature-block" style="margin-top: 32px;">
+<h3>⌨️ Essential Keyboard Shortcuts</h3>
+<p>Master these shortcuts to navigate the extension at lightning speed without ever touching your mouse.</p>
+<div class="keyboard-shortcuts">
+<div class="shortcut-card"><span>Open Main Menu</span> <kbd>Ctrl+Shift+G</kbd></div>
+<div class="shortcut-card"><span>Global Tool Search</span> <kbd>/</kbd> (while menu open)</div>
+<div class="shortcut-card"><span>Open Settings</span> <kbd>Ctrl+S</kbd></div>
+<div class="shortcut-card"><span>Open Templates</span> <kbd>Ctrl+T</kbd></div>
+<div class="shortcut-card"><span>Toggle Dark Mode</span> <kbd>Ctrl+D</kbd></div>
+<div class="shortcut-card"><span>Close Menu/Widget</span> <kbd>Esc</kbd></div>
+</div>
+</div>
+<div class="pro-tip" style="margin-top: 24px;">
+<strong>💡 UI Customization Tip</strong>
+<p>Want a cleaner look? Click the 🔲 icon in the top right of the main menu to toggle <strong>Compact Mode</strong>, which shrinks all buttons so you can see more tools at once without scrolling. You can also fully customize the interface colors, fonts, and animation speeds in the ⚙️ Settings menu!</p>
+</div>
+</div>
+<div class="guide-panel" id="guide-roles">
+<h2>🎭 Dual Role Profiles</h2>
+<p class="lead">SEO Tools Pro has two completely different menus depending on what your job is for the day. You can switch between them using the dropdown in the top-right corner of the main menu.</p>
+<div class="grid-2">
+<div class="feature-block" style="margin-bottom: 0;">
+<h3>🔗 Link Builder Mode</h3>
+<p>This mode is for people whose job is to talk to website owners and get links published. It hides all the confusing coding stuff and shows you tools for finding emails, negotiating prices, and writing messages.</p>
+</div>
+<div class="feature-block" style="margin-bottom: 0;">
+<h3>🧙‍♂️ Senior SEO Mode</h3>
+<p>This mode is for the technical experts who fix broken websites. It shows advanced tools for looking at HTML code, checking how fast a site loads, and finding broken links.</p>
+<div class="pro-tip" style="margin-top: 10px;">
+<strong>Security Tip</strong>
+<p>You can lock the Senior SEO profile behind a Master Password (default is <code>admin</code>) to prevent beginners from accidentally clicking complex or destructive technical tools.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="guide-panel" id="guide-api">
+<h2>🔌 API Setup Guide (Free Integrations)</h2>
+<p class="lead">SEO Tools Pro becomes 10x more powerful when you connect it to external AI and Scraping APIs. All of these platforms offer <strong>free tiers</strong> that are more than enough for daily use.</p>
+<div class="grid-2">
+<div class="feature-block">
+<h3>🤖 Google Gemini Key (Primary AI)</h3>
+<p>Gemini is the brain behind the AI Pitch Writer, AI Meta Tags, and Topic Generator.</p>
+<ol>
+<li>Go to <a href="https://aistudio.google.com/" style="color: var(--primary);" target="_blank">Google AI Studio</a> and sign in.</li>
+<li>Click <strong>"Get API Key"</strong> in the left sidebar.</li>
+<li>Click <strong>"Create API Key"</strong> and copy it.</li>
+<li>Open SEO Tools Pro <strong>⚙️ Settings</strong> -&gt; <strong>🔌 API Integrations</strong>.</li>
+<li>Under <strong>Elastic Custom LLM Proxies</strong>, click <strong>➕ Add Custom API Node</strong>.</li>
+<li>Type <strong>Gemini</strong> as the Profile Name, and paste your key into the Authentication Key box.</li>
+</ol>
+</div>
+<div class="feature-block">
+<h3>⚡ Groq Key (Lightning Fast AI Fallback)</h3>
+<p>Groq is the fastest AI engine on earth. It acts as a fallback if Gemini hits a rate limit.</p>
+<ol>
+<li>Go to <a href="https://console.groq.com/" style="color: var(--primary);" target="_blank">console.groq.com</a> and sign in.</li>
+<li>Navigate to the <strong>API Keys</strong> section.</li>
+<li>Click <strong>"Create API Key"</strong> and copy it.</li>
+<li>Open SEO Tools Pro <strong>⚙️ Settings</strong> -&gt; <strong>🔌 API Integrations</strong>.</li>
+<li>Under <strong>Elastic Custom LLM Proxies</strong>, click <strong>➕ Add Custom API Node</strong>.</li>
+<li>Type <strong>Groq</strong> as the Profile Name, and paste your key into the Authentication Key box.</li>
+</ol>
+</div>
+</div>
+<div class="grid-2">
+<div class="feature-block">
+<h3>🚀 ScraperAPI Key (Best for Google)</h3>
+<p>Uses residential proxies to completely bypass Google's 403 Forbidden blocks and CAPTCHAs.</p>
+<ol>
+<li>Go to <a href="https://www.scraperapi.com/" style="color: var(--primary);" target="_blank">scraperapi.com</a>.</li>
+<li>Click <strong>"Start Free Trial"</strong> or "Sign Up".</li>
+<li>Once logged in, look at the top of your Dashboard for the <strong>API Key</strong>.</li>
+<li>Copy that key.</li>
+<li>Open SEO Tools Pro <strong>⚙️ Settings</strong> -&gt; <strong>🔌 API Integrations</strong> and paste it into the <strong>ScraperAPI Key</strong> box.</li>
+</ol>
+</div>
+<div class="feature-block">
+<h3>🔥 Firecrawl Key (Deep Site Scraping)</h3>
+<p>Firecrawl is excellent for deep site extraction and bypassing basic bot protections on non-Google domains.</p>
+<ol>
+<li>Go to <a href="https://www.firecrawl.dev/" style="color: var(--primary);" target="_blank">firecrawl.dev</a> and sign up.</li>
+<li>Navigate to the <strong>API Keys</strong> section.</li>
+<li>Copy your API key (usually starts with <code>fc-</code>).</li>
+<li>Open SEO Tools Pro <strong>⚙️ Settings</strong> -&gt; <strong>🔌 API Integrations</strong> and paste it into the <strong>Firecrawl API Key</strong> box.</li>
+</ol>
+</div>
+</div>
+<div class="grid-2">
+<div class="feature-block">
+<h3>📸 Pexels Key (Auto Images)</h3>
+<p>Pexels provides high-quality, royalty-free stock photos directly into the Image Generator tool.</p>
+<ol>
+<li>Go to <a href="https://www.pexels.com/api/" style="color: var(--primary);" target="_blank">pexels.com/api/</a> and create a free account.</li>
+<li>Once logged in, click on <strong>"Your API Key"</strong>.</li>
+<li>Copy the generated key.</li>
+<li>Open SEO Tools Pro <strong>⚙️ Settings</strong> -&gt; <strong>🔌 API Integrations</strong>.</li>
+<li>Under <strong>Elastic Custom LLM Proxies</strong>, click <strong>➕ Add Custom API Node</strong>.</li>
+<li>Type <strong>Pexels</strong> as the Profile Name, and paste your key into the Authentication Key box.</li>
+</ol>
+</div>
+<div class="feature-block">
+<h3>📸 Pixabay Key (More Auto Images)</h3>
+<p>Pixabay provides illustrations, vectors, and millions of extra photos.</p>
+<ol>
+<li>Go to <a href="https://pixabay.com/api/docs/" style="color: var(--primary);" target="_blank">pixabay.com/api/docs/</a> and sign in.</li>
+<li>Look for the green <strong>"key"</strong> parameter in the URL documentation area.</li>
+<li>Copy that key.</li>
+<li>Open SEO Tools Pro <strong>⚙️ Settings</strong> -&gt; <strong>🔌 API Integrations</strong>.</li>
+<li>Under <strong>Elastic Custom LLM Proxies</strong>, click <strong>➕ Add Custom API Node</strong>.</li>
+<li>Type <strong>Pixabay</strong> as the Profile Name, and paste your key into the Authentication Key box.</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="guide-panel" id="guide-widget">
+<h2>🎈 The Intelligence Widget</h2>
+<p class="lead">This is a sleek, draggable floating bar that sits at the top or bottom of your screen. It gives you instant answers about a website without you needing to click anything!</p>
+<div class="feature-block">
+<h3>🗄️ Linktool Memory (CRM Sync)</h3>
+<p>The widget checks the website you are looking at against your saved databases.</p>
+<ul>
+<li><strong>🏴 Toxic PBN:</strong> Flashes black/red if the website is on your bad/spam list.</li>
+<li><strong>🤝 Closed Deal:</strong> Alerts you if your agency has already worked with this website before.</li>
+<li><strong>💰 IN DB: $150:</strong> Tells you exactly how much money you paid this website owner in the past!</li>
+</ul>
+</div>
+<div class="feature-block">
+<h3>⚙️ Widget Customization</h3>
+<p>Open the Settings Dashboard to change how the widget looks:</p>
+<ul>
+<li><strong>Scale:</strong> Make it tiny or huge.</li>
+<li><strong>Idle Opacity:</strong> Make it see-through so it doesn't block your reading.</li>
+<li><strong>Smart Auto-Hide:</strong> The widget will slide off-screen when you scroll down, and pop back up when you scroll up!</li>
+<li><strong>Domain Blacklist:</strong> Tell the widget to NEVER appear on certain websites (like Gmail or your company CRM).</li>
+</ul>
+</div>
+</div>
+<div class="guide-panel" id="guide-database">
+<h2>🗄️ Linktool CRM Database</h2>
+<p class="lead">Think of this as your digital notebook. Instead of using messy Excel files, this tool securely remembers every website you've worked with, right inside your browser!</p>
+<div class="feature-block">
+<h3>The 5 Database Tables</h3>
+<div class="diagram">
+<div class="diagram-box" style="border-color: var(--primary);">
+<div class="icon">📊</div>
+<div class="title">Master DB</div>
+<div class="desc">History &amp; Prices</div>
+</div>
+<div class="diagram-arrow">↔️</div>
+<div class="diagram-box" style="border-color: var(--success);">
+<div class="icon">✅</div>
+<div class="title">Approved</div>
+<div class="desc">To-Do List</div>
+</div>
+<div class="diagram-arrow">↔️</div>
+<div class="diagram-box" style="border-color: var(--info);">
+<div class="icon">📨</div>
+<div class="title">Outreached</div>
+<div class="desc">Waiting for Reply</div>
+</div>
+<div class="diagram-arrow">↔️</div>
+<div class="diagram-box" style="border-color: var(--purple);">
+<div class="icon">🤝</div>
+<div class="title">Closed Deals</div>
+<div class="desc">Finished Work</div>
+</div>
+</div>
+<div class="diagram" style="margin-top: -10px; justify-content: flex-start; padding-left: 40px;">
+<div class="diagram-box" style="border-color: var(--error); width: 100%;">
+<div class="icon">🏴</div>
+<div class="title">PBN Blacklist</div>
+<div class="desc">Toxic Spam Sites (Avoid at all costs!)</div>
+</div>
+</div>
+</div>
+<div class="feature-block">
+<h3>✅ Free Email Verification (No API Needed)</h3>
+<p>Don't waste time sending pitches to dead email addresses! The database includes a built-in email verifier that costs $0 and requires no API keys.</p>
+<p>Inside the <strong>Approved</strong> or <strong>Outreached</strong> tabs, click the action menu (⋮) next to any site and select <strong>Verify Email</strong>. The tool will silently check Google's DNS servers to see if the website actually has a Mail Server configured.</p>
+<ul>
+<li>✅ <strong>Deliverable:</strong> The domain has an active Mail Exchange (MX) record.</li>
+<li>⚠️ <strong>Risky:</strong> No mail server found. The email will likely bounce.</li>
+<li>❌ <strong>Invalid:</strong> The email syntax is broken (e.g. missing an @ symbol).</li>
+</ul>
+</div>
+<div class="feature-block">
+<h3>Data Management</h3>
+<p>The CRM runs 100% locally in your browser. To protect your data, use the <strong>Export CSV</strong> options to download spreadsheets of your progress.</p>
+<div class="pro-tip">
+<strong>Inline Editing</strong>
+<p>You don't need to open complex menus to edit data! Just double-click any text (like a price or an email address) inside the database table, type your new text, and hit Enter to save it instantly!</p>
+</div>
+</div>
+<div class="feature-block" style="margin-top: 32px;">
+<h3>☁️ Cloud Backup to Google Sheets (Step-by-Step Guide)</h3>
+<p>You can automatically backup your entire local database directly to a Google Sheet with a single click in the extension!</p>
+<div style="background: var(--surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border); margin-top: 16px;">
+<h4 style="color: var(--warning); margin-top: 0; font-size: 16px;">⚠️ Prerequisite: Webhook Setup</h4>
+<p style="margin-top: 8px; font-size: 14px;">The extension needs a Google Apps Script to catch the data and place it into a Sheet.</p>
+<ol style="margin-top: 8px; font-size: 14px;">
+<li>Open a blank Google Sheet.</li>
+<li>Click <strong>Extensions</strong> -&gt; <strong>Apps Script</strong>.</li>
+<li>Delete the placeholder code, and paste the entire script block below into the editor.</li>
+<li>Click the blue <strong>Deploy</strong> button (top right) -&gt; <strong>New Deployment</strong>.</li>
+<li>Click the "Select type" gear icon and choose <strong>Web App</strong>.</li>
+<li>Set "Execute as" to <strong>Me</strong> and "Who has access" to <strong>Anyone</strong>.</li>
+<li>Click <strong>Deploy</strong> (You will need to authorize the script access to your Google Drive).</li>
+<li>Copy the generated <strong>Web App URL</strong> and paste it into the <strong>Google Sheets Backup Webhook</strong> box in the SEO Tools Pro <strong>⚙️ Settings -&gt; 🔌 API Integrations</strong> panel!</li>
+</ol>
+<h5 style="margin-top: 16px; margin-bottom: 8px; color: var(--text-secondary);">Apps Script Code to Paste:</h5>
+<pre class="code-block"><code>function doPost(e) {
   try {
     var doc = SpreadsheetApp.getActiveSpreadsheet();
     var rawData = e.postData.contents;
@@ -480,274 +684,244 @@
 function doOptions(e) {
   return ContentService.createTextOutput("OK").setMimeType(ContentService.MimeType.TEXT);
 }</code></pre>
-          </div>
-        </div>
-      </div>
-
-      <div id="guide-discovery" class="guide-panel">
-        <h2>🗺️ Finding Targets (Discovery)</h2>
-        <p class="lead">Think of this as your digital treasure map. These tools help you find websites that might want to work with you.</p>
-
-        <div class="feature-block">
-          <h3>🤖 Auto Prospect Scraper (Multi-Engine)</h3>
-          <p>This is your ultimate robotic assistant! Instead of searching Google manually, this tool can run invisible background browsers or use Premium APIs to scrape thousands of targets without getting blocked by Google.</p>
-
-          <div class="diagram">
-            <div class="diagram-box">
-              <div class="icon">🌍</div>
-              <div class="title">Pick Country</div>
-              <div class="desc">e.g. "United Kingdom"</div>
-            </div>
-            <div class="diagram-arrow">➔</div>
-            <div class="diagram-box" style="border-color: var(--info);">
-              <div class="icon">⚙️</div>
-              <div class="title">Pick Engine</div>
-              <div class="desc">ScraperAPI / Ghost Tab</div>
-            </div>
-            <div class="diagram-arrow">➔</div>
-            <div class="diagram-box" style="border-color: var(--warning);">
-              <div class="icon">🤖</div>
-              <div class="title">Scrapes Google</div>
-              <div class="desc">Bypasses Captchas</div>
-            </div>
-            <div class="diagram-arrow">➔</div>
-            <div class="diagram-box" style="border-color: var(--success);">
-              <div class="icon">✅</div>
-              <div class="title">Saves Targets</div>
-              <div class="desc">Sends to your CRM!</div>
-            </div>
-          </div>
-
-          <ul style="margin-top: 20px;">
-            <li><strong>Scraping Engine Selector:</strong> Choose <em>ScraperAPI</em> for 100% success rate on Google, <em>Firecrawl</em> for deep site scraping, or <em>Local Ghost Tab</em> to run invisible browsers directly from your computer (auto-clicks Cookie Consents!).</li>
-            <li><strong>Target Country:</strong> You can tell the tool to search from specific regions (like the UK or Australia). This changes the local SEO results!</li>
-            <li><strong>Domain Filter (TLD):</strong> Want to only find Universities? Set the filter to <code>.edu</code> and it will only grab educational sites!</li>
-          </ul>
-        </div>
-
-        <div class="feature-block">
-          <h3>🔍 Other Discovery Tools</h3>
-          <ul>
-            <li><strong>✍️ Guest Post Pages:</strong> Scans a website to see if they have a "Write for us" or "Submit Article" page hidden somewhere.</li>
-            <li><strong>🗺️ Google Maps Scraper:</strong> Automatically scrolls through Google Maps and saves the business names, phone numbers, and websites into a clean spreadsheet for you.</li>
-            <li><strong>📍 Local Keyword Multiplier:</strong> Takes a job (like 'Plumber') and a city (like 'Dallas') and mashes them together to give you a massive list of the best words people search for on Google.</li>
-          </ul>
-        </div>
-      </div>
-
-      <div id="guide-outreach" class="guide-panel">
-        <h2>📫 Outreach & Emails</h2>
-        <p class="lead">This is your automated post office. It helps you find who to talk to, and writes the letters for you so you save hours of typing.</p>
-
-        <div class="feature-block">
-          <h3>📝 Custom Template Manager (How to Add & Change Templates)</h3>
-          <p>You aren't limited to the default outreach emails! You can create and edit your own custom templates with smart variables that auto-fill the client's data.</p>
-          
-          <div style="background: var(--surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border); margin-top: 16px;">
-            <h4 style="color: var(--primary); margin-top: 0; font-size: 16px;">Step 1: Open the Template Manager ⚙️</h4>
-            <p style="margin-top: 8px; font-size: 14px;">Press <kbd>Ctrl+T</kbd> on your keyboard, or click the 📝 icon at the top of the main SEO Tools Pro menu.</p>
-
-            <h4 style="color: var(--primary); margin-top: 20px; font-size: 16px;">Step 2: Add or Select a Template ➕</h4>
-            <p style="margin-top: 8px; font-size: 14px;">On the left sidebar, click <strong>➕ Add New Template</strong> to start from scratch, or click on any existing "Custom" template to edit it.</p>
-
-            <h4 style="color: var(--primary); margin-top: 20px; font-size: 16px;">Step 3: Edit and Use Smart Variables 🪄</h4>
-            <p style="margin-top: 8px; font-size: 14px;">Type your email in the large text box. Want to automatically include the website's name or the price? Click the blue <strong>Variable Tags</strong> (like <code>{{website}}</code> or <code>{{amount}}</code>) below the text box to insert them. The extension will automatically swap these tags for the real words when you use the template!</p>
-
-            <h4 style="color: var(--primary); margin-top: 20px; font-size: 16px;">Step 4: Save & Use 💾</h4>
-            <p style="margin-top: 8px; font-size: 14px;">Click the blue <strong>💾 Save Changes</strong> button. To use your new template, open the main extension menu and look under the <strong>📋 Custom Templates</strong> category!</p>
-          </div>
-        </div>
-
-        <div class="feature-block">
-          <h3>📝 Smart Contact Form Filler</h3>
-          <p>Have you ever spent hours filling out "Contact Us" boxes on websites? This tool does it for you in one click!</p>
-          
-          <div class="diagram">
-            <div class="diagram-box">
-              <div class="icon">🤖</div>
-              <div class="title">AI Scans Page</div>
-              <div class="desc">Figures out if it's a Tech or Health site</div>
-            </div>
-            <div class="diagram-arrow">➔</div>
-            <div class="diagram-box">
-              <div class="icon">👤</div>
-              <div class="title">Grabs Persona</div>
-              <div class="desc">Gets your saved Name & Email</div>
-            </div>
-            <div class="diagram-arrow">➔</div>
-            <div class="diagram-box" style="border-color: var(--success);">
-              <div class="icon">✨</div>
-              <div class="title">Auto-Fills Form</div>
-              <div class="desc">Types the perfect pitch for you!</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="feature-block">
-          <h3>💬 Other Outreach Tools</h3>
-          <ul>
-            <li><strong>📧 Email Extractor:</strong> Scans the whole page you are reading and picks up any hidden email addresses so you don't have to hunt for them.</li>
-            <li><strong>📱 Social Media Finder:</strong> Finds all the hidden Facebook, Twitter, and LinkedIn links on a page so you can DM the owner.</li>
-            <li><strong>📋 Outreach Templates:</strong> Pre-written letters you can copy with one click. It automatically fills in the website owner's name.</li>
-            <li><strong>💬 Haggle Calculator:</strong> When someone asks for too much money, this tool figures out a fair price and writes a polite counter-offer email to help you negotiate.</li>
-            <li><strong>📤 Send Article Forms:</strong> Generates a professional email saying "Here is my article, please publish it with these rules."</li>
-            <li><strong>📞 Follow-Up Forms:</strong> Generates polite "Just checking in!" emails.</li>
-            <li><strong>❌ Cancel/Declined Forms:</strong> Generates professional emails for when you need to cancel a deal or say no to an offer.</li>
-            <li><strong>📄 Send Invoice:</strong> Generates an email asking the client to pay you via PayPal or GCash after your work is done.</li>
-            <li><strong>💬 WhatsApp Link Generator:</strong> Turns a phone number into a clickable link that opens WhatsApp instantly so you can chat with them.</li>
-          </ul>
-        </div>
-      </div>
-
-      <div id="guide-technical" class="guide-panel">
-        <h2>⚙️ Fixing Websites (Tech & Audit)</h2>
-        <p class="lead">This is your mechanic's toolbox. It lets you look under the hood of a website to make sure the engine is running fast for Google.</p>
-
-        <div class="feature-block">
-          <h3>🛠️ How the Tools Work</h3>
-          <ul>
-            <li><strong>⚡ 1-Click Core Audits:</strong> Opens 5 different Google testing tools all at the exact same time to test how fast and safe the site is.</li>
-            <li><strong>🚨 Broken Link Checker:</strong> Clicks every single link on the page in the background. If a link goes to a dead page (a 404 error), it highlights it in bright red!</li>
-            <li><strong>🏗️ Site Structure Visualizer:</strong> Draws a family tree of the website so you can see how all the pages connect to each other.</li>
-            <li><strong>🌐 Hreflang Generator:</strong> A translator tool. It writes the secret code that tells Google which country and language a page belongs to.</li>
-            <li><strong>✨ Enterprise Text Compare:</strong> Paste your article and a competitor's article. It reads both and tells you exactly what important words you forgot to include!</li>
-            <li><strong>🧹 Clear Site Data:</strong> A deep-cleaning broom that wipes away old files and cookies if a website gets stuck or breaks.</li>
-            <li><strong>🔤 Keyword Density Analyzer:</strong> Counts every word on the page and warns you if you are repeating the same word too many times (Keyword Stuffing).</li>
-            <li><strong>📝 SEO Title Generator:</strong> Generates catchy titles for your blog post and warns you if they are too long for Google.</li>
-            <li><strong>📅 Publication Date Checker:</strong> Digs into the hidden code of a page to find exactly when an article was written and when it was last updated.</li>
-            <li><strong>🔗 URL Optimizer:</strong> Cleans up messy website links (e.g. removes weird symbols) so they look nice and clean for Google.</li>
-            <li><strong>📱 Mobile Usability Test:</strong> Checks if the buttons on your website are too small for someone to tap with their thumb on a phone!</li>
-            <li><strong>🧹 HTML Cleaner & Preview:</strong> Paste messy code, click clean, and it removes all the bad scripts while showing you a live visual preview!</li>
-          </ul>
-        </div>
-      </div>
-
-      <div id="guide-media" class="guide-panel">
-        <h2>🎨 Images & Design (Media)</h2>
-        <p class="lead">Your built-in art studio. We've completely overhauled the Image Tools into high-speed, standalone professional modals so your computer stays fast!</p>
-
-        <div class="feature-block">
-          <h3>🖼️ How the Pro Image Tools Work</h3>
-          <ul>
-            <li><strong>🎨 Design Studio:</strong> Build entirely new featured images, logos, and app icons from scratch.</li>
-            <li><strong>✨ Auto Featured Image:</strong> Enter your blog title, and AI will automatically source a royalty-free background from Pexels or Pixabay and overlay your text beautifully. Supports Video still-frames and Vectors!</li>
-            <li><strong>🖼️ Auto H2 Images:</strong> Upload a `.txt` article, and this tool will generate custom Pexels/Pixabay images for every single H2 subheading in one click.</li>
-            <li><strong>📐 Image Resizer Pro:</strong> Features 1-click presets so you can instantly slice an image into the perfect size for Instagram, YouTube, Facebook, or X.</li>
-            <li><strong>✂️ Smart Cropper:</strong> Added Rotation and Flipping tools so you can orient your image perfectly before running a center crop.</li>
-            <li><strong>🪄 Image Filters Pro:</strong> Apply professional 1-click color grades like <i>Noir, Vintage, Moody, and Vibrant</i>, or adjust the CSS sliders manually.</li>
-            <li><strong>©️ Watermark Engine Pro:</strong> Protect your images! You can now upload your own transparent PNG logo and stamp it onto your photos instead of just using text.</li>
-            <li><strong>🔄 Image Converter Pro:</strong> Quickly convert bulky PNGs into compressed JPEGs, or turn images into `ICO` files to use as favicons!</li>
-            <li><strong>⚡ WebP Optimizer Pro:</strong> Drastically reduce file sizes to boost Core Web Vitals. Features a toggle between Lossy (max compression) and Lossless (perfect quality, keeps transparency) modes.</li>
-            <li><strong>🕵️ EXIF Stripper Pro:</strong> A cybersecurity tool that purges hidden GPS data, camera models, and tracking metadata from photos taken on smartphones.</li>
-            <li><strong>💻 Base64 Encoder Pro:</strong> Converts small icons into raw text. The tool auto-generates the raw string, the ready-to-use HTML `<img src="">` tag, and the CSS `background-image` code.</li>
-            <li><strong>📷 Stock Media Explorer:</strong> Don't leave the extension! Search Pexels and Pixabay directly inside the popup. Click an image to open the high-res Lightbox, or play Stock Videos instantly.</li>
-            <li><strong>🔍 On-Page Image Audit:</strong> Click the new "Highlight Missing Alts" button, and it will draw flashing red borders around every broken image on the live webpage so you can fix them!</li>
-            <li><strong>👁️ Image OCR Pro:</strong> Reads the text written inside a picture so you can copy and paste it like normal text. Features auto-enhancement for blurry photos.</li>
-          </ul>
-        </div>
-      </div>
-
-      <div id="guide-reporting" class="guide-panel">
-        <h2>📊 Reports & Checklists</h2>
-        <p class="lead">Your agency's accounting and progress desk. It tracks how well you are doing and helps you manage your money.</p>
-
-        <div class="feature-block">
-          <h3>📈 How the Tools Work</h3>
-          <ul>
-            <li><strong>🎯 Keyword Rank Tracker:</strong> Checks Google to see if your website is on Page 1 or Page 10 for a specific word.</li>
-            
-            <div class="diagram" style="margin: 16px 0;">
-              <div class="diagram-box">
-                <div class="icon">🔍</div>
-                <div class="title">Search Google</div>
-                <div class="desc">e.g. "Best Shoes"</div>
-              </div>
-              <div class="diagram-arrow">➔</div>
-              <div class="diagram-box">
-                <div class="icon">🤖</div>
-                <div class="title">Tracker Runs</div>
-                <div class="desc">Checks 100 results silently</div>
-              </div>
-              <div class="diagram-arrow">➔</div>
-              <div class="diagram-box" style="border-color: var(--success);">
-                <div class="icon">🏆</div>
-                <div class="title">Finds Your Site</div>
-                <div class="desc">"You are Rank #4!"</div>
-              </div>
-            </div>
-
-            <li><strong>💱 Bulk Currency Converter:</strong> Takes a whole list of foreign money (like Euros or Pesos) and turns it into US Dollars using live exchange rates.</li>
-            <li><strong>💰 Currency Symbol Copier:</strong> A quick cheat-sheet to copy symbols like €, £, or ¥.</li>
-            <li><strong>📋 Link Building Checklist:</strong> A step-by-step to-do list that tracks your progress so you never forget a step in your campaign.</li>
-          </ul>
-        </div>
-      </div>
-
-      <div id="guide-apps" class="guide-panel">
-        <h2>💻 Big Web Apps</h2>
-        <p class="lead">These are huge, full-screen programs built right into the extension so you don't need to buy separate software.</p>
-
-        <div class="feature-block">
-          <h3>🔐 Password Vault</h3>
-          <p>An ultra-secure digital safe! You only need to remember ONE master password, and the vault remembers all the rest for you. It even checks the internet to make sure hackers haven't stolen your passwords.</p>
-        </div>
-
-        <div class="feature-block">
-          <h3>📂 Bulk URL Opener</h3>
-          <p>If you have 100 links to check, clicking them manually takes forever. You paste them here, and it opens them in small batches (like 10 at a time) with a customized delay (e.g., 2 seconds apart). This prevents Chrome from freezing. It also automatically cross-references the URLs against your Database, skipping domains you've already contacted or blacklisted!</p>
-        </div>
-
-        <div class="feature-block">
-          <h3>🗓️ Social Media Scheduler (Content Calendar)</h3>
-          <p>A complete replacement for tools like Buffer or Hootsuite, built right into the extension. It helps you draft, schedule, and publish posts across X (Twitter), LinkedIn, Facebook, and Instagram.</p>
-          <ul>
-            <li><strong>1️⃣ Single Draft:</strong> Write a single post with live, platform-specific character limits (e.g., 280 for X, 3000 for LinkedIn).</li>
-            <li><strong>📥 Manual Bulk Import:</strong> Have a spreadsheet of posts? Paste them all at once! Click <strong>🪄 Auto-Format</strong> to instantly format them, select a frequency (e.g., Daily, Every 3 Hours), and the extension will automatically assign future dates to every post.</li>
-            <li><strong>🪄 AI Bulk Auto-Scheduler:</strong> Just enter a topic (e.g., "5 Local SEO Tips"), pick a quantity (e.g., 10 posts), and select a frequency. Gemini will generate the content and instantly build out your entire content calendar!</li>
-            <li><strong>🚀 Direct Posting:</strong> Ready to publish? Click <strong>Post Now</strong> to instantly open the native Twitter composer pre-filled, or smart-route your copied text directly to the Facebook/LinkedIn feed.</li>
-            <li><strong>✏️ Editable Feed:</strong> Hover over any scheduled post in the right-hand calendar and click "Edit" to fix typos, change the platform, or reschedule the date inline without leaving the page.</li>
-          </ul>
-        </div>
-
-        <div class="feature-block">
-          <h3>📊 Universal Report Builder (Step-by-Step Guide)</h3>
-          <p>Think of this tool like a magic factory! You aren't limited to SEO reports anymore. You can select a template (Preliminary Audit, Monthly SEO, etc.), paste <strong>ANY</strong> spreadsheet data, add your own insights, and it will automatically build a beautiful, colorful Google Slides presentation or a clean PDF report for your clients in seconds.</p>
-          
-          <div class="diagram">
-            <div class="diagram-box">
-              <div class="icon">📋</div>
-              <div class="title">Paste Any Data</div>
-              <div class="desc">From Excel/Sheets</div>
-            </div>
-            <div class="diagram-arrow">➔</div>
-            <div class="diagram-box">
-              <div class="icon">⚙️</div>
-              <div class="title">SEO Tools Pro</div>
-              <div class="desc">Auto-Detects Columns</div>
-            </div>
-            <div class="diagram-arrow">➔</div>
-            <div class="diagram-box" style="border-color: var(--success);">
-              <div class="icon">📊</div>
-              <div class="title">Google Slides</div>
-              <div class="desc">Presentation Ready!</div>
-            </div>
-          </div>
-
-          <div style="background: var(--surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border); margin-top: 16px;">
-            <h4 style="color: var(--warning); margin-top: 0; font-size: 16px;">⚠️ Prerequisite: Google Slides Webhook Setup</h4>
-            <p style="margin-top: 8px; font-size: 14px;">To generate Google Slides, the extension needs permission to create files in your Google Drive. You do this by deploying a free Google Apps Script.</p>
-            <ol style="margin-top: 8px; font-size: 14px;">
-              <li>Go to <a href="https://script.google.com/" target="_blank" style="color: var(--primary);">script.google.com</a> and click <strong>New Project</strong>.</li>
-              <li>Delete the placeholder code, and paste the entire script block below into the editor.</li>
-              <li>Click the blue <strong>Deploy</strong> button (top right) -> <strong>New Deployment</strong>.</li>
-              <li>Click the "Select type" gear icon and choose <strong>Web App</strong>.</li>
-              <li>Set "Execute as" to <strong>Me</strong> and "Who has access" to <strong>Anyone</strong>.</li>
-              <li>Click <strong>Deploy</strong> (You will need to authorize the script access to your Google Drive).</li>
-              <li>Copy the generated <strong>Web App URL</strong> and paste it into the <em>Google Slides Webhook URL</em> field inside the SEO Tools Pro <strong>⚙️ Settings -> 🔌 API Integrations</strong> panel.</li>
-            </ol>
-
-            <h5 style="margin-top: 16px; margin-bottom: 8px; color: var(--text-secondary);">Dynamic Apps Script Code to Paste:</h5>
-            <pre class="code-block"><code>function doPost(e) {
+</div>
+</div>
+</div>
+<div class="guide-panel" id="guide-discovery">
+<h2>🗺️ Finding Targets (Discovery)</h2>
+<p class="lead">Think of this as your digital treasure map. These tools help you find websites that might want to work with you.</p>
+<div class="feature-block">
+<h3>🤖 Auto Prospect Scraper (Multi-Engine)</h3>
+<p>This is your ultimate robotic assistant! Instead of searching Google manually, this tool can run invisible background browsers or use Premium APIs to scrape thousands of targets without getting blocked by Google.</p>
+<div class="diagram">
+<div class="diagram-box">
+<div class="icon">🌍</div>
+<div class="title">Pick Country</div>
+<div class="desc">e.g. "United Kingdom"</div>
+</div>
+<div class="diagram-arrow">➔</div>
+<div class="diagram-box" style="border-color: var(--info);">
+<div class="icon">⚙️</div>
+<div class="title">Pick Engine</div>
+<div class="desc">ScraperAPI / Ghost Tab</div>
+</div>
+<div class="diagram-arrow">➔</div>
+<div class="diagram-box" style="border-color: var(--warning);">
+<div class="icon">🤖</div>
+<div class="title">Scrapes Google</div>
+<div class="desc">Bypasses Captchas</div>
+</div>
+<div class="diagram-arrow">➔</div>
+<div class="diagram-box" style="border-color: var(--success);">
+<div class="icon">✅</div>
+<div class="title">Saves Targets</div>
+<div class="desc">Sends to your CRM!</div>
+</div>
+</div>
+<ul style="margin-top: 20px;">
+<li><strong>Scraping Engine Selector:</strong> Choose <em>ScraperAPI</em> for 100% success rate on Google, <em>Firecrawl</em> for deep site scraping, or <em>Local Ghost Tab</em> to run invisible browsers directly from your computer (auto-clicks Cookie Consents!).</li>
+<li><strong>Target Country:</strong> You can tell the tool to search from specific regions (like the UK or Australia). This changes the local SEO results!</li>
+<li><strong>Domain Filter (TLD):</strong> Want to only find Universities? Set the filter to <code>.edu</code> and it will only grab educational sites!</li>
+</ul>
+</div>
+<div class="feature-block">
+<h3>🔍 Other Discovery Tools</h3>
+<ul>
+<li><strong>✍️ Guest Post Pages:</strong> Scans a website to see if they have a "Write for us" or "Submit Article" page hidden somewhere.</li>
+<li><strong>🗺️ Google Maps Scraper:</strong> Automatically scrolls through Google Maps and saves the business names, phone numbers, and websites into a clean spreadsheet for you.</li>
+<li><strong>📍 Local Keyword Multiplier:</strong> Takes a job (like 'Plumber') and a city (like 'Dallas') and mashes them together to give you a massive list of the best words people search for on Google.</li>
+</ul>
+</div>
+</div>
+<div class="guide-panel" id="guide-outreach">
+<h2>📫 Outreach &amp; Emails</h2>
+<p class="lead">This is your automated post office. It helps you find who to talk to, and writes the letters for you so you save hours of typing.</p>
+<div class="feature-block">
+<h3>📝 Custom Template Manager (How to Add &amp; Change Templates)</h3>
+<p>You aren't limited to the default outreach emails! You can create and edit your own custom templates with smart variables that auto-fill the client's data.</p>
+<div style="background: var(--surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border); margin-top: 16px;">
+<h4 style="color: var(--primary); margin-top: 0; font-size: 16px;">Step 1: Open the Template Manager ⚙️</h4>
+<p style="margin-top: 8px; font-size: 14px;">Press <kbd>Ctrl+T</kbd> on your keyboard, or click the 📝 icon at the top of the main SEO Tools Pro menu.</p>
+<h4 style="color: var(--primary); margin-top: 20px; font-size: 16px;">Step 2: Add or Select a Template ➕</h4>
+<p style="margin-top: 8px; font-size: 14px;">On the left sidebar, click <strong>➕ Add New Template</strong> to start from scratch, or click on any existing "Custom" template to edit it.</p>
+<h4 style="color: var(--primary); margin-top: 20px; font-size: 16px;">Step 3: Edit and Use Smart Variables 🪄</h4>
+<p style="margin-top: 8px; font-size: 14px;">Type your email in the large text box. Want to automatically include the website's name or the price? Click the blue <strong>Variable Tags</strong> (like <code>{{website}}</code> or <code>{{amount}}</code>) below the text box to insert them. The extension will automatically swap these tags for the real words when you use the template!</p>
+<h4 style="color: var(--primary); margin-top: 20px; font-size: 16px;">Step 4: Save &amp; Use 💾</h4>
+<p style="margin-top: 8px; font-size: 14px;">Click the blue <strong>💾 Save Changes</strong> button. To use your new template, open the main extension menu and look under the <strong>📋 Custom Templates</strong> category!</p>
+</div>
+</div>
+<div class="feature-block">
+<h3>📝 Smart Contact Form Filler</h3>
+<p>Have you ever spent hours filling out "Contact Us" boxes on websites? This tool does it for you in one click!</p>
+<div class="diagram">
+<div class="diagram-box">
+<div class="icon">🤖</div>
+<div class="title">AI Scans Page</div>
+<div class="desc">Figures out if it's a Tech or Health site</div>
+</div>
+<div class="diagram-arrow">➔</div>
+<div class="diagram-box">
+<div class="icon">👤</div>
+<div class="title">Grabs Persona</div>
+<div class="desc">Gets your saved Name &amp; Email</div>
+</div>
+<div class="diagram-arrow">➔</div>
+<div class="diagram-box" style="border-color: var(--success);">
+<div class="icon">✨</div>
+<div class="title">Auto-Fills Form</div>
+<div class="desc">Types the perfect pitch for you!</div>
+</div>
+</div>
+</div>
+<div class="feature-block">
+<h3>💬 Other Outreach Tools</h3>
+<ul>
+<li><strong>📧 Email Extractor:</strong> Scans the whole page you are reading and picks up any hidden email addresses so you don't have to hunt for them.</li>
+<li><strong>📱 Social Media Finder:</strong> Finds all the hidden Facebook, Twitter, and LinkedIn links on a page so you can DM the owner.</li>
+<li><strong>📋 Outreach Templates:</strong> Pre-written letters you can copy with one click. It automatically fills in the website owner's name.</li>
+<li><strong>💬 Haggle Calculator:</strong> When someone asks for too much money, this tool figures out a fair price and writes a polite counter-offer email to help you negotiate.</li>
+<li><strong>📤 Send Article Forms:</strong> Generates a professional email saying "Here is my article, please publish it with these rules."</li>
+<li><strong>📞 Follow-Up Forms:</strong> Generates polite "Just checking in!" emails.</li>
+<li><strong>❌ Cancel/Declined Forms:</strong> Generates professional emails for when you need to cancel a deal or say no to an offer.</li>
+<li><strong>📄 Send Invoice:</strong> Generates an email asking the client to pay you via PayPal or GCash after your work is done.</li>
+<li><strong>💬 WhatsApp Link Generator:</strong> Turns a phone number into a clickable link that opens WhatsApp instantly so you can chat with them.</li>
+</ul>
+</div>
+</div>
+<div class="guide-panel" id="guide-technical">
+<h2>⚙️ Fixing Websites (Tech &amp; Audit)</h2>
+<p class="lead">This is your mechanic's toolbox. It lets you look under the hood of a website to make sure the engine is running fast for Google.</p>
+<div class="feature-block">
+<h3>🛠️ How the Tools Work</h3>
+<ul>
+<li><strong>⚡ 1-Click Core Audits:</strong> Opens 5 different Google testing tools all at the exact same time to test how fast and safe the site is.</li>
+<li><strong>🚨 Broken Link Checker:</strong> Clicks every single link on the page in the background. If a link goes to a dead page (a 404 error), it highlights it in bright red!</li>
+<li><strong>🏗️ Site Structure Visualizer:</strong> Draws a family tree of the website so you can see how all the pages connect to each other.</li>
+<li><strong>🌐 Hreflang Generator:</strong> A translator tool. It writes the secret code that tells Google which country and language a page belongs to.</li>
+<li><strong>✨ Enterprise Text Compare:</strong> Paste your article and a competitor's article. It reads both and tells you exactly what important words you forgot to include!</li>
+<li><strong>🧹 Clear Site Data:</strong> A deep-cleaning broom that wipes away old files and cookies if a website gets stuck or breaks.</li>
+<li><strong>🔤 Keyword Density Analyzer:</strong> Counts every word on the page and warns you if you are repeating the same word too many times (Keyword Stuffing).</li>
+<li><strong>📝 SEO Title Generator:</strong> Generates catchy titles for your blog post and warns you if they are too long for Google.</li>
+<li><strong>📅 Publication Date Checker:</strong> Digs into the hidden code of a page to find exactly when an article was written and when it was last updated.</li>
+<li><strong>🔗 URL Optimizer:</strong> Cleans up messy website links (e.g. removes weird symbols) so they look nice and clean for Google.</li>
+<li><strong>📱 Mobile Usability Test:</strong> Checks if the buttons on your website are too small for someone to tap with their thumb on a phone!</li>
+<li><strong>🧹 HTML Cleaner &amp; Preview:</strong> Paste messy code, click clean, and it removes all the bad scripts while showing you a live visual preview!</li>
+</ul>
+</div>
+</div>
+<div class="guide-panel" id="guide-media">
+<h2>🎨 Images &amp; Design (Media)</h2>
+<p class="lead">Your built-in art studio. We've completely overhauled the Image Tools into high-speed, standalone professional modals so your computer stays fast!</p>
+<div class="feature-block">
+<h3>🖼️ How the Pro Image Tools Work</h3>
+<ul>
+<li><strong>🎨 Design Studio:</strong> Build entirely new featured images, logos, and app icons from scratch.</li>
+<li><strong>✨ Auto Featured Image:</strong> Enter your blog title, and AI will automatically source a royalty-free background from Pexels or Pixabay and overlay your text beautifully. Supports Video still-frames and Vectors!</li>
+<li><strong>🖼️ Auto H2 Images:</strong> Upload a `.txt` article, and this tool will generate custom Pexels/Pixabay images for every single H2 subheading in one click.</li>
+<li><strong>📐 Image Resizer Pro:</strong> Features 1-click presets so you can instantly slice an image into the perfect size for Instagram, YouTube, Facebook, or X.</li>
+<li><strong>✂️ Smart Cropper:</strong> Added Rotation and Flipping tools so you can orient your image perfectly before running a center crop.</li>
+<li><strong>🪄 Image Filters Pro:</strong> Apply professional 1-click color grades like <i>Noir, Vintage, Moody, and Vibrant</i>, or adjust the CSS sliders manually.</li>
+<li><strong>©️ Watermark Engine Pro:</strong> Protect your images! You can now upload your own transparent PNG logo and stamp it onto your photos instead of just using text.</li>
+<li><strong>🔄 Image Converter Pro:</strong> Quickly convert bulky PNGs into compressed JPEGs, or turn images into `ICO` files to use as favicons!</li>
+<li><strong>⚡ WebP Optimizer Pro:</strong> Drastically reduce file sizes to boost Core Web Vitals. Features a toggle between Lossy (max compression) and Lossless (perfect quality, keeps transparency) modes.</li>
+<li><strong>🕵️ EXIF Stripper Pro:</strong> A cybersecurity tool that purges hidden GPS data, camera models, and tracking metadata from photos taken on smartphones.</li>
+<li><strong>💻 Base64 Encoder Pro:</strong> Converts small icons into raw text. The tool auto-generates the raw string, the ready-to-use HTML `<img src=""/>` tag, and the CSS `background-image` code.</li>
+<li><strong>📷 Stock Media Explorer:</strong> Don't leave the extension! Search Pexels and Pixabay directly inside the popup. Click an image to open the high-res Lightbox, or play Stock Videos instantly.</li>
+<li><strong>🔍 On-Page Image Audit:</strong> Click the new "Highlight Missing Alts" button, and it will draw flashing red borders around every broken image on the live webpage so you can fix them!</li>
+<li><strong>👁️ Image OCR Pro:</strong> Reads the text written inside a picture so you can copy and paste it like normal text. Features auto-enhancement for blurry photos.</li>
+</ul>
+</div>
+</div>
+<div class="guide-panel" id="guide-reporting">
+<h2>📊 Reports &amp; Checklists</h2>
+<p class="lead">Your agency's accounting and progress desk. It tracks how well you are doing and helps you manage your money.</p>
+<div class="feature-block">
+<h3>📈 How the Tools Work</h3>
+<ul>
+<li><strong>🎯 Keyword Rank Tracker:</strong> Checks Google to see if your website is on Page 1 or Page 10 for a specific word.</li>
+<div class="diagram" style="margin: 16px 0;">
+<div class="diagram-box">
+<div class="icon">🔍</div>
+<div class="title">Search Google</div>
+<div class="desc">e.g. "Best Shoes"</div>
+</div>
+<div class="diagram-arrow">➔</div>
+<div class="diagram-box">
+<div class="icon">🤖</div>
+<div class="title">Tracker Runs</div>
+<div class="desc">Checks 100 results silently</div>
+</div>
+<div class="diagram-arrow">➔</div>
+<div class="diagram-box" style="border-color: var(--success);">
+<div class="icon">🏆</div>
+<div class="title">Finds Your Site</div>
+<div class="desc">"You are Rank #4!"</div>
+</div>
+</div>
+<li><strong>💱 Bulk Currency Converter:</strong> Takes a whole list of foreign money (like Euros or Pesos) and turns it into US Dollars using live exchange rates.</li>
+<li><strong>💰 Currency Symbol Copier:</strong> A quick cheat-sheet to copy symbols like €, £, or ¥.</li>
+<li><strong>📋 Link Building Checklist:</strong> A step-by-step to-do list that tracks your progress so you never forget a step in your campaign.</li>
+</ul>
+</div>
+</div>
+<div class="guide-panel" id="guide-apps">
+<h2>💻 Big Web Apps</h2>
+<p class="lead">These are huge, full-screen programs built right into the extension so you don't need to buy separate software.</p>
+<div class="feature-block">
+<h3>🔐 Password Vault</h3>
+<p>An ultra-secure digital safe! You only need to remember ONE master password, and the vault remembers all the rest for you. It even checks the internet to make sure hackers haven't stolen your passwords.</p>
+</div>
+<div class="feature-block">
+<h3>📂 Bulk URL Opener</h3>
+<p>If you have 100 links to check, clicking them manually takes forever. You paste them here, and it opens them in small batches (like 10 at a time) with a customized delay (e.g., 2 seconds apart). This prevents Chrome from freezing. It also automatically cross-references the URLs against your Database, skipping domains you've already contacted or blacklisted!</p>
+</div>
+<div class="feature-block">
+<h3>🗓️ Social Media Scheduler (Content Calendar)</h3>
+<p>A complete replacement for tools like Buffer or Hootsuite, built right into the extension. It helps you draft, schedule, and publish posts across X (Twitter), LinkedIn, Facebook, and Instagram.</p>
+<ul>
+<li><strong>1️⃣ Single Draft:</strong> Write a single post with live, platform-specific character limits (e.g., 280 for X, 3000 for LinkedIn).</li>
+<li><strong>📥 Manual Bulk Import:</strong> Have a spreadsheet of posts? Paste them all at once! Click <strong>🪄 Auto-Format</strong> to instantly format them, select a frequency (e.g., Daily, Every 3 Hours), and the extension will automatically assign future dates to every post.</li>
+<li><strong>🪄 AI Bulk Auto-Scheduler:</strong> Just enter a topic (e.g., "5 Local SEO Tips"), pick a quantity (e.g., 10 posts), and select a frequency. Gemini will generate the content and instantly build out your entire content calendar!</li>
+<li><strong>🚀 Direct Posting:</strong> Ready to publish? Click <strong>Post Now</strong> to instantly open the native Twitter composer pre-filled, or smart-route your copied text directly to the Facebook/LinkedIn feed.</li>
+<li><strong>✏️ Editable Feed:</strong> Hover over any scheduled post in the right-hand calendar and click "Edit" to fix typos, change the platform, or reschedule the date inline without leaving the page.</li>
+</ul>
+</div>
+<div class="feature-block">
+<h3>📊 Universal Report Builder (Step-by-Step Guide)</h3>
+<p>Think of this tool like a magic factory! You aren't limited to SEO reports anymore. You can select a template (Preliminary Audit, Monthly SEO, etc.), paste <strong>ANY</strong> spreadsheet data, add your own insights, and it will automatically build a beautiful, colorful Google Slides presentation or a clean PDF report for your clients in seconds.</p>
+<div class="diagram">
+<div class="diagram-box">
+<div class="icon">📋</div>
+<div class="title">Paste Any Data</div>
+<div class="desc">From Excel/Sheets</div>
+</div>
+<div class="diagram-arrow">➔</div>
+<div class="diagram-box">
+<div class="icon">⚙️</div>
+<div class="title">SEO Tools Pro</div>
+<div class="desc">Auto-Detects Columns</div>
+</div>
+<div class="diagram-arrow">➔</div>
+<div class="diagram-box" style="border-color: var(--success);">
+<div class="icon">📊</div>
+<div class="title">Google Slides</div>
+<div class="desc">Presentation Ready!</div>
+</div>
+</div>
+<div style="background: var(--surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border); margin-top: 16px;">
+<h4 style="color: var(--warning); margin-top: 0; font-size: 16px;">⚠️ Prerequisite: Google Slides Webhook Setup</h4>
+<p style="margin-top: 8px; font-size: 14px;">To generate Google Slides, the extension needs permission to create files in your Google Drive. You do this by deploying a free Google Apps Script.</p>
+<ol style="margin-top: 8px; font-size: 14px;">
+<li>Go to <a href="https://script.google.com/" style="color: var(--primary);" target="_blank">script.google.com</a> and click <strong>New Project</strong>.</li>
+<li>Delete the placeholder code, and paste the entire script block below into the editor.</li>
+<li>Click the blue <strong>Deploy</strong> button (top right) -&gt; <strong>New Deployment</strong>.</li>
+<li>Click the "Select type" gear icon and choose <strong>Web App</strong>.</li>
+<li>Set "Execute as" to <strong>Me</strong> and "Who has access" to <strong>Anyone</strong>.</li>
+<li>Click <strong>Deploy</strong> (You will need to authorize the script access to your Google Drive).</li>
+<li>Copy the generated <strong>Web App URL</strong> and paste it into the <em>Google Slides Webhook URL</em> field inside the SEO Tools Pro <strong>⚙️ Settings -&gt; 🔌 API Integrations</strong> panel.</li>
+</ol>
+<h5 style="margin-top: 16px; margin-bottom: 8px; color: var(--text-secondary);">Dynamic Apps Script Code to Paste:</h5>
+<pre class="code-block"><code>function doPost(e) {
   try {
     const data = JSON.parse(e.postData.contents);
     const presentationTitle = \`Report: \${data.clientName} - \${data.reportDate}\`;
@@ -762,8 +936,8 @@ function doOptions(e) {
     titleSlide.getShapes()[1].getText().setText(\`\${data.clientName}\\n\${data.domain}\\n\${data.dateRange}\`);
     
     // Generate Text Sections dynamically
-    if (data.textSections && data.textSections.length > 0) {
-      data.textSections.forEach(sec => {
+    if (data.textSections &amp;&amp; data.textSections.length &gt; 0) {
+      data.textSections.forEach(sec =&gt; {
         const slide = presentation.appendSlide(SlidesApp.PredefinedLayout.TITLE_AND_BODY);
         slide.getShapes()[0].getText().setText(sec.title || 'Section');
         slide.getShapes()[1].getText().setText(sec.content || 'No content provided.');
@@ -771,8 +945,8 @@ function doOptions(e) {
     }
     
     // Generate Table Sections dynamically with Descriptions
-    if (data.tableSections && data.tableSections.length > 0) {
-      data.tableSections.forEach(tbl => {
+    if (data.tableSections &amp;&amp; data.tableSections.length &gt; 0) {
+      data.tableSections.forEach(tbl =&gt; {
         const slide = presentation.appendSlide(SlidesApp.PredefinedLayout.TITLE_AND_BODY);
         slide.getShapes()[0].getText().setText(tbl.title || 'Data Table');
         
@@ -787,7 +961,7 @@ function doOptions(e) {
           bodyShape.remove();
         }
         
-        if (tbl.data && tbl.data.headers && tbl.data.headers.length > 0) {
+        if (tbl.data &amp;&amp; tbl.data.headers &amp;&amp; tbl.data.headers.length &gt; 0) {
           const numRows = tbl.data.rows.length + 1;
           const numCols = tbl.data.headers.length;
           
@@ -797,12 +971,12 @@ function doOptions(e) {
           table.setLeft(20);
           
           // Set headers
-          for (let i = 0; i < numCols; i++) {
+          for (let i = 0; i &lt; numCols; i++) {
             table.getCell(0, i).getText().setText(tbl.data.headers[i]);
           }
           // Set rows
-          for (let r = 0; r < tbl.data.rows.length; r++) {
-            for (let c = 0; c < numCols; c++) {
+          for (let r = 0; r &lt; tbl.data.rows.length; r++) {
+            for (let c = 0; c &lt; numCols; c++) {
               let val = tbl.data.rows[r][c] || '';
               table.getCell(r + 1, c).getText().setText(val);
             }
@@ -828,28 +1002,27 @@ function doOptions(e) {
   // Handles CORS preflight request from the Chrome Extension
   return ContentService.createTextOutput("OK").setMimeType(ContentService.MimeType.TEXT);
 }</code></pre>
-
-            <h4 style="color: var(--primary); margin-top: 24px; font-size: 16px;">Step 1: Open the Tool & Configure ⚙️</h4>
-            <p style="margin-top: 8px; font-size: 14px;">Open the <strong>📄 Universal Report Builder</strong> tool. First, select your <strong>Report Template</strong> from the dropdown (e.g., <strong>Monthly SEO Report</strong>, <strong>Preliminary Audit</strong>, or <strong>Full Technical Audit</strong>). This will instantly auto-fill all the text and table titles for you! Then, enter the client's information, set the report date, and pick a brand color.</p>
-
-            <h4 style="color: var(--primary); margin-top: 20px; font-size: 16px;">Step 2: Add Text Sections 📝</h4>
-            <p style="margin-top: 8px; font-size: 14px;">Fill in the Custom Text Sections with your Executive Summary, Campaign Highlights, or general notes. Leave a section blank to skip it.</p>
-
-            <h4 style="color: var(--primary); margin-top: 20px; font-size: 16px;">Step 3: Paste ANY Tabular Data & Insights 📊</h4>
-            <p style="margin-top: 8px; font-size: 14px;">Highlight <strong>ANY</strong> table with a header row in Excel/Sheets, copy it (<kbd>Ctrl+C</kbd>), and paste it (<kbd>Ctrl+V</kbd>) into the Data Table boxes. You can also type custom <strong>Insights & Descriptions</strong> that will appear beautifully above your charts! The tool automatically detects your columns and rows to build dynamic tables.</p>
-
-            <h4 style="color: var(--primary); margin-top: 20px; font-size: 16px;">Step 4: Press the Magic Button! 🪄</h4>
-            <p style="margin-top: 8px; font-size: 14px;">Once your boxes are filled, you have two choices:</p>
-            <ul style="margin-top: 8px; font-size: 14px;">
-              <li><strong>📄 Generate PDF:</strong> Instantly creates a clean, printable HTML/PDF report in a new tab. No webhook required!</li>
-              <li><strong>📊 Generate Google Slides:</strong> Sends the data to your Google Drive via the Webhook and opens a fully editable presentation!</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-
+<h4 style="color: var(--primary); margin-top: 24px; font-size: 16px;">Step 1: Open the Tool &amp; Configure ⚙️</h4>
+<p style="margin-top: 8px; font-size: 14px;">Open the <strong>📄 Universal Report Builder</strong> tool. First, select your <strong>Report Template</strong> from the dropdown (e.g., <strong>Monthly SEO Report</strong>, <strong>Preliminary Audit</strong>, or <strong>Full Technical Audit</strong>). This will instantly auto-fill all the text and table titles for you! Then, enter the client's information, set the report date, and pick a brand color.</p>
+<h4 style="color: var(--primary); margin-top: 20px; font-size: 16px;">Step 2: Add Text Sections 📝</h4>
+<p style="margin-top: 8px; font-size: 14px;">Fill in the Custom Text Sections with your Executive Summary, Campaign Highlights, or general notes. Leave a section blank to skip it.</p>
+<h4 style="color: var(--primary); margin-top: 20px; font-size: 16px;">Step 3: Paste ANY Tabular Data &amp; Insights 📊</h4>
+<p style="margin-top: 8px; font-size: 14px;">Highlight <strong>ANY</strong> table with a header row in Excel/Sheets, copy it (<kbd>Ctrl+C</kbd>), and paste it (<kbd>Ctrl+V</kbd>) into the Data Table boxes. You can also type custom <strong>Insights &amp; Descriptions</strong> that will appear beautifully above your charts! The tool automatically detects your columns and rows to build dynamic tables.</p>
+<h4 style="color: var(--primary); margin-top: 20px; font-size: 16px;">Step 4: Press the Magic Button! 🪄</h4>
+<p style="margin-top: 8px; font-size: 14px;">Once your boxes are filled, you have two choices:</p>
+<ul style="margin-top: 8px; font-size: 14px;">
+<li><strong>📄 Generate PDF:</strong> Instantly creates a clean, printable HTML/PDF report in a new tab. No webhook required!</li>
+<li><strong>📊 Generate Google Slides:</strong> Sends the data to your Google Drive via the Webhook and opens a fully editable presentation!</li>
+</ul>
+</div>
+</div>
+</div>
+        </article>
+      </main>
     </div>
   </div>
+
+  <div class="toast" id="guideToast" role="status" aria-live="polite"></div>
 
   <script src="utils.js"></script>
   <script src="guide.js"></script>

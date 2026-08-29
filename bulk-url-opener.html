@@ -788,6 +788,523 @@
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--border); border-radius: var(--radius-full); }
     ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+    /* ==================== 2026 WORKSPACE UPGRADE ==================== */
+    :root {
+      --radius-full: 999px;
+      --surface-glass: rgba(255,255,255,.78);
+      --panel-glow: 0 24px 70px rgba(15,23,42,.08);
+      --ring: 0 0 0 4px rgba(37,99,235,.12);
+    }
+
+    body.dark-theme {
+      --surface-glass: rgba(15,23,42,.82);
+      --panel-glow: 0 28px 80px rgba(0,0,0,.32);
+      --ring: 0 0 0 4px rgba(59,130,246,.16);
+    }
+
+    * { box-sizing: border-box; }
+    html { color-scheme: light; }
+    body.dark-theme { color-scheme: dark; }
+
+    body {
+      background:
+        radial-gradient(circle at 15% -10%, rgba(37,99,235,.12), transparent 34rem),
+        radial-gradient(circle at 90% 12%, rgba(139,92,246,.09), transparent 30rem),
+        var(--surface-secondary);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .42;
+      background-image:
+        linear-gradient(rgba(148,163,184,.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148,163,184,.055) 1px, transparent 1px);
+      background-size: 32px 32px;
+      mask-image: linear-gradient(to bottom, #000 0, transparent 72%);
+      z-index: -1;
+    }
+
+    .header {
+      min-height: 70px;
+      padding: 12px max(24px, calc((100vw - 1480px)/2));
+      background: var(--surface-glass);
+      backdrop-filter: blur(18px) saturate(145%);
+      -webkit-backdrop-filter: blur(18px) saturate(145%);
+      box-shadow: 0 1px 0 rgba(255,255,255,.35), 0 10px 30px rgba(15,23,42,.045);
+    }
+
+    .header h1 {
+      font-size: 18px;
+      letter-spacing: -.35px;
+    }
+
+    .header h1::before {
+      content: "↗";
+      width: 34px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 11px;
+      background: var(--primary-gradient);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(37,99,235,.22);
+      font-size: 18px;
+    }
+
+    .header-actions {
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .version-badge,
+    .theme-indicator {
+      min-height: 36px;
+    }
+
+    .workspace-intro {
+      max-width: 1480px;
+      margin: 26px auto 0;
+      padding: 0 24px;
+    }
+
+    .workspace-intro-card {
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 28px;
+      padding: 22px 26px;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      background: linear-gradient(135deg, var(--surface-glass), var(--surface));
+      box-shadow: var(--shadow-sm);
+    }
+
+    .workspace-intro-card::after {
+      content: "";
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      right: -120px;
+      top: -130px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(37,99,235,.16), transparent 68%);
+      pointer-events: none;
+    }
+
+    .workspace-copy { min-width: 0; position: relative; z-index: 1; }
+    .workspace-kicker {
+      display: inline-flex;
+      gap: 7px;
+      align-items: center;
+      margin-bottom: 7px;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+
+    .workspace-title {
+      margin: 0;
+      font-size: clamp(20px, 2vw, 28px);
+      line-height: 1.15;
+      letter-spacing: -.55px;
+      color: var(--text-primary);
+    }
+
+    .workspace-description {
+      max-width: 760px;
+      margin: 7px 0 0;
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .workspace-pills {
+      display: flex;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-width: 260px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .workspace-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      padding: 7px 10px;
+      border-radius: var(--radius-full);
+      font-size: 10px;
+      font-weight: 800;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .workspace-pill strong { color: var(--text-primary); }
+
+    .main-container {
+      max-width: 1480px;
+      margin-top: 18px;
+      grid-template-columns: minmax(350px, 420px) minmax(0, 1fr);
+      gap: 18px;
+    }
+
+    .input-panel,
+    .preview-panel {
+      height: calc(100vh - 168px);
+      min-height: 590px;
+      top: 88px;
+      border-radius: 22px;
+      border-color: color-mix(in srgb, var(--border) 88%, transparent);
+      box-shadow: var(--panel-glow);
+      background: color-mix(in srgb, var(--surface) 96%, transparent);
+    }
+
+    .input-panel-scrollable { padding: 22px; }
+    .input-panel-footer { padding: 16px 20px 18px; }
+    .input-panel h2,
+    .preview-header h2 {
+      font-size: 15px;
+      letter-spacing: -.15px;
+    }
+
+    .input-panel h2 {
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .filter-group {
+      padding: 14px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface-secondary);
+      transition: border-color var(--transition-fast), transform var(--transition-fast), background var(--transition-fast);
+    }
+
+    .filter-group:focus-within {
+      border-color: var(--primary);
+      background: var(--surface);
+      box-shadow: var(--ring);
+    }
+
+    .filter-group > label {
+      margin-bottom: 9px;
+      letter-spacing: .075em;
+    }
+
+    #fileInput {
+      padding: 16px;
+      min-height: 58px;
+      border-radius: 11px;
+      border-color: color-mix(in srgb, var(--primary) 34%, var(--border));
+      background:
+        linear-gradient(135deg, rgba(37,99,235,.045), transparent 65%),
+        var(--surface);
+    }
+
+    #urlInput {
+      min-height: 178px;
+      line-height: 1.65;
+      border-radius: 12px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      min-height: 42px;
+      border-radius: 10px;
+      border-width: 1px;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    textarea:focus,
+    select:focus {
+      box-shadow: var(--ring);
+    }
+
+    .btn {
+      min-height: 40px;
+      border-radius: 10px;
+    }
+
+    .btn-primary,
+    .btn-success {
+      box-shadow: 0 8px 20px rgba(37,99,235,.14);
+    }
+
+    #openAllBtn {
+      min-height: 48px;
+      border-radius: 13px;
+      font-size: 13px !important;
+      letter-spacing: -.1px;
+    }
+
+    .quick-actions {
+      margin-top: 16px;
+      padding: 13px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, var(--surface-secondary), var(--surface));
+    }
+
+    .demo-chip {
+      padding: 6px 9px;
+      border-radius: 8px;
+    }
+
+    .safety-note {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin: 12px 0 2px;
+      padding: 11px 12px;
+      border: 1px solid color-mix(in srgb, var(--warning) 36%, var(--border));
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--warning-light) 48%, var(--surface));
+      color: var(--text-secondary);
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .safety-note strong {
+      color: var(--text-primary);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .preview-header {
+      padding: 18px 20px 14px;
+      align-items: flex-start;
+    }
+
+    .stats-row {
+      gap: 7px;
+      justify-content: flex-end;
+    }
+
+    .stat-item {
+      gap: 5px;
+      padding: 5px 8px;
+      background: var(--surface-secondary);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 10px;
+    }
+
+    .stat-badge {
+      padding: 2px 7px;
+      min-width: 28px;
+      text-align: center;
+      border-radius: 7px;
+      font-size: 10px;
+    }
+
+    .toolbar {
+      position: relative;
+      padding: 11px 16px;
+      gap: 8px;
+      background: color-mix(in srgb, var(--surface-secondary) 88%, transparent);
+    }
+
+    .toolbar .search-bar {
+      min-height: 38px;
+      border-radius: 10px;
+      background: var(--surface);
+    }
+
+    .toolbar select,
+    .toolbar .btn {
+      min-height: 38px;
+    }
+
+    .bulk-bar {
+      padding: 9px 16px;
+      border-bottom-color: color-mix(in srgb, var(--info) 35%, var(--border));
+    }
+
+    .url-list-container {
+      background: linear-gradient(to bottom, rgba(148,163,184,.025), transparent 110px);
+    }
+
+    .url-item {
+      min-height: 65px;
+      padding: 11px 18px;
+      gap: 11px;
+    }
+
+    .url-item:hover {
+      background: color-mix(in srgb, var(--primary-light) 24%, var(--surface));
+    }
+
+    .url-index {
+      width: 28px;
+      height: 28px;
+    }
+
+    .url-full {
+      font-size: 11.5px;
+      line-height: 1.5;
+    }
+
+    .url-meta {
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .url-status {
+      border-radius: 8px;
+    }
+
+    .icon-action-btn {
+      min-height: 30px;
+      padding: 5px 8px;
+      border-radius: 8px;
+    }
+
+    .empty-state {
+      max-width: 520px;
+      margin: 42px auto;
+      padding: 58px 28px;
+      border: 1px dashed var(--border);
+      border-radius: 20px;
+      background: linear-gradient(135deg, var(--surface-secondary), var(--surface));
+    }
+
+    .empty-icon {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 16px;
+      display: grid;
+      place-items: center;
+      border-radius: 22px;
+      background: var(--primary-light);
+      font-size: 34px;
+    }
+
+    .progress-container.active {
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+
+    .progress-bar-wrapper { height: 7px; }
+
+    .action-btn-row { gap: 7px; }
+
+    #toastContainer { max-width: min(420px, calc(100vw - 32px)); }
+
+    .toast {
+      border: 1px solid rgba(255,255,255,.18);
+      backdrop-filter: blur(10px);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 1120px) {
+      .workspace-intro-card {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+      .workspace-pills {
+        justify-content: flex-start;
+        min-width: 0;
+      }
+      .main-container {
+        grid-template-columns: 1fr;
+      }
+      .input-panel,
+      .preview-panel {
+        position: relative;
+        top: 0;
+        height: auto;
+        min-height: 0;
+      }
+      .preview-panel { min-height: 620px; }
+    }
+
+    @media (max-width: 760px) {
+      .header {
+        position: relative;
+        padding: 12px 16px;
+        align-items: flex-start;
+        gap: 12px;
+      }
+      .header h1 { padding-top: 2px; }
+      .header-actions { width: 100%; }
+      .header-actions .btn { flex: 1; min-width: 120px; }
+      .version-badge { display: none; }
+      .workspace-intro {
+        margin-top: 14px;
+        padding: 0 12px;
+      }
+      .workspace-intro-card {
+        padding: 18px;
+        border-radius: 18px;
+      }
+      .workspace-pills { gap: 6px; }
+      .main-container {
+        margin: 12px auto 0;
+        padding: 0 12px 26px;
+      }
+      .input-panel,
+      .preview-panel {
+        border-radius: 18px;
+      }
+      .preview-header {
+        flex-direction: column;
+      }
+      .stats-row { justify-content: flex-start; }
+      .toolbar {
+        align-items: stretch;
+      }
+      .toolbar .search-bar,
+      .toolbar select,
+      .toolbar .btn {
+        flex: 1 1 100%;
+        width: 100%;
+      }
+      .url-item {
+        align-items: flex-start;
+        flex-wrap: wrap;
+      }
+      .url-details { flex: 1 1 calc(100% - 70px); }
+      .url-status { margin-left: 42px; }
+      .url-actions { margin-left: auto; }
+      .bulk-bar { flex-wrap: wrap; }
+      .bulk-bar .btn { flex: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -804,6 +1321,25 @@
       <button id="exportBtn" class="btn btn-outline" style="width: auto;">📤 Export CSV</button>
     </div>
   </div>
+
+
+  <section class="workspace-intro" aria-label="Bulk URL Opener overview">
+    <div class="workspace-intro-card">
+      <div class="workspace-copy">
+        <div class="workspace-kicker">⚡ SEO Tools Pro Workspace</div>
+        <h2 class="workspace-title">Open large URL lists without losing control.</h2>
+        <p class="workspace-description">
+          Validate, filter, cross-check against your local CRM data, and open URLs in controlled batches.
+          Your queue stays in the browser so you can stop, resume, search, and continue where you left off.
+        </p>
+      </div>
+      <div class="workspace-pills" aria-label="Workspace capabilities">
+        <span class="workspace-pill">🛡️ <strong>Batch-safe</strong></span>
+        <span class="workspace-pill">🗄️ <strong>CRM-aware</strong></span>
+        <span class="workspace-pill">💾 <strong>Local queue</strong></span>
+      </div>
+    </div>
+  </section>
 
   <div class="main-container">
     <div class="input-panel">
@@ -866,6 +1402,15 @@
             Skip Invalid URLs
           </label>
         </div>
+
+        <div class="safety-note">
+          <span aria-hidden="true">⚠️</span>
+          <div>
+            <strong>Use conservative opening settings for large lists.</strong>
+            Smaller batches and longer delays reduce tab spikes and give pages time to load before the next batch begins.
+          </div>
+        </div>
+
 
         <div class="filter-group">
           <label class="checkbox-label">
