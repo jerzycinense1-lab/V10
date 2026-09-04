@@ -135,6 +135,93 @@ function createStandardUploadZone(titleText, icon, acceptedText, onFileSelected)
 
   return { area, previewImg, previewWrap, dropZone };
 }
+
+function triggerDownloadAnchor(anchor) {
+  if (!anchor) return false;
+
+  const doc = anchor.ownerDocument || document;
+  const root = doc.body || doc.documentElement;
+
+  if (!root) {
+    console.error('Download failed: document root is unavailable.');
+    return false;
+  }
+
+  // Keep the anchor in the DOM briefly. Using anchor.click() is more reliable
+  // from an extension content-script/isolated world than calling the native
+  // HTMLAnchorElement prototype directly.
+  anchor.style.position = 'fixed';
+  anchor.style.left = '-9999px';
+  anchor.style.top = '-9999px';
+  anchor.style.width = '1px';
+  anchor.style.height = '1px';
+  anchor.style.opacity = '0';
+  anchor.style.pointerEvents = 'none';
+
+  if (!anchor.isConnected) root.appendChild(anchor);
+
+  try {
+    if (typeof anchor.click === 'function') {
+      anchor.click();
+    } else {
+      anchor.dispatchEvent(new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+        view: window
+      }));
+    }
+    return true;
+  } catch (error) {
+    console.error('Download trigger failed:', error);
+
+    // Last-resort synthetic click for unusual page environments.
+    try {
+      anchor.dispatchEvent(new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+        view: window
+      }));
+      return true;
+    } catch (fallbackError) {
+      console.error('Download fallback failed:', fallbackError);
+      return false;
+    }
+  } finally {
+    // Do not remove the element synchronously; some Chromium builds/pages
+    // need the node to survive until the download navigation is queued.
+    setTimeout(() => {
+      try { anchor.remove(); } catch (e) {}
+    }, 250);
+  }
+}
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    if (!blob) {
+      reject(new Error('No image data was generated.'));
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(reader.error || new Error('Could not read generated image data.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function setPreviewFromBlob(img, blob) {
+  if (!img || !blob) return '';
+
+  const dataUrl = await blobToDataUrl(blob);
+
+  if (!dataUrl) {
+    throw new Error('Generated preview was empty.');
+  }
+
+  img.src = dataUrl;
+  img.style.display = 'block';
+  return dataUrl;
+}
 // ==================== TOOL: DESIGN STUDIO ====================
 function toolImageCreator() {
   // ============================================================
@@ -2468,9 +2555,9 @@ function toolImageCreator() {
     link.download =
       `${fileBase}-${Date.now()}.${extension}`;
 
-    link.click();
+    triggerDownloadAnchor(link);
 
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
 
     const mode = modeConfig[currentDesignMode];
 
@@ -2705,6 +2792,7 @@ function toolImageResizer() {
   let sourceFile = null;
   let sourceImage = null;
   let outputBlob = null;
+  let outputPreviewDataUrl = '';
   let lastEdited = 'width';
 
   const layout = GDI.createElement('div', {
@@ -2733,6 +2821,7 @@ function toolImageResizer() {
         sourceFile = null;
         sourceImage = null;
         outputBlob = null;
+        outputPreviewDataUrl = '';
         processBtn.disabled = true;
         downloadBtn.disabled = true;
         stats.textContent = 'No image loaded';
@@ -2749,6 +2838,7 @@ function toolImageResizer() {
         processBtn.disabled = false;
         downloadBtn.disabled = true;
         outputBlob = null;
+        outputPreviewDataUrl = '';
 
         stats.textContent =
           `Original: ${img.naturalWidth || img.width}×${img.naturalHeight || img.height} · ${formatBytes(file.size)}`;
@@ -2815,6 +2905,7 @@ function toolImageResizer() {
       heightInput.value = String(h);
       lockAspect.checked = false;
       fitSelect.value = 'cover';
+      invalidateOutput();
       updateEstimate();
     }, {
       variant: 'secondary',
@@ -2912,26 +3003,41 @@ function toolImageResizer() {
   layout.append(uploadArea, controls);
   content.appendChild(layout);
 
+  function invalidateOutput() {
+    outputBlob = null;
+    outputPreviewDataUrl = '';
+    downloadBtn.disabled = true;
+  }
+
   widthInput.addEventListener('input', () => {
     lastEdited = 'width';
     syncAspect();
+    invalidateOutput();
     updateEstimate();
   });
 
   heightInput.addEventListener('input', () => {
     lastEdited = 'height';
     syncAspect();
+    invalidateOutput();
     updateEstimate();
   });
 
   lockAspect.addEventListener('change', () => {
     syncAspect();
+    invalidateOutput();
     updateEstimate();
   });
 
   [fitSelect.select, formatSelect.select, bgColor.input, quality.input].forEach(el => {
-    el.addEventListener('input', updateEstimate);
-    el.addEventListener('change', updateEstimate);
+    el.addEventListener('input', () => {
+      invalidateOutput();
+      updateEstimate();
+    });
+    el.addEventListener('change', () => {
+      invalidateOutput();
+      updateEstimate();
+    });
   });
 
   function createNumberField(label, value) {
@@ -3135,7 +3241,15 @@ function toolImageResizer() {
       }
 
       outputBlob = blob;
-      previewImg.src = URL.createObjectURL(blob);
+
+      setPreviewFromBlob(previewImg, blob)
+        .then(dataUrl => { outputPreviewDataUrl = dataUrl; })
+        .catch(error => {
+          outputPreviewDataUrl = '';
+          console.error('Image Resizer preview error:', error);
+          toast(`Preview failed: ${error.message}`, 'error');
+        });
+
       downloadBtn.disabled = false;
 
       stats.textContent =
@@ -3156,8 +3270,8 @@ function toolImageResizer() {
     const url = URL.createObjectURL(outputBlob);
     a.href = url;
     a.download = `resized-${baseName(sourceFile.name)}.${ext}`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1200);
+    triggerDownloadAnchor(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
 
   function baseName(name) {
@@ -3493,6 +3607,8 @@ function toolImageCropper() {
 
   function drawPreview() {
     if (!sourceImage) return;
+    outputBlob = null;
+    downloadBtn.disabled = true;
     createResult(false);
   }
 
@@ -3504,9 +3620,15 @@ function toolImageCropper() {
     canvas.toBlob(blob => {
       if (!blob) return;
 
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-      previewUrl = URL.createObjectURL(blob);
-      previewImg.src = previewUrl;
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+        previewUrl = '';
+      }
+
+      setPreviewFromBlob(previewImg, blob).catch(error => {
+        console.error('Cropper preview error:', error);
+        toast(`Preview failed: ${error.message}`, 'error');
+      });
 
       status.textContent = `Preview: ${canvas.width}×${canvas.height}`;
 
@@ -3529,8 +3651,8 @@ function toolImageCropper() {
     const a = document.createElement('a');
     a.href = url;
     a.download = `cropped-${baseName(sourceFile.name)}.${ext}`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1200);
+    triggerDownloadAnchor(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
 
   function baseName(name) {
@@ -3801,8 +3923,8 @@ function toolImageFilters() {
         const a = document.createElement('a');
         a.href = url;
         a.download = `filtered-${baseName(sourceFile.name)}.${ext}`;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1200);
+        triggerDownloadAnchor(a);
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
         toast('Filtered image downloaded.', 'success');
       }, mime, mime === 'image/png' ? undefined : Number(quality.input.value) / 100);
     };
@@ -4238,9 +4360,16 @@ function toolImageWatermark() {
     canvas.toBlob(blob => {
       if (!blob) return;
 
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-      previewUrl = URL.createObjectURL(blob);
-      previewImg.src = previewUrl;
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+        previewUrl = '';
+      }
+
+      setPreviewFromBlob(previewImg, blob).catch(error => {
+        console.error('Watermark preview error:', error);
+        toast(`Preview failed: ${error.message}`, 'error');
+      });
+
       outputBlob = blob;
       downloadBtn.disabled = false;
     }, format.select.value, format.select.value === 'image/png'
@@ -4259,8 +4388,8 @@ function toolImageWatermark() {
     const a = document.createElement('a');
     a.href = url;
     a.download = `watermarked-${baseName(sourceFile.name)}.${ext}`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1200);
+    triggerDownloadAnchor(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
 
   function baseName(name) {
@@ -4387,6 +4516,8 @@ function toolImageConverter() {
 
     btn.addEventListener('click', () => {
       selectedFormat = mime;
+      convertedBlob = null;
+      downloadBtn.disabled = true;
       formatButtons.forEach(({ button, value }) => {
         const active = value === selectedFormat;
         button.style.borderColor = active ? 'var(--gdi-primary)' : 'var(--gdi-border)';
@@ -4457,6 +4588,16 @@ function toolImageConverter() {
 
   layout.append(uploadArea, controls);
   content.appendChild(layout);
+
+  function invalidateConverted() {
+    convertedBlob = null;
+    downloadBtn.disabled = true;
+  }
+
+  [quality.input, bgColor.input, iconSize.select].forEach(el => {
+    el.addEventListener('input', invalidateConverted);
+    el.addEventListener('change', invalidateConverted);
+  });
 
   function makeRange(label, min, max, value, suffix) {
     const wrap = GDI.createElement('div', {
@@ -4569,6 +4710,10 @@ function toolImageConverter() {
       if (!convertedBlob) {
         throw new Error('Browser encoder returned no output');
       }
+
+      setPreviewFromBlob(previewImg, convertedBlob).catch(error => {
+        console.warn('Converted preview unavailable:', error);
+      });
 
       downloadBtn.disabled = false;
       stats.textContent =
@@ -4717,8 +4862,8 @@ function toolImageConverter() {
     const a = document.createElement('a');
     a.href = url;
     a.download = `converted-${baseName(sourceFile.name)}.${ext}`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1200);
+    triggerDownloadAnchor(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
 
   function baseName(name) {
@@ -4803,11 +4948,11 @@ function toolImageOptimizer() {
         downloadBtn.disabled = true;
         optimizedBlob = null;
 
-        originalSize.textContent = formatBytes(file.size);
-        dimensions.textContent =
+        originalSize.value.textContent = formatBytes(file.size);
+        dimensions.value.textContent =
           `${img.naturalWidth || img.width}×${img.naturalHeight || img.height}`;
-        optimizedSize.textContent = '—';
-        savings.textContent = '—';
+        optimizedSize.value.textContent = '—';
+        savings.value.textContent = '—';
       };
       img.onerror = () => toast('Could not decode this image.', 'error');
       img.src = dataUrl;
@@ -4881,9 +5026,20 @@ function toolImageOptimizer() {
   layout.append(uploadArea, controls);
   content.appendChild(layout);
 
+  function invalidateOptimized() {
+    optimizedBlob = null;
+    downloadBtn.disabled = true;
+  }
+
   format.select.addEventListener('change', () => {
     quality.wrap.style.opacity =
       format.select.value === 'image/png' ? '0.5' : '1';
+    invalidateOptimized();
+  });
+
+  [quality.input, maxWidth.input].forEach(el => {
+    el.addEventListener('input', invalidateOptimized);
+    el.addEventListener('change', invalidateOptimized);
   });
 
   function makeSelect(label, options, value) {
@@ -5038,9 +5194,12 @@ function toolImageOptimizer() {
 
       if (!optimizedBlob) throw new Error('Encoder returned no data');
 
-      if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
-      previewObjectUrl = URL.createObjectURL(optimizedBlob);
-      previewImg.src = previewObjectUrl;
+      if (previewObjectUrl) {
+        URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl = '';
+      }
+
+      await setPreviewFromBlob(previewImg, optimizedBlob);
 
       optimizedSize.value.textContent = formatBytes(optimizedBlob.size);
       dimensions.value.textContent = `${targetW}×${targetH}`;
@@ -5084,8 +5243,8 @@ function toolImageOptimizer() {
     const a = document.createElement('a');
     a.href = url;
     a.download = `optimized-${baseName(sourceFile.name)}.${ext}`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1200);
+    triggerDownloadAnchor(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
 
   function clearStats() {
@@ -5265,10 +5424,19 @@ function toolExifStripper() {
   layout.append(uploadArea, controls);
   content.appendChild(layout);
 
+  function invalidateSanitized() {
+    cleanBlob = null;
+    downloadBtn.disabled = true;
+  }
+
   format.select.addEventListener('change', () => {
     quality.wrap.style.opacity =
       format.select.value === 'image/png' ? '0.5' : '1';
+    invalidateSanitized();
   });
+
+  quality.input.addEventListener('input', invalidateSanitized);
+  quality.input.addEventListener('change', invalidateSanitized);
 
   function makeSelect(label, options, value) {
     const wrap = GDI.createElement('div', { styles: { marginTop: '8px' } });
@@ -5392,9 +5560,12 @@ function toolExifStripper() {
 
       if (!cleanBlob) throw new Error('Encoder returned no output');
 
-      if (cleanUrl) URL.revokeObjectURL(cleanUrl);
-      cleanUrl = URL.createObjectURL(cleanBlob);
-      previewImg.src = cleanUrl;
+      if (cleanUrl) {
+        URL.revokeObjectURL(cleanUrl);
+        cleanUrl = '';
+      }
+
+      await setPreviewFromBlob(previewImg, cleanBlob);
 
       cleanSize.value.textContent = formatBytes(cleanBlob.size);
 
@@ -5431,8 +5602,8 @@ function toolExifStripper() {
     const a = document.createElement('a');
     a.href = url;
     a.download = `sanitized-${baseName(sourceFile.name)}.${ext}`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1200);
+    triggerDownloadAnchor(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
 
   function baseName(name) {
@@ -5699,8 +5870,8 @@ function toolBase64Encoder() {
     const a = document.createElement('a');
     a.href = url;
     a.download = `${baseName(currentFile.name)}-base64.txt`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1200);
+    triggerDownloadAnchor(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
 
   function baseName(name) {
@@ -7363,9 +7534,9 @@ function toolFreeImageSources() {
       const anchor = document.createElement('a');
       anchor.href = url;
       anchor.download = filename;
-      anchor.click();
+      triggerDownloadAnchor(anchor);
 
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
 
       toast('Download started.', 'success');
     } catch (error) {
@@ -8310,9 +8481,9 @@ function advancedSEOCompare(contextInfo = {}) {
 
     anchor.href = url;
     anchor.download = filename;
-    anchor.click();
+    triggerDownloadAnchor(anchor);
 
-    setTimeout(() => URL.revokeObjectURL(url), 1200);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
 
   async function copyText(value, successMessage) {
@@ -10072,8 +10243,8 @@ function visualizeSiteStructure() {
     const a = document.createElement('a');
     a.href = url;
     a.download = filename;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    triggerDownloadAnchor(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
   };
 
   // ============================================================
@@ -11898,9 +12069,9 @@ function scrapeGoogleMaps() {
 
     anchor.href = url;
     anchor.download = filename;
-    anchor.click();
+    triggerDownloadAnchor(anchor);
 
-    setTimeout(() => URL.revokeObjectURL(url), 1200);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
   };
 
   const sleep = ms =>
@@ -15237,354 +15408,427 @@ function keywordRankTracker() {
   const CONFIG = {
     MAX_RESULTS: 100,
     MAX_PAGES: 10,
-    REQUEST_DELAY: { min: 600, max: 1000 },
-    USER_AGENT: navigator.userAgent
+    REQUEST_DELAY: { min: 850, max: 1400 },
+    FETCH_TIMEOUT: 12000,
+    HISTORY_KEY: 'gdi_keyword_rank_history_v2',
+    HISTORY_LIMIT: 60
   };
 
-  if (!window.location.hostname.includes('google.')) {
-    GDI.showNotification('This keyword ranking tool only works on Google search result pages', 'error');
+  const googleHost = /(^|\.)google\.[a-z.]+$/i.test(window.location.hostname);
+  if (!googleHost || window.location.pathname !== '/search') {
+    GDI.showNotification('Open a Google search results page first, then run Keyword Rank Tracker.', 'error');
     return;
   }
 
-  const EXCLUDE_PATTERNS = [
-    /google\.(com|co\.|ca|de|fr|it|es|co\.uk|com\.au|co\.jp)/i,
-    /youtube\.com/i, /youtu\.be/i, /vimeo\.com/i, /dailymotion\.com/i,
-    /facebook\.com/i, /twitter\.com/i, /x\.com/i, /instagram\.com/i,
-    /linkedin\.com/i, /pinterest\.com/i, /reddit\.com/i, /quora\.com/i, /tiktok\.com/i,
-    /maps\.google/i, /webcache\.googleusercontent/i, /translate\.google/i,
-    /books\.google/i, /scholar\.google/i, /patents\.google/i, /support\.google/i,
-    /news\.google/i, /shopping\.google/i, /flights\.google/i
-  ];
+  const initialParams = new URLSearchParams(window.location.search);
+  const initialQuery = (initialParams.get('q') || '').trim();
+  if (!initialQuery) {
+    GDI.showNotification('No Google search query was found on this page.', 'error');
+    return;
+  }
 
-  const INVALID_TITLE_PATTERNS = [
-    /^Images for /i, /^Videos for /i, /^News for /i, /^Shopping results for /i,
-    /^More results/i, /^Related searches/i, /^People also ask/i, /^Sponsored/i,
-    /^Ad\s/i, /duration:/i, /\d+:\d+/i
-  ];
+  if (initialParams.get('tbm') && initialParams.get('tbm') !== '') {
+    GDI.showNotification('Use Google All/Web results for rank tracking, not Images/News/Shopping search.', 'warning');
+    return;
+  }
 
   let allResults = [];
   let extractionCancelled = false;
+  let activeController = null;
   let targetDomain = '';
+  let includeSubdomains = true;
+  let stopWhenFound = false;
+  let pagesScanned = 0;
+  let previousSnapshot = null;
+  let currentRunMeta = null;
 
-  const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
-  const getRandomDelay = () => Math.floor(Math.random() * (CONFIG.REQUEST_DELAY.max - CONFIG.REQUEST_DELAY.min + 1)) + CONFIG.REQUEST_DELAY.min;
+  const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const randomDelay = () => Math.floor(
+    Math.random() * (CONFIG.REQUEST_DELAY.max - CONFIG.REQUEST_DELAY.min + 1)
+  ) + CONFIG.REQUEST_DELAY.min;
 
-  function isValidResult(url, title) {
-    if (!url || !url.startsWith('http')) return false;
-    if (EXCLUDE_PATTERNS.some(pattern => pattern.test(url))) return false;
-    if (!title || title.trim() === '') return false;
-    if (INVALID_TITLE_PATTERNS.some(pattern => pattern.test(title))) return false;
-    return true;
-  }
-
-  function cleanGoogleUrl(url) {
-    if (url.includes('/url?q=')) {
-      const match = url.match(/url\?q=(.+?)&/);
-      if (match && match[1]) {
-        return decodeURIComponent(match[1]).split('#')[0];
-      }
-      return null;
-    }
-    return url.split('&')[0].split('#')[0];
-  }
-
-  function extractRankings(doc = document, pageNumber = 1) {
-    const extracted = [];
-    const seenUrls = new Set(allResults.map(r => r.url));
-    const headings = doc.querySelectorAll('h3');
-    
-    headings.forEach((h3) => {
-      if (allResults.length >= CONFIG.MAX_RESULTS) return;
-      
-      const linkElement = h3.closest('a') || h3.parentElement.closest('a') || h3.parentElement.querySelector('a');
-      if (!linkElement || !linkElement.href) return;
-      
-      if (h3.closest('#pfa, #botstuff, .ads, #tads, [data-text-ad], .related-question-pair, [jsname="yEVEwb"]')) return;
-      
-      const containerText = (h3.closest('.g') || h3.parentElement).textContent.toLowerCase();
-      if (containerText.includes('sponsored') || containerText.includes('ad ·')) return;
-
-      const url = cleanGoogleUrl(linkElement.href);
-      if (!url) return;
-
-      const title = h3.textContent.trim();
-      if (INVALID_TITLE_PATTERNS.some(pattern => pattern.test(title))) return;
-
-      try {
-        const urlObj = new URL(url);
-        const domain = urlObj.hostname.replace(/^www\./, '').toLowerCase();
-
-        if (isValidResult(url, title) && !seenUrls.has(url)) {
-          const rankNum = allResults.length + 1;
-          const result = {
-            rank: rankNum,
-            url,
-            domain,
-            title,
-            page: pageNumber,
-            isTarget: targetDomain && domain.includes(targetDomain.toLowerCase())
-          };
-          
-          allResults.push(result);
-          extracted.push(result);
-          seenUrls.add(url);
-        }
-      } catch (e) {}
-    });
-    
-    return extracted;
-  }
-
-  // 🔥 FIXED: Auto-numbering — one badge per organic result
-  function applyAutoNumbering() {
-    const isAutoNumbering = sessionStorage.getItem('gdi_auto_number') === 'true';
-    if (!isAutoNumbering) return;
-
-    // Prevent overlapping/re-entrant runs.
-    if (window.__gdiAutoNumberApplying) return;
-    window.__gdiAutoNumberApplying = true;
+  function normalizeTargetDomain(value) {
+    let raw = String(value || '').trim().toLowerCase();
+    if (!raw) return '';
 
     try {
-      const targetDomain = sessionStorage.getItem('gdi_target_domain') || '';
+      if (!/^https?:\/\//i.test(raw)) raw = `https://${raw}`;
+      raw = new URL(raw).hostname;
+    } catch (e) {
+      raw = raw.split('/')[0];
+    }
 
-      // Remove badges from the previous pass.
-      document.querySelectorAll('.gdi-rank-badge').forEach(b => b.remove());
+    return raw
+      .replace(/^www\./, '')
+      .replace(/\.$/, '')
+      .trim();
+  }
 
-      /*
-       * IMPORTANT:
-       * Do NOT use: div.g, div[data-hveid]
-       *
-       * A Google organic result can contain several nested [data-hveid]
-       * elements. Selecting both the outer result and those nested elements
-       * is what can make two numbers appear for a single result.
-       *
-       * Prefer only top-level div.g organic result containers.
-       */
-      let searchResults = Array.from(document.querySelectorAll('#search div.g'))
-        .filter(el => !el.parentElement?.closest('div.g'));
+  function hostnameFromUrl(url) {
+    try {
+      return new URL(url).hostname.replace(/^www\./, '').toLowerCase();
+    } catch (e) {
+      return '';
+    }
+  }
 
-      // Fallback for Google layouts where div.g is not present.
-      // Build containers from actual result-title H3 elements instead of
-      // blindly numbering every [data-hveid] node.
-      if (searchResults.length === 0) {
-        const fallbackResults = [];
-        const fallbackSeen = new Set();
+  function domainMatchesTarget(domain) {
+    if (!targetDomain || !domain) return false;
+    const normalized = String(domain).replace(/^www\./, '').toLowerCase();
+    if (normalized === targetDomain) return true;
+    return includeSubdomains && normalized.endsWith(`.${targetDomain}`);
+  }
 
-        document.querySelectorAll('#search h3').forEach(titleElement => {
-          const link = titleElement.closest('a[href]');
-          if (!link) return;
+  function csvEscape(value) {
+    return `"${String(value ?? '').replace(/"/g, '""')}"`;
+  }
 
-          const url = cleanGoogleUrl(link.href);
-          if (!url || fallbackSeen.has(url)) return;
+  function cleanGoogleUrl(rawHref) {
+    if (!rawHref) return '';
 
-          const container =
-            titleElement.closest('[data-hveid]') ||
-            titleElement.parentElement;
+    try {
+      const parsed = new URL(rawHref, window.location.origin);
 
-          if (!container) return;
-
-          fallbackSeen.add(url);
-          fallbackResults.push(container);
-        });
-
-        searchResults = fallbackResults;
+      if (parsed.pathname === '/url') {
+        const redirected = parsed.searchParams.get('q') || parsed.searchParams.get('url');
+        if (redirected) return new URL(redirected, window.location.origin).href.split('#')[0];
       }
 
-      let rankCounter = 0;
-      const seenUrls = new Set();
-      const numberedContainers = new Set();
+      if (!/^https?:$/.test(parsed.protocol)) return '';
 
-      searchResults.forEach((resultContainer) => {
-        // Never number the same DOM result container twice.
-        if (!resultContainer || numberedContainers.has(resultContainer)) return;
+      // Skip Google's own search/navigation URLs, but keep genuine organic
+      // Google properties such as support.google.com if they appear as results.
+      if (
+        parsed.hostname === window.location.hostname &&
+        ['/search', '/preferences', '/setprefs', '/advanced_search', '/imgres'].some(path => parsed.pathname.startsWith(path))
+      ) {
+        return '';
+      }
 
-        // Skip ads and non-organic results.
-        if (resultContainer.closest('.ads-ad, #tads, #bottomads, [data-text-ad]')) return;
+      parsed.hash = '';
+      return parsed.href;
+    } catch (e) {
+      return '';
+    }
+  }
 
-        const resultText = (resultContainer.textContent || '').toLowerCase();
-        if (resultText.includes('sponsored')) return;
+  function isNonOrganicCandidate(h3, anchor) {
+    const container = h3.closest(
+      '#tads, #bottomads, [data-text-ad], [aria-label*="Sponsored" i], .related-question-pair, g-scrolling-carousel, [role="dialog"]'
+    );
+    if (container) return true;
 
-        // Use the link that actually owns the result title.
-        // querySelector('a[href]') can accidentally grab unrelated links.
-        const titleElement = resultContainer.querySelector('h3');
-        if (!titleElement) return;
+    const title = (h3.textContent || '').trim();
+    if (!title) return true;
 
-        const link = titleElement.closest('a[href]');
-        if (!link) return;
+    if (
+      /^(images|videos|news|shopping results|related searches|people also ask|more results)\b/i.test(title) ||
+      /^sponsored\b/i.test(title) ||
+      /^ad\s/i.test(title)
+    ) {
+      return true;
+    }
 
-        const url = cleanGoogleUrl(link.href);
-        if (!url || seenUrls.has(url)) return;
+    const resultContainer = h3.closest('div.g, [data-hveid]') || h3.parentElement;
+    const text = (resultContainer?.textContent || '').toLowerCase();
+    if (/\bsponsored\b/.test(text) && text.length < 1400) return true;
 
-        // Check exclusions.
-        if (EXCLUDE_PATTERNS.some(pattern => pattern.test(url))) return;
+    if (!anchor || !anchor.getAttribute('href')) return true;
+    return false;
+  }
 
-        const title = titleElement.textContent.trim();
-        if (!title || INVALID_TITLE_PATTERNS.some(pattern => pattern.test(title))) return;
+  function extractRankings(doc, pageNumber) {
+    const pageResults = [];
+    const pageSeen = new Set();
+    const root = doc.querySelector('#search') || doc.querySelector('#rso') || doc.body;
+    if (!root) return pageResults;
 
-        seenUrls.add(url);
-        numberedContainers.add(resultContainer);
-        rankCounter++;
+    const headings = Array.from(root.querySelectorAll('h3'));
 
-        // Create exactly one rank badge.
-        const badge = document.createElement('div');
-        badge.className = 'gdi-rank-badge';
-        badge.dataset.gdiRank = String(rankCounter);
+    for (const h3 of headings) {
+      if (allResults.length >= CONFIG.MAX_RESULTS) break;
 
-        // Check whether this is the target domain.
-        let isTarget = false;
-        if (targetDomain) {
-          try {
-            const urlObj = new URL(url);
-            const domain = urlObj.hostname.replace(/^www\./, '').toLowerCase();
-            isTarget = domain.includes(targetDomain.toLowerCase());
-          } catch (e) {}
+      const anchor = h3.closest('a[href]') || h3.parentElement?.closest('a[href]');
+      if (isNonOrganicCandidate(h3, anchor)) continue;
+
+      const url = cleanGoogleUrl(anchor.getAttribute('href') || anchor.href);
+      if (!url) continue;
+
+      const domain = hostnameFromUrl(url);
+      if (!domain) continue;
+
+      const title = (h3.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!title) continue;
+
+      // Prevent duplicate DOM representations/sitelink artifacts within one page.
+      const dedupeKey = `${url}|${title.toLowerCase()}`;
+      if (pageSeen.has(dedupeKey)) continue;
+      pageSeen.add(dedupeKey);
+
+      const result = {
+        rank: allResults.length + 1,
+        page: pageNumber,
+        positionOnPage: pageResults.length + 1,
+        domain,
+        url,
+        title,
+        isTarget: domainMatchesTarget(domain)
+      };
+
+      allResults.push(result);
+      pageResults.push(result);
+    }
+
+    return pageResults;
+  }
+
+  function buildSearchUrl(pageNumber) {
+    const params = new URLSearchParams();
+    params.set('q', initialQuery);
+    params.set('start', String((pageNumber - 1) * 10));
+    params.set('num', '10');
+
+    // Preserve ranking context that materially affects the SERP.
+    ['hl', 'gl', 'safe', 'pws', 'filter', 'nfpr', 'lr', 'cr', 'uule'].forEach(key => {
+      const value = initialParams.get(key);
+      if (value) params.set(key, value);
+    });
+
+    return `${window.location.origin}/search?${params.toString()}`;
+  }
+
+  function looksBlocked(html, finalUrl = '') {
+    const sample = String(html || '').slice(0, 160000).toLowerCase();
+    const url = String(finalUrl || '').toLowerCase();
+
+    return (
+      url.includes('/sorry/') ||
+      url.includes('consent.google.') ||
+      sample.includes('our systems have detected unusual traffic') ||
+      sample.includes('before you continue to google') ||
+      sample.includes('detected unusual traffic from your computer network')
+    );
+  }
+
+  function runtimeMessage(message, timeout = 18000) {
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        reject(new Error('Background request timed out.'));
+      }, timeout);
+
+      try {
+        chrome.runtime.sendMessage(message, response => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+
+          if (chrome.runtime.lastError) {
+            reject(new Error(chrome.runtime.lastError.message));
+            return;
+          }
+          resolve(response || {});
+        });
+      } catch (error) {
+        clearTimeout(timer);
+        reject(error);
+      }
+    });
+  }
+
+  async function fetchSerpDocument(url) {
+    if (extractionCancelled) throw new Error('Cancelled');
+
+    activeController = new AbortController();
+    const timeoutId = setTimeout(() => activeController.abort(), CONFIG.FETCH_TIMEOUT);
+
+    try {
+      const response = await fetch(url, {
+        method: 'GET',
+        credentials: 'include',
+        cache: 'no-store',
+        signal: activeController.signal,
+        headers: {
+          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
         }
-
-        badge.style.cssText = `
-          position: absolute;
-          top: -8px;
-          left: -8px;
-          background: ${isTarget ? '#10b981' : '#3b82f6'};
-          color: white;
-          padding: 4px 8px;
-          border-radius: 12px;
-          font-size: 11px;
-          font-weight: bold;
-          z-index: 9999;
-          box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-          font-family: Arial, sans-serif;
-          pointer-events: none;
-        `;
-        badge.textContent = `#${rankCounter}${isTarget ? ' 🎯' : ''}`;
-
-        // Position the badge relative to the result container.
-        const computedPosition = window.getComputedStyle(resultContainer).position;
-        if (computedPosition === 'static') {
-          resultContainer.style.position = 'relative';
-        }
-
-        resultContainer.appendChild(badge);
       });
 
-      // Save to session storage for persistence.
-      sessionStorage.setItem('gdi_rank_tracker', JSON.stringify({
-        timestamp: Date.now(),
-        totalResults: rankCounter,
-        targetDomain: targetDomain
-      }));
+      if (response.ok) {
+        const html = await response.text();
+        if (!looksBlocked(html, response.url)) {
+          return new DOMParser().parseFromString(html, 'text/html');
+        }
+      }
+    } catch (error) {
+      if (extractionCancelled) throw new Error('Cancelled');
+      console.warn('Direct SERP fetch failed; trying background loader:', error);
     } finally {
-      window.__gdiAutoNumberApplying = false;
-    }
-  }
-
-  // 🔥 FIXED: Install only ONE message listener, even if the tool is opened again.
-  if (window.__gdiAutoNumberMessageHandler) {
-    window.removeEventListener('message', window.__gdiAutoNumberMessageHandler);
-  }
-
-  window.__gdiAutoNumberMessageHandler = function(event) {
-    if (event.data && event.data.type === 'GDI_RUN_AUTO_NUMBER') {
-      applyAutoNumbering();
-    }
-  };
-
-  window.addEventListener('message', window.__gdiAutoNumberMessageHandler);
-
-  // 🔥 FIXED: Auto-run with one debounced observer.
-  function checkAndRunAutoNumbering() {
-    const isAutoNumbering = sessionStorage.getItem('gdi_auto_number') === 'true';
-    if (!isAutoNumbering) return;
-
-    // Do not leave old observers running when the tool is opened again.
-    if (window.__gdiAutoNumberObserver) {
-      window.__gdiAutoNumberObserver.disconnect();
-      window.__gdiAutoNumberObserver = null;
+      clearTimeout(timeoutId);
+      activeController = null;
     }
 
-    if (window.__gdiAutoNumberTimer) {
-      clearTimeout(window.__gdiAutoNumberTimer);
-    }
-
-    // Initial pass after Google has rendered the results.
-    window.__gdiAutoNumberTimer = setTimeout(applyAutoNumbering, 700);
-
-    window.__gdiAutoNumberObserver = new MutationObserver((mutations) => {
-      if (sessionStorage.getItem('gdi_auto_number') !== 'true') return;
-
-      // Ignore mutations caused only by our own rank badges.
-      const onlyBadgeChanges = mutations.length > 0 && mutations.every(mutation => {
-        const changedNodes = [
-          ...Array.from(mutation.addedNodes || []),
-          ...Array.from(mutation.removedNodes || [])
-        ];
-
-        return changedNodes.length > 0 && changedNodes.every(node => {
-          return node.nodeType === 1 &&
-            node.classList &&
-            node.classList.contains('gdi-rank-badge');
-        });
-      });
-
-      if (onlyBadgeChanges) return;
-
-      // Debounce Google's many dynamic DOM mutations into one numbering pass.
-      if (window.__gdiAutoNumberTimer) {
-        clearTimeout(window.__gdiAutoNumberTimer);
+    // Existing background.js already has a ghost-tab HTML loader. Use it only
+    // as a fallback so normal runs stay fast and unobtrusive.
+    const fallback = await runtimeMessage({ action: 'fetchHtml', url }, 18000);
+    if (!fallback?.success) {
+      const reason = fallback?.error || 'Could not load Google results.';
+      if (reason === 'CAPTCHA_REQUIRED') {
+        throw new Error('Google requested a CAPTCHA. Complete it in the opened tab, then run the tracker again.');
       }
+      if (reason === 'CONSENT_REQUIRED') {
+        throw new Error('Google consent must be completed before tracking can continue.');
+      }
+      throw new Error(reason);
+    }
 
-      window.__gdiAutoNumberTimer = setTimeout(() => {
-        applyAutoNumbering();
-      }, 250);
-    });
+    if (looksBlocked(fallback.html, url)) {
+      throw new Error('Google returned a consent or anti-bot page instead of search results.');
+    }
 
-    window.__gdiAutoNumberObserver.observe(document.body, {
-      childList: true,
-      subtree: true,
-      characterData: false,
-      attributes: false
+    return new DOMParser().parseFromString(fallback.html, 'text/html');
+  }
+
+  function storageGet(defaults) {
+    return new Promise(resolve => {
+      chrome.storage.local.get(defaults, result => resolve(result || defaults));
     });
   }
 
+  function storageSet(data) {
+    return new Promise(resolve => chrome.storage.local.set(data, resolve));
+  }
+
+  function historyIdentity(snapshot) {
+    return [
+      String(snapshot.query || '').toLowerCase(),
+      snapshot.targetDomain || '',
+      snapshot.googleOrigin || '',
+      snapshot.hl || '',
+      snapshot.gl || '',
+      snapshot.includeSubdomains ? 'subdomains' : 'exact',
+      String(snapshot.requestedResults || '')
+    ].join('|');
+  }
+
+  async function getPreviousSnapshot(meta) {
+    if (!meta.targetDomain) return null;
+    const stored = await storageGet({ [CONFIG.HISTORY_KEY]: [] });
+    const history = Array.isArray(stored[CONFIG.HISTORY_KEY]) ? stored[CONFIG.HISTORY_KEY] : [];
+    const id = historyIdentity(meta);
+    return history.find(item => historyIdentity(item) === id) || null;
+  }
+
+  async function saveSnapshot(meta) {
+    if (!meta.targetDomain) return;
+
+    const stored = await storageGet({ [CONFIG.HISTORY_KEY]: [] });
+    const history = Array.isArray(stored[CONFIG.HISTORY_KEY]) ? stored[CONFIG.HISTORY_KEY] : [];
+
+    history.unshift({
+      timestamp: Date.now(),
+      query: meta.query,
+      targetDomain: meta.targetDomain,
+      includeSubdomains: meta.includeSubdomains,
+      googleOrigin: meta.googleOrigin,
+      hl: meta.hl,
+      gl: meta.gl,
+      requestedResults: meta.requestedResults,
+      scannedResults: allResults.length,
+      pagesScanned,
+      bestRank: meta.bestRank,
+      targetRanks: meta.targetRanks
+    });
+
+    await storageSet({
+      [CONFIG.HISTORY_KEY]: history.slice(0, CONFIG.HISTORY_LIMIT)
+    });
+  }
+
+  function clearAutoNumberingDecorations() {
+    document.querySelectorAll('.gdi-rank-badge').forEach(node => node.remove());
+    document.querySelectorAll('[data-gdi-rank-highlighted="1"]').forEach(container => {
+      try {
+        const previous = JSON.parse(container.dataset.gdiRankPreviousStyle || '{}');
+        container.style.borderLeft = previous.borderLeft || '';
+        container.style.paddingLeft = previous.paddingLeft || '';
+        container.style.background = previous.background || '';
+        container.style.borderRadius = previous.borderRadius || '';
+      } catch (e) {}
+      delete container.dataset.gdiRankHighlighted;
+      delete container.dataset.gdiRankPreviousStyle;
+    });
+  }
+
+  function triggerPersistentAutoNumbering() {
+    window.postMessage({ type: 'GDI_RUN_AUTO_NUMBER' }, '*');
+  }
+
+  function stopPersistentAutoNumbering() {
+    window.postMessage({ type: 'GDI_STOP_AUTO_NUMBER' }, '*');
+    clearAutoNumberingDecorations();
+  }
 
   function createStatusDiv() {
     const statusDiv = GDI.createElement('div', {
-        attrs: { id: 'ranking-status' },
-        styles: {
-            position: 'fixed',
-            top: '20px',
-            right: '20px',
-            background: 'var(--gdi-surface)',
-            color: 'var(--gdi-text-primary)',
-            padding: '16px 20px',
-            borderRadius: window.DESIGN_TOKENS.radii.lg,
-            zIndex: '100000',
-            fontFamily: window.DESIGN_TOKENS.typography.fontFamily,
-            fontSize: window.DESIGN_TOKENS.typography.sizes.md,
-            minWidth: '320px',
-            boxShadow: '0 10px 15px -3px rgba(0,0,0,0.3)',
-            borderLeft: `4px solid var(--gdi-success)`,
-            border: `1px solid var(--gdi-border)`
-        }
+      attrs: { id: 'ranking-status' },
+      styles: {
+        position: 'fixed',
+        top: '20px',
+        right: '20px',
+        background: 'var(--gdi-surface)',
+        color: 'var(--gdi-text-primary)',
+        padding: '16px 18px',
+        borderRadius: window.DESIGN_TOKENS.radii.lg,
+        zIndex: '100000',
+        fontFamily: window.DESIGN_TOKENS.typography.fontFamily,
+        fontSize: window.DESIGN_TOKENS.typography.sizes.md,
+        width: '340px',
+        maxWidth: 'calc(100vw - 40px)',
+        boxShadow: '0 12px 30px rgba(0,0,0,.28)',
+        border: '1px solid var(--gdi-border)'
+      }
     });
-    
-    statusDiv.innerHTML = `
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-        <strong style="font-size: 16px;">📊 Keyword Rank Tracker</strong>
-      </div>
-      <div id="status-message" style="color: var(--gdi-text-secondary);">Starting ranking analysis...</div>
-      <div style="margin-top: 12px; height: 6px; background: var(--gdi-surface-tertiary); border-radius: 4px; overflow: hidden;">
-        <div id="status-progress-bar" style="height: 100%; background: var(--gdi-success); width: 0%; transition: width 0.3s;"></div>
-      </div>
-    `;
 
-    const cancelBtn = GDI.createButton('Cancel', () => {
-        extractionCancelled = true;
-        statusDiv.remove();
+    const heading = GDI.createElement('div', {
+      styles: { fontWeight: '800', marginBottom: '7px', fontSize: '14px' },
+      text: '📊 Keyword Rank Tracker Pro'
+    });
+    const statusMessage = GDI.createElement('div', {
+      attrs: { id: 'status-message' },
+      styles: { color: 'var(--gdi-text-secondary)', fontSize: '11px', lineHeight: '1.5' },
+      text: 'Preparing ranking analysis…'
+    });
+    const progressWrap = GDI.createElement('div', {
+      styles: {
+        marginTop: '11px',
+        height: '7px',
+        background: 'var(--gdi-surface-tertiary)',
+        borderRadius: '999px',
+        overflow: 'hidden'
+      }
+    });
+    const progressBar = GDI.createElement('div', {
+      attrs: { id: 'status-progress-bar' },
+      styles: {
+        width: '0%',
+        height: '100%',
+        background: 'var(--gdi-success-gradient)',
+        transition: 'width .25s ease'
+      }
+    });
+    progressWrap.appendChild(progressBar);
+
+    const cancelBtn = GDI.createButton('Cancel Scan', () => {
+      extractionCancelled = true;
+      if (activeController) activeController.abort();
+      statusMessage.textContent = 'Cancelling…';
+      cancelBtn.disabled = true;
     }, { variant: 'danger', size: 'sm', fullWidth: true });
-    
-    cancelBtn.style.marginTop = '12px';
-    statusDiv.appendChild(cancelBtn);
-    
+    cancelBtn.style.marginTop = '11px';
+
+    statusDiv.append(heading, statusMessage, progressWrap, cancelBtn);
     statusDiv.classList.add('gdi-pointer-auto');
     GDI.ShadowRoot.appendChild(statusDiv);
     return statusDiv;
@@ -15592,370 +15836,591 @@ function keywordRankTracker() {
 
   function updateStatus(statusDiv, message, progress = null) {
     if (!statusDiv?.parentNode) return;
-    const msgEl = statusDiv.querySelector('#status-message');
-    const progressBar = statusDiv.querySelector('#status-progress-bar');
-    if (msgEl) msgEl.textContent = message;
-    if (progressBar && progress !== null) progressBar.style.width = `${Math.min(progress, 100)}%`;
+    const msg = statusDiv.querySelector('#status-message');
+    const bar = statusDiv.querySelector('#status-progress-bar');
+    if (msg) msg.textContent = message;
+    if (bar && progress !== null) {
+      bar.style.width = `${Math.max(0, Math.min(100, progress))}%`;
+    }
   }
 
-  function promptForTargetDomain() {
-    return new Promise((resolve) => {
-        const content = GDI.createElement('div', {
-            styles: { padding: '10px 20px', textAlign: 'center' }
-        });
+  function makeCheckbox(label, checked = false) {
+    const wrap = GDI.createElement('label', {
+      styles: {
+        display: 'flex',
+        gap: '8px',
+        alignItems: 'flex-start',
+        cursor: 'pointer',
+        fontSize: '11px',
+        color: 'var(--gdi-text-secondary)',
+        lineHeight: '1.4'
+      }
+    });
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = checked;
+    input.style.marginTop = '2px';
+    input.style.accentColor = 'var(--gdi-primary)';
+    wrap.append(input, document.createTextNode(label));
+    return { wrap, input };
+  }
 
-        const { wrapper, input } = GDI.createInputField({
-            label: 'Enter domain to highlight its ranking position (optional)',
-            id: 'targetDomainInput',
-            placeholder: 'e.g., example.com or amazon.com'
-        });
-        
-        const { wrapper: countWrapper, input: countInput } = GDI.createInputField({
-            label: 'Number of results to track (For CSV Report)',
-            id: 'maxResultsInput',
-            type: 'text',
-            defaultValue: '100'
-        });
-        countInput.addEventListener('input', function() { this.value = this.value.replace(/[^0-9]/g, ''); });
+  function promptForTrackerSettings() {
+    return new Promise(resolve => {
+      const content = GDI.createElement('div', {
+        styles: { display: 'flex', flexDirection: 'column', gap: '12px', padding: '4px' }
+      });
 
-        content.appendChild(wrapper);
-        content.appendChild(countWrapper);
+      const queryCard = GDI.createElement('div', {
+        styles: {
+          padding: '11px 12px',
+          borderRadius: '10px',
+          background: 'var(--gdi-surface-secondary)',
+          border: '1px solid var(--gdi-border)'
+        },
+        children: [
+          GDI.createElement('div', {
+            styles: { fontSize: '9px', fontWeight: '800', color: 'var(--gdi-text-muted)', marginBottom: '4px' },
+            text: 'CURRENT GOOGLE QUERY'
+          }),
+          GDI.createElement('div', {
+            styles: { fontSize: '13px', fontWeight: '800', color: 'var(--gdi-primary)', wordBreak: 'break-word' },
+            text: initialQuery
+          }),
+          GDI.createElement('div', {
+            styles: { marginTop: '5px', fontSize: '9px', color: 'var(--gdi-text-muted)' },
+            text: `Google: ${window.location.hostname} · hl=${initialParams.get('hl') || 'default'} · gl=${initialParams.get('gl') || 'default'}`
+          })
+        ]
+      });
+      content.appendChild(queryCard);
 
-        const btnGroup = GDI.createElement('div', {
-            styles: { display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '24px' }
-        });
+      const savedTarget = sessionStorage.getItem('gdi_target_domain') || '';
+      const { wrapper: domainWrap, input: domainInput } = GDI.createInputField({
+        label: 'Target domain (optional)',
+        id: 'rankTargetDomain',
+        placeholder: 'example.com',
+        defaultValue: savedTarget
+      });
+      content.appendChild(domainWrap);
 
-        // 🔥 THE FIX: Toggle Button logic for Auto-Numbering
-        const isAutoNumbering = sessionStorage.getItem('gdi_auto_number') === 'true';
+      const { wrapper: maxWrap, input: maxInput } = GDI.createInputField({
+        label: 'Maximum organic results to scan',
+        id: 'rankMaxResults',
+        type: 'text',
+        defaultValue: '100'
+      });
+      maxInput.setAttribute('inputmode', 'numeric');
+      maxInput.addEventListener('input', () => {
+        maxInput.value = maxInput.value.replace(/[^0-9]/g, '').slice(0, 3);
+      });
+      content.appendChild(maxWrap);
 
-        btnGroup.appendChild(GDI.createButton(isAutoNumbering ? '🛑 Turn Off Auto-Numbering' : '🔢 Auto-Number Search Results', () => {
-            const targetDomain = input.value.trim();
-            if (targetDomain) {
-                sessionStorage.setItem('gdi_target_domain', targetDomain);
-            }
-            closeModal();
-            resolve(isAutoNumbering ? 'turn_off_numbering' : 'turn_on_numbering');
-        }, { variant: isAutoNumbering ? 'danger' : 'secondary', fullWidth: true }));
+      const subdomainOption = makeCheckbox('Count subdomains as matches (blog.example.com matches example.com)', true);
+      const stopOption = makeCheckbox('Stop scanning after the first target-domain result is found', false);
+      content.append(subdomainOption.wrap, stopOption.wrap);
 
-        btnGroup.appendChild(GDI.createButton('🚀 Run Deep Tracker (Build CSV Report)', () => {
-            targetDomain = input.value.trim();
-            CONFIG.MAX_RESULTS = parseInt(countInput.value) || 100;
-            CONFIG.MAX_PAGES = Math.ceil(CONFIG.MAX_RESULTS / 10);
-            closeModal();
-            resolve('deep_track');
-        }, { variant: 'primary', fullWidth: true }));
+      const note = GDI.createElement('div', {
+        styles: {
+          padding: '9px 10px',
+          borderRadius: '8px',
+          background: 'var(--gdi-info-light)',
+          color: 'var(--gdi-text-secondary)',
+          fontSize: '9px',
+          lineHeight: '1.45'
+        },
+        text: 'Deep tracking scans standard organic H3 results and preserves Google locale/personalization parameters when available. CAPTCHA/consent pages are detected instead of being counted as results.'
+      });
+      content.appendChild(note);
 
-        content.appendChild(btnGroup);
+      const buttons = GDI.createElement('div', {
+        styles: { display: 'grid', gridTemplateColumns: '1fr', gap: '8px', marginTop: '4px' }
+      });
 
-        const { close: closeModal } = GDI.createModal('🎯 Track Keyword Rankings', content, { width: '450px' });
+      const autoEnabled = sessionStorage.getItem('gdi_auto_number') === 'true';
+      const autoBtn = GDI.createButton(
+        autoEnabled ? '🛑 Turn Off SERP Auto-Numbering' : '🔢 Turn On SERP Auto-Numbering',
+        () => {
+          const normalizedTarget = normalizeTargetDomain(domainInput.value);
+          includeSubdomains = subdomainOption.input.checked;
 
-        input.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                targetDomain = input.value.trim();
-                CONFIG.MAX_RESULTS = parseInt(countInput.value) || 100;
-                CONFIG.MAX_PAGES = Math.ceil(CONFIG.MAX_RESULTS / 10);
-                closeModal();
-                resolve('deep_track');
-            }
-        });
-        
-        setTimeout(() => input.focus(), 100);
+          closeModal();
+
+          if (autoEnabled) {
+            sessionStorage.removeItem('gdi_auto_number');
+            sessionStorage.removeItem('gdi_target_domain');
+            sessionStorage.removeItem('gdi_target_include_subdomains');
+            sessionStorage.removeItem('gdi_rank_tracker');
+            stopPersistentAutoNumbering();
+            GDI.showNotification('SERP auto-numbering is OFF.', 'info');
+            resolve('done');
+            return;
+          }
+
+          sessionStorage.setItem('gdi_auto_number', 'true');
+          sessionStorage.setItem('gdi_target_domain', normalizedTarget);
+          sessionStorage.setItem('gdi_target_include_subdomains', includeSubdomains ? 'true' : 'false');
+          sessionStorage.removeItem('gdi_rank_tracker');
+          triggerPersistentAutoNumbering();
+          GDI.showNotification('SERP auto-numbering is ON and will persist while you browse Google results.', 'success');
+          resolve('done');
+        },
+        { variant: autoEnabled ? 'danger' : 'secondary', fullWidth: true }
+      );
+
+      const deepBtn = GDI.createButton('🚀 Run Deep Rank Scan', () => {
+        targetDomain = normalizeTargetDomain(domainInput.value);
+        includeSubdomains = subdomainOption.input.checked;
+        stopWhenFound = stopOption.input.checked;
+
+        const requested = Math.max(10, Math.min(200, parseInt(maxInput.value, 10) || 100));
+        CONFIG.MAX_RESULTS = requested;
+        CONFIG.MAX_PAGES = Math.min(20, Math.ceil(requested / 10));
+
+        if (targetDomain) {
+          sessionStorage.setItem('gdi_target_domain', targetDomain);
+          sessionStorage.setItem('gdi_target_include_subdomains', includeSubdomains ? 'true' : 'false');
+        }
+
+        closeModal();
+        resolve('deep_track');
+      }, { variant: 'primary', fullWidth: true });
+
+      buttons.append(autoBtn, deepBtn);
+      content.appendChild(buttons);
+
+      const { close: closeModal } = GDI.createModal('🎯 Keyword Rank Tracker Pro', content, {
+        width: '500px',
+        maxWidth: '95vw'
+      });
+
+      domainInput.addEventListener('keydown', event => {
+        if (event.key === 'Enter') deepBtn.click();
+      });
+      setTimeout(() => domainInput.focus(), 100);
     });
   }
 
-async function extractRankingsFromPages() {
-    const actionMode = await promptForTargetDomain();
-    if(extractionCancelled || !actionMode) return;
+  function buildRunMeta() {
+    const targetResults = allResults.filter(result => result.isTarget);
+    const targetRanks = targetResults.map(result => result.rank);
+    return {
+      query: initialQuery,
+      targetDomain,
+      includeSubdomains,
+      googleOrigin: window.location.origin,
+      hl: initialParams.get('hl') || '',
+      gl: initialParams.get('gl') || '',
+      requestedResults: CONFIG.MAX_RESULTS,
+      bestRank: targetRanks.length ? Math.min(...targetRanks) : null,
+      targetRanks
+    };
+  }
 
-    // --- 🔥 NEW: TOGGLE AUTO-NUMBERING ---
-    if (actionMode === 'turn_on_numbering') {
-        sessionStorage.setItem('gdi_auto_number', 'true');
-        sessionStorage.removeItem('gdi_rank_tracker'); // Clear memory for a fresh query
-        
-        // Immediately apply numbering
-        applyAutoNumbering();
-        
-        GDI.showNotification('✅ Auto-Numbering is ON! Pages will be numbered accurately as you navigate.', 'success');
-        return;
-    }
+  function rankChangeLabel(currentBest, previousBest) {
+    if (previousBest == null && currentBest == null) return { text: 'No previous ranking', variant: 'info' };
+    if (previousBest == null && currentBest != null) return { text: `New ranking #${currentBest}`, variant: 'success' };
+    if (previousBest != null && currentBest == null) return { text: `Dropped from #${previousBest}`, variant: 'error' };
 
-    if (actionMode === 'turn_off_numbering') {
-        sessionStorage.removeItem('gdi_auto_number');
-        sessionStorage.removeItem('gdi_target_domain');
-        sessionStorage.removeItem('gdi_rank_tracker'); // Clear memory
+    const delta = previousBest - currentBest;
+    if (delta > 0) return { text: `▲ Improved ${delta} position${delta === 1 ? '' : 's'}`, variant: 'success' };
+    if (delta < 0) return { text: `▼ Down ${Math.abs(delta)} position${delta === -1 ? '' : 's'}`, variant: 'error' };
+    return { text: 'No rank change', variant: 'info' };
+  }
 
-        if (window.__gdiAutoNumberTimer) {
-            clearTimeout(window.__gdiAutoNumberTimer);
-            window.__gdiAutoNumberTimer = null;
-        }
-
-        if (window.__gdiAutoNumberObserver) {
-            window.__gdiAutoNumberObserver.disconnect();
-            window.__gdiAutoNumberObserver = null;
-        }
-
-        document.querySelectorAll('.gdi-rank-badge').forEach(b => b.remove());
-        GDI.showNotification('🛑 Auto-Numbering turned OFF.', 'info');
-        return;
-    }
-
-    // --- MODE 2: DEEP TRACKER ---
-    const urlParams = new URLSearchParams(window.location.search);
-    const query = urlParams.get('q');
-    if (!query) {
-      GDI.showNotification('❌ No search query found in URL', 'error');
-      return;
-    }
+  async function runDeepTracker() {
+    allResults = [];
+    extractionCancelled = false;
+    pagesScanned = 0;
 
     const statusDiv = createStatusDiv();
-    updateStatus(statusDiv, `🔍 Analyzing rankings for: "${query}"`, 5);
-    extractRankings(document, 1, false);
-    
-    let targetRank = allResults.find(r => r.isTarget)?.rank;
-    if (targetRank) {
-      updateStatus(statusDiv, `📍 Target domain found at position #${targetRank} on page 1`, 15);
-    } else {
-      updateStatus(statusDiv, `📄 Page 1 complete: ${allResults.length} results`, 15);
-    }
-    
-    for (let page = 2; page <= CONFIG.MAX_PAGES; page++) {
-      if (extractionCancelled || allResults.length >= CONFIG.MAX_RESULTS) break;
-      
-      const start = (page - 1) * 10;
-      const nextPageUrl = `${window.location.origin}/search?q=${encodeURIComponent(query)}&start=${start}`;
-      const progress = 15 + ((page - 1) * Math.min(8, 85/CONFIG.MAX_PAGES));
-      
-      try {
-        const response = await fetch(nextPageUrl, {
-          headers: {
-            'User-Agent': CONFIG.USER_AGENT,
-            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
-          }
-        });
-        
-        if (!response.ok) continue;
-        
-        const htmlText = await response.text();
-        const doc = new DOMParser().parseFromString(htmlText, 'text/html');
-        const extracted = extractRankings(doc, page, false);
-        
-        const newTargetRank = allResults.find(r => r.isTarget && r.page === page)?.rank;
-        if (newTargetRank) {
-          updateStatus(statusDiv, `🎯 Target domain found at position #${newTargetRank} on page ${page}!`, progress);
+    updateStatus(statusDiv, `Scanning “${initialQuery}”`, 3);
+
+    try {
+      const previewMeta = {
+        query: initialQuery,
+        targetDomain,
+        includeSubdomains,
+        googleOrigin: window.location.origin,
+        hl: initialParams.get('hl') || '',
+        gl: initialParams.get('gl') || '',
+        requestedResults: CONFIG.MAX_RESULTS
+      };
+      previousSnapshot = await getPreviousSnapshot(previewMeta);
+
+      let consecutiveEmptyPages = 0;
+      const currentStart = parseInt(initialParams.get('start') || '0', 10) || 0;
+
+      for (let page = 1; page <= CONFIG.MAX_PAGES; page++) {
+        if (extractionCancelled || allResults.length >= CONFIG.MAX_RESULTS) break;
+
+        const progress = 5 + ((page - 1) / Math.max(1, CONFIG.MAX_PAGES)) * 88;
+        updateStatus(statusDiv, `Loading Google page ${page} of ${CONFIG.MAX_PAGES}…`, progress);
+
+        let doc;
+        if (page === 1 && currentStart === 0) {
+          doc = document;
         } else {
-          updateStatus(statusDiv, `📄 Page ${page} complete: +${extracted.length} results (Total: ${allResults.length})`, progress);
+          doc = await fetchSerpDocument(buildSearchUrl(page));
         }
-        
-        await delay(getRandomDelay());
-      } catch (error) {
-        console.error(`Error on page ${page}:`, error);
-        await delay(2000);
+
+        if (extractionCancelled) break;
+
+        const before = allResults.length;
+        const extracted = extractRankings(doc, page);
+        pagesScanned = page;
+
+        if (!extracted.length) consecutiveEmptyPages += 1;
+        else consecutiveEmptyPages = 0;
+
+        const targetOnPage = extracted.filter(result => result.isTarget);
+        const totalAdded = allResults.length - before;
+
+        if (targetOnPage.length) {
+          updateStatus(
+            statusDiv,
+            `🎯 Found ${targetDomain} at ${targetOnPage.map(r => `#${r.rank}`).join(', ')} · ${allResults.length} organic results scanned`,
+            progress + 6
+          );
+        } else {
+          updateStatus(
+            statusDiv,
+            `Page ${page}: +${totalAdded} organic results · ${allResults.length}/${CONFIG.MAX_RESULTS} scanned`,
+            progress + 6
+          );
+        }
+
+        if (stopWhenFound && allResults.some(result => result.isTarget)) break;
+        if (consecutiveEmptyPages >= 2) break;
+        if (page < CONFIG.MAX_PAGES) await delay(randomDelay());
       }
+
+      if (extractionCancelled) {
+        updateStatus(statusDiv, 'Scan cancelled.', 100);
+        setTimeout(() => statusDiv.remove(), 600);
+        return;
+      }
+
+      if (allResults.length > CONFIG.MAX_RESULTS) {
+        allResults = allResults.slice(0, CONFIG.MAX_RESULTS);
+        allResults.forEach((result, index) => { result.rank = index + 1; });
+      }
+
+      currentRunMeta = buildRunMeta();
+      await saveSnapshot(currentRunMeta);
+
+      const targetRanks = currentRunMeta.targetRanks;
+      if (targetDomain && targetRanks.length) {
+        updateStatus(statusDiv, `✅ Complete · ${targetDomain} found at ${targetRanks.map(rank => `#${rank}`).join(', ')}`, 100);
+      } else if (targetDomain) {
+        updateStatus(statusDiv, `Complete · ${targetDomain} not found in ${allResults.length} scanned organic results`, 100);
+      } else {
+        updateStatus(statusDiv, `✅ Complete · ${allResults.length} organic results collected`, 100);
+      }
+
+      setTimeout(() => {
+        statusDiv.remove();
+        showRankingReport();
+      }, 900);
+    } catch (error) {
+      console.error('Keyword Rank Tracker error:', error);
+      updateStatus(statusDiv, `❌ ${error.message}`, 100);
+      GDI.showNotification(error.message, 'error');
+      setTimeout(() => statusDiv.remove(), 3500);
     }
-    
-    if (allResults.length > CONFIG.MAX_RESULTS) {
-      allResults = allResults.slice(0, CONFIG.MAX_RESULTS);
-    }
-    
-    const targetResults = allResults.filter(r => r.isTarget);
-    if (targetResults.length > 0) {
-      const ranks = targetResults.map(r => `#${r.rank}`).join(', ');
-      updateStatus(statusDiv, `✅ Complete! Target domain found at: ${ranks}`, 100);
-    } else if (targetDomain) {
-      updateStatus(statusDiv, `❌ Target domain "${targetDomain}" not found in top ${allResults.length} results`, 100);
-    } else {
-      updateStatus(statusDiv, `✅ Complete! Found ${allResults.length} rankings`, 100);
-    }
-    
-    setTimeout(() => {
-      statusDiv.remove();
-      if(!extractionCancelled) showRankingReport();
-    }, 2000);
   }
 
-  function showRankingReport() {
-      const content = GDI.createElement('div', {
-          styles: { display: 'flex', flexDirection: 'column', height: '80vh' }
-      });
-      
-      const targetResults = allResults.filter(r => r.isTarget);
-      const uniqueDomains = new Set(allResults.map(r => r.domain)).size;
-      const urlParams = new URLSearchParams(window.location.search);
-      const query = urlParams.get('q');
-
-      const headerSection = GDI.createElement('div', {
-          styles: { marginBottom: '20px' }
-      });
-
-      const titleRow = GDI.createElement('div', {
-          styles: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' },
-          children: [
-              GDI.createElement('div', {
-                  children: [
-                      GDI.createElement('div', { styles: { fontSize: '14px', color: 'var(--gdi-text-secondary)', marginBottom: '4px' }, text: 'Search Query:' }),
-                      GDI.createElement('div', { styles: { fontSize: '18px', fontWeight: 'bold', color: 'var(--gdi-primary)' }, text: query || 'No search query' })
-                  ]
-              }),
-              GDI.createElement('div', {
-                  styles: { display: 'flex', gap: '8px' },
-                  children: [
-                      GDI.createBadge(`${allResults.length} Results`, 'primary'),
-                      GDI.createBadge(`${uniqueDomains} Domains`, 'info')
-                  ]
-              })
-          ]
-      });
-      headerSection.appendChild(titleRow);
-
-      if (targetDomain) {
-          const targetStatus = GDI.createElement('div', {
-              styles: {
-                  padding: '16px',
-                  borderRadius: window.DESIGN_TOKENS.radii.md,
-                  background: targetResults.length > 0 ? 'var(--gdi-success-light)' : 'var(--gdi-error-light)',
-                  border: `1px solid ${targetResults.length > 0 ? 'var(--gdi-success)' : 'var(--gdi-error)'}`,
-                  display: 'flex', justifyContent: 'space-between', alignItems: 'center'
-              }
-          });
-
-          if (targetResults.length > 0) {
-              const ranksHTML = targetResults.map(r => `<span style="background: var(--gdi-success); color: white; padding: 4px 12px; border-radius: 20px; font-weight: bold; margin-left: 8px;">#${r.rank}</span>`).join('');
-              targetStatus.innerHTML = `
-                  <div>
-                      <strong style="color: var(--gdi-success); font-size: 16px;">🎯 ${targetDomain}</strong>
-                      <span style="color: var(--gdi-text-secondary); margin-left: 10px;">found at position${targetResults.length > 1 ? 's' : ''}:</span>
-                  </div>
-                  <div>${ranksHTML}</div>
-              `;
-          } else {
-              targetStatus.innerHTML = `
-                  <div style="color: var(--gdi-error); font-weight: bold;">
-                      ❌ ${targetDomain} not found in top ${allResults.length} results
-                  </div>
-              `;
-          }
-          headerSection.appendChild(targetStatus);
+  function createStatCard(label, value, hint = '') {
+    const card = GDI.createElement('div', {
+      styles: {
+        padding: '12px',
+        border: '1px solid var(--gdi-border)',
+        borderRadius: '10px',
+        background: 'var(--gdi-surface-secondary)',
+        minWidth: '0'
       }
-      content.appendChild(headerSection);
-
-      const actionRow = GDI.createElement('div', {
-          styles: { display: 'flex', gap: '12px', marginBottom: '16px', flexWrap: 'wrap' }
-      });
-      
-      const { wrapper: searchWrap, input: searchInput } = GDI.createInputField({
-          id: 'rankings-search',
-          placeholder: '🔍 Filter domains or titles...',
-      });
-      searchWrap.style.flex = '1';
-      searchWrap.style.marginBottom = '0';
-      actionRow.appendChild(searchWrap);
-
-      const btnGroup = GDI.createElement('div', { styles: { display: 'flex', gap: '8px', alignItems: 'center' }});
-      
-      btnGroup.appendChild(GDI.createButton('📥 CSV', () => {
-          const csv = 'Rank,Domain,URL,Title,Page,Target\n' + allResults.map(r => 
-              `${r.rank},"${r.domain}","${r.url}","${r.title.replace(/"/g, '""')}",${r.page},${r.isTarget ? 'Yes' : 'No'}`
-          ).join('\n');
-          downloadFile(csv, 'keyword-rankings.csv', 'text/csv');
-          GDI.showNotification('CSV exported!', 'success');
-      }, { variant: 'success', size: 'sm', fullWidth: false }));
-
-      btnGroup.appendChild(GDI.createButton('📄 TXT', () => {
-          const txt = allResults.map(r => `${r.isTarget ? '🎯 ' : ''}#${r.rank} ${r.domain}`).join('\n');
-          downloadFile(txt, 'ranked-domains.txt', 'text/plain');
-          GDI.showNotification('Rank list exported!', 'success');
-      }, { variant: 'secondary', size: 'sm', fullWidth: false }));
-
-      btnGroup.appendChild(GDI.createButton('📋 Copy Domains', () => {
-          const domains = [...new Set(allResults.map(r => r.domain))].join('\n');
-          GDI.copyToClipboard(domains).then(() => GDI.showNotification(`Copied ${domains.split('\n').length} domains!`, 'success'));
-      }, { variant: 'primary', size: 'sm', fullWidth: false }));
-
-      actionRow.appendChild(btnGroup);
-      content.appendChild(actionRow);
-
-      const tableContainer = GDI.createElement('div', {
-          styles: { flex: '1', overflowY: 'auto', border: `1px solid var(--gdi-border)`, borderRadius: window.DESIGN_TOKENS.radii.md },
-          attrs: { className: 'gdi-scrollbar' }
-      });
-
-      function renderResults(filterText = '') {
-          tableContainer.innerHTML = '';
-          const filter = filterText.toLowerCase();
-          
-          allResults.forEach(result => {
-              if (filter && !result.domain.includes(filter) && !result.title.toLowerCase().includes(filter)) return;
-              
-              const row = GDI.createElement('div', {
-                  styles: {
-                      padding: '12px 16px',
-                      borderBottom: `1px solid var(--gdi-border-light)`,
-                      display: 'flex', gap: '16px',
-                      background: result.isTarget ? 'var(--gdi-success-light)' : 'var(--gdi-surface)'
-                  }
-              });
-
-              const rankBadge = GDI.createElement('div', {
-                  styles: {
-                      background: result.isTarget ? 'var(--gdi-success)' : 'var(--gdi-primary)',
-                      color: 'white', padding: '4px 12px', borderRadius: '20px',
-                      fontSize: '14px', fontWeight: 'bold', minWidth: '45px', textAlign: 'center', height: 'fit-content'
-                  },
-                  text: `#${result.rank}`
-              });
-
-              const infoCol = GDI.createElement('div', { styles: { flex: '1', minWidth: '0' }});
-              
-              infoCol.appendChild(GDI.createElement('div', {
-                  styles: { fontWeight: 'bold', color: result.isTarget ? 'var(--gdi-success)' : 'var(--gdi-primary)', fontSize: '16px', marginBottom: '4px' },
-                  text: result.domain
-              }));
-
-              infoCol.appendChild(GDI.createElement('div', {
-                  styles: { fontSize: '12px', color: 'var(--gdi-text-secondary)', marginBottom: '4px' },
-                  text: `Page ${result.page}`
-              }));
-
-              infoCol.appendChild(GDI.createElement('div', {
-                  styles: { color: 'var(--gdi-text-primary)', fontSize: '13px', marginBottom: '4px' },
-                  text: result.title
-              }));
-
-              infoCol.appendChild(GDI.createElement('div', {
-                  styles: { color: 'var(--gdi-text-muted)', fontSize: '11px', wordBreak: 'break-all' },
-                  text: result.url
-              }));
-
-              row.appendChild(rankBadge);
-              row.appendChild(infoCol);
-              tableContainer.appendChild(row);
-          });
-      }
-
-      renderResults();
-      searchInput.addEventListener('input', (e) => renderResults(e.target.value));
-
-      content.appendChild(tableContainer);
-
-      GDI.createModal('📈 Keyword Ranking Report', content, { width: '1000px', maxWidth: '95vw' });
+    });
+    card.append(
+      GDI.createElement('div', {
+        styles: { fontSize: '9px', fontWeight: '800', color: 'var(--gdi-text-muted)', marginBottom: '4px' },
+        text: label
+      }),
+      GDI.createElement('div', {
+        styles: { fontSize: '18px', fontWeight: '900', color: 'var(--gdi-text-primary)' },
+        text: String(value)
+      })
+    );
+    if (hint) {
+      card.appendChild(GDI.createElement('div', {
+        styles: { fontSize: '9px', color: 'var(--gdi-text-muted)', marginTop: '3px' },
+        text: hint
+      }));
+    }
+    return card;
   }
-  
+
   function downloadFile(content, filename, type) {
     const blob = new Blob([content], { type });
     const url = URL.createObjectURL(blob);
-    const a = GDI.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    triggerDownloadAnchor(anchor);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
-  
-  extractionCancelled = false;
-  
-  // 🔥 Check if auto-numbering should run on page load
-  checkAndRunAutoNumbering();
-  
-  extractRankingsFromPages();
+
+  function reportFilename(extension) {
+    const safeQuery = initialQuery
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 45) || 'keyword';
+    return `keyword-rank-${safeQuery}-${new Date().toISOString().slice(0, 10)}.${extension}`;
+  }
+
+  function showRankingReport() {
+    const meta = currentRunMeta || buildRunMeta();
+    const targetResults = allResults.filter(result => result.isTarget);
+    const uniqueDomains = new Set(allResults.map(result => result.domain)).size;
+    const previousBest = previousSnapshot?.bestRank ?? null;
+    const change = rankChangeLabel(meta.bestRank, previousBest);
+
+    const content = GDI.createElement('div', {
+      styles: {
+        display: 'flex',
+        flexDirection: 'column',
+        height: '84vh',
+        minHeight: '560px',
+        overflow: 'hidden'
+      }
+    });
+
+    const header = GDI.createElement('div', {
+      styles: {
+        padding: '16px',
+        borderBottom: '1px solid var(--gdi-border)',
+        background: 'var(--gdi-surface)'
+      }
+    });
+
+    header.appendChild(GDI.createElement('div', {
+      styles: { fontSize: '18px', fontWeight: '900', color: 'var(--gdi-primary)', marginBottom: '4px' },
+      text: `“${initialQuery}”`
+    }));
+    header.appendChild(GDI.createElement('div', {
+      styles: { fontSize: '10px', color: 'var(--gdi-text-muted)' },
+      text: `${window.location.hostname} · ${pagesScanned} page${pagesScanned === 1 ? '' : 's'} scanned · ${new Date().toLocaleString()}`
+    }));
+
+    const stats = GDI.createElement('div', {
+      styles: {
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))',
+        gap: '8px',
+        marginTop: '12px'
+      }
+    });
+    stats.append(
+      createStatCard('ORGANIC RESULTS', allResults.length, `Requested up to ${CONFIG.MAX_RESULTS}`),
+      createStatCard('UNIQUE DOMAINS', uniqueDomains),
+      createStatCard('BEST TARGET RANK', meta.bestRank ? `#${meta.bestRank}` : '—', targetDomain || 'No target domain'),
+      createStatCard('TARGET OCCURRENCES', targetResults.length, previousSnapshot ? `Previous best: ${previousBest ? `#${previousBest}` : 'not ranked'}` : 'No prior snapshot')
+    );
+    header.appendChild(stats);
+
+    if (targetDomain) {
+      const targetBanner = GDI.createElement('div', {
+        styles: {
+          marginTop: '10px',
+          padding: '10px 12px',
+          borderRadius: '9px',
+          border: `1px solid ${targetResults.length ? 'var(--gdi-success)' : 'var(--gdi-error)'}`,
+          background: targetResults.length ? 'var(--gdi-success-light)' : 'var(--gdi-error-light)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          flexWrap: 'wrap'
+        }
+      });
+      targetBanner.append(
+        GDI.createElement('div', {
+          styles: { fontSize: '11px', fontWeight: '800', color: 'var(--gdi-text-primary)' },
+          text: targetResults.length
+            ? `🎯 ${targetDomain}: ${targetResults.map(r => `#${r.rank}`).join(', ')}`
+            : `❌ ${targetDomain} was not found in the scanned results`
+        }),
+        GDI.createBadge(change.text, change.variant)
+      );
+      header.appendChild(targetBanner);
+    }
+
+    content.appendChild(header);
+
+    const toolbar = GDI.createElement('div', {
+      styles: {
+        display: 'flex',
+        gap: '8px',
+        padding: '10px 16px',
+        borderBottom: '1px solid var(--gdi-border)',
+        alignItems: 'center',
+        flexWrap: 'wrap'
+      }
+    });
+
+    const search = document.createElement('input');
+    search.type = 'search';
+    search.placeholder = 'Filter domain, title, or URL…';
+    search.style.cssText = 'flex:1;min-width:220px;padding:9px 11px;border:1px solid var(--gdi-border);border-radius:8px;background:var(--gdi-surface-secondary);color:var(--gdi-text-primary);font-size:11px;outline:none;';
+
+    const targetOnly = makeCheckbox('Target only', false);
+    targetOnly.wrap.style.alignItems = 'center';
+
+    const csvBtn = GDI.createButton('CSV', () => {
+      const rows = [
+        ['Rank', 'Page', 'Page Position', 'Domain', 'URL', 'Title', 'Target'],
+        ...allResults.map(r => [r.rank, r.page, r.positionOnPage, r.domain, r.url, r.title, r.isTarget ? 'Yes' : 'No'])
+      ];
+      const csv = rows.map(row => row.map(csvEscape).join(',')).join('\n');
+      downloadFile('\ufeff' + csv, reportFilename('csv'), 'text/csv;charset=utf-8');
+      GDI.showNotification('Keyword rankings exported to CSV.', 'success');
+    }, { variant: 'success', size: 'sm', fullWidth: false });
+
+    const jsonBtn = GDI.createButton('JSON', () => {
+      const payload = {
+        generatedAt: new Date().toISOString(),
+        ...meta,
+        pagesScanned,
+        previousSnapshot,
+        results: allResults
+      };
+      downloadFile(JSON.stringify(payload, null, 2), reportFilename('json'), 'application/json;charset=utf-8');
+      GDI.showNotification('Keyword rankings exported to JSON.', 'success');
+    }, { variant: 'secondary', size: 'sm', fullWidth: false });
+
+    const copyBtn = GDI.createButton(targetDomain ? 'Copy Target URLs' : 'Copy Domains', async () => {
+      const values = targetDomain
+        ? targetResults.map(r => r.url)
+        : [...new Set(allResults.map(r => r.domain))];
+      if (!values.length) {
+        GDI.showNotification('Nothing to copy.', 'warning');
+        return;
+      }
+      await GDI.copyToClipboard(values.join('\n'));
+      GDI.showNotification(`Copied ${values.length} item${values.length === 1 ? '' : 's'}.`, 'success');
+    }, { variant: 'primary', size: 'sm', fullWidth: false });
+
+    toolbar.append(search, targetOnly.wrap, csvBtn, jsonBtn, copyBtn);
+    content.appendChild(toolbar);
+
+    const table = GDI.createElement('div', {
+      styles: {
+        flex: '1',
+        minHeight: '0',
+        overflowY: 'auto',
+        background: 'var(--gdi-surface)'
+      },
+      attrs: { className: 'gdi-scrollbar' }
+    });
+    content.appendChild(table);
+
+    const empty = GDI.createElement('div', {
+      styles: { padding: '35px', textAlign: 'center', color: 'var(--gdi-text-muted)', fontSize: '12px' },
+      text: 'No matching results.'
+    });
+
+    function renderResults() {
+      table.innerHTML = '';
+      const filter = search.value.trim().toLowerCase();
+      const onlyTarget = targetOnly.input.checked;
+
+      const visible = allResults.filter(result => {
+        if (onlyTarget && !result.isTarget) return false;
+        if (!filter) return true;
+        return result.domain.includes(filter) || result.title.toLowerCase().includes(filter) || result.url.toLowerCase().includes(filter);
+      });
+
+      if (!visible.length) {
+        table.appendChild(empty);
+        return;
+      }
+
+      visible.forEach(result => {
+        const row = GDI.createElement('div', {
+          styles: {
+            display: 'grid',
+            gridTemplateColumns: '70px minmax(0,1fr) auto',
+            gap: '12px',
+            alignItems: 'start',
+            padding: '12px 16px',
+            borderBottom: '1px solid var(--gdi-border-light)',
+            background: result.isTarget ? 'var(--gdi-success-light)' : 'transparent'
+          }
+        });
+
+        const rankCol = GDI.createElement('div');
+        rankCol.append(
+          GDI.createElement('div', {
+            styles: {
+              display: 'inline-flex',
+              minWidth: '48px',
+              justifyContent: 'center',
+              padding: '5px 9px',
+              borderRadius: '999px',
+              background: result.isTarget ? 'var(--gdi-success)' : 'var(--gdi-primary)',
+              color: '#fff',
+              fontWeight: '900',
+              fontSize: '13px'
+            },
+            text: `#${result.rank}`
+          }),
+          GDI.createElement('div', {
+            styles: { fontSize: '9px', color: 'var(--gdi-text-muted)', marginTop: '4px' },
+            text: `P${result.page} · ${result.positionOnPage}`
+          })
+        );
+
+        const info = GDI.createElement('div', { styles: { minWidth: '0' } });
+        info.append(
+          GDI.createElement('div', {
+            styles: { fontSize: '13px', fontWeight: '900', color: result.isTarget ? 'var(--gdi-success)' : 'var(--gdi-primary)', marginBottom: '3px' },
+            text: result.domain
+          }),
+          GDI.createElement('div', {
+            styles: { fontSize: '11px', fontWeight: '700', color: 'var(--gdi-text-primary)', lineHeight: '1.4', marginBottom: '3px' },
+            text: result.title
+          }),
+          GDI.createElement('div', {
+            styles: { fontSize: '9px', color: 'var(--gdi-text-muted)', wordBreak: 'break-all', lineHeight: '1.35' },
+            text: result.url
+          })
+        );
+
+        const openBtn = GDI.createButton('Open', () => window.open(result.url, '_blank', 'noopener,noreferrer'), {
+          variant: 'secondary',
+          size: 'sm',
+          fullWidth: false
+        });
+
+        row.append(rankCol, info, openBtn);
+        table.appendChild(row);
+      });
+    }
+
+    search.addEventListener('input', renderResults);
+    targetOnly.input.addEventListener('change', renderResults);
+    renderResults();
+
+    GDI.createModal('📈 Keyword Ranking Report Pro', content, {
+      width: '1080px',
+      maxWidth: '96vw'
+    });
+  }
+
+  (async () => {
+    const action = await promptForTrackerSettings();
+    if (action === 'deep_track') await runDeepTracker();
+  })();
 }
 
 // ==================== TOOL: IMAGE OCR EXTRACTOR (PRO) ====================
@@ -18415,7 +18880,7 @@ function toolImageOCR(contextInfo = {}) {
     anchor.download =
       filename;
 
-    anchor.click();
+    triggerDownloadAnchor(anchor);
 
     setTimeout(
       () =>
@@ -20377,9 +20842,9 @@ function toolAutoFeaturedImage() {
 
       link.href = url;
       link.download = `featured-${slugify(titleInput.value || kwInput.value)}-${Date.now()}.${extension}`;
-      link.click();
+      triggerDownloadAnchor(link);
 
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
 
       const size = platformSizes[sizeSelect.select.value] || platformSizes.og;
       toast(
@@ -22399,9 +22864,9 @@ function toolInlineArticleImages() {
       link.download =
         `article-${String(block.index + 1).padStart(2, '0')}-${slugify(block.headingText)}.${config.extension}`;
 
-      link.click();
+      triggerDownloadAnchor(link);
 
-      setTimeout(() => URL.revokeObjectURL(url), 1200);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
     } catch (error) {
       toast(error.message, 'error');
     } finally {
@@ -22827,7 +23292,7 @@ function toolAutoProspectScraper() {
     });
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
-    const a = GDI.createElement('a'); a.href = url; a.download = `auto-prospects-${Date.now()}.csv`; a.click();
+    const a = GDI.createElement('a'); a.href = url; a.download = `auto-prospects-${Date.now()}.csv`; triggerDownloadAnchor(a);
     GDI.showNotification('CSV Exported!', 'success');
   }
 
@@ -24394,7 +24859,7 @@ function toolSocialScheduler() {
     const a = document.createElement('a');
     a.href = url;
     a.download = `social-content-calendar-${Date.now()}.csv`;
-    a.click();
+    triggerDownloadAnchor(a);
     URL.revokeObjectURL(url);
 
     GDI.showNotification('✅ Calendar exported to CSV.', 'success');
@@ -24414,7 +24879,7 @@ function toolSocialScheduler() {
     const a = document.createElement('a');
     a.href = url;
     a.download = `social-scheduler-backup-${Date.now()}.json`;
-    a.click();
+    triggerDownloadAnchor(a);
     URL.revokeObjectURL(url);
 
     GDI.showNotification('✅ JSON backup downloaded.', 'success');

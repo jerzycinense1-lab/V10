@@ -989,7 +989,7 @@
 
   function createButton(text, onClick, options = {}) {
     const { variant = 'primary', fullWidth = true, size = 'md', disabled = false, loading = false } = options;
-    
+
     const variantStyles = {
       primary: { background: 'var(--gdi-primary-gradient)', color: '#FFFFFF', boxShadow: `0 4px 12px color-mix(in srgb, var(--gdi-primary) 30%, transparent)` },
       secondary: { background: 'var(--gdi-surface-tertiary)', color: 'var(--gdi-text-primary)', border: `1px solid var(--gdi-border)` },
@@ -997,20 +997,21 @@
       success: { background: 'var(--gdi-success-gradient)', color: '#FFFFFF', boxShadow: `0 4px 12px color-mix(in srgb, var(--gdi-success) 30%, transparent)` },
       ghost: { background: 'transparent', color: 'var(--gdi-text-secondary)', border: 'none' }
     };
-    
+
     const sizeStyles = {
       sm: { padding: '8px 14px', fontSize: DESIGN_TOKENS.typography.sizes.sm },
       md: { padding: '12px 20px', fontSize: DESIGN_TOKENS.typography.sizes.base },
       lg: { padding: '14px 24px', fontSize: DESIGN_TOKENS.typography.sizes.md }
     };
-    
+
     const btn = createElement('button', {
       attrs: { type: 'button', disabled: disabled || loading, 'aria-busy': loading },
       styles: {
         ...variantStyles[variant] || variantStyles.primary,
         ...sizeStyles[size] || sizeStyles.md,
         width: fullWidth ? '100%' : 'auto', border: variantStyles[variant]?.border || 'none',
-        borderRadius: DESIGN_TOKENS.radii.lg, cursor: (disabled || loading) ? 'not-allowed' : 'pointer',
+        borderRadius: DESIGN_TOKENS.radii.lg,
+        cursor: (disabled || loading) ? 'not-allowed' : 'pointer',
         fontWeight: DESIGN_TOKENS.typography.weights.bold,
         fontFamily: DESIGN_TOKENS.typography.fontFamily,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -1018,7 +1019,7 @@
         position: 'relative', overflow: 'hidden', opacity: (disabled || loading) ? '0.6' : '1'
       },
     });
-    
+
     if (loading) {
       const spinner = createElement('span', {
         styles: {
@@ -1032,40 +1033,75 @@
     } else {
       btn.textContent = text;
     }
-    
-    if (!disabled && !loading) {
-      btn.addEventListener('mouseenter', () => {
-        btn.style.transform = 'translateY(-2px)';
-        btn.style.boxShadow = ThemeEngine.isDark() ? DESIGN_TOKENS.shadows.dark.lg : DESIGN_TOKENS.shadows.lg;
-      });
-      btn.addEventListener('mouseleave', () => {
-        btn.style.transform = 'translateY(0)';
-        btn.style.boxShadow = variantStyles[variant]?.boxShadow || 'none';
-      });
-      btn.addEventListener('mousedown', () => { btn.style.transform = 'translateY(0) scale(0.98)'; });
-      btn.addEventListener('mouseup', () => { btn.style.transform = 'translateY(-2px) scale(1)'; });
-      
-      btn.addEventListener('click', (e) => {
-        const rect = btn.getBoundingClientRect();
-        const size = Math.max(rect.width, rect.height) * 2;
-        const x = e.clientX - rect.left - size / 2;
-        const y = e.clientY - rect.top - size / 2;
-        
-        const ripple = createElement('span', {
-          styles: {
-            position: 'absolute', width: `${size}px`, height: `${size}px`,
-            left: `${x}px`, top: `${y}px`,
-            background: 'rgba(255,255,255,0.3)', borderRadius: '50%',
-            transform: 'scale(0)', animation: 'gdi-ripple 0.6s ease-out',
-            pointerEvents: 'none'
-          }
-        });
-        btn.appendChild(ripple);
-        setTimeout(() => ripple.remove(), 600);
-        if (typeof onClick === 'function') onClick(e);
+
+    // Buttons in many tools are intentionally created disabled and enabled later.
+    // Always attach the handlers now; a native disabled button will suppress clicks
+    // until btn.disabled is changed to false.
+    const isInactive = () => btn.disabled || btn.getAttribute('aria-busy') === 'true';
+
+    const syncInteractiveState = () => {
+      const inactive = isInactive();
+      btn.style.cursor = inactive ? 'not-allowed' : 'pointer';
+      btn.style.opacity = inactive ? '0.6' : '1';
+      if (inactive) btn.style.transform = 'translateY(0)';
+    };
+
+    syncInteractiveState();
+
+    // Keep the visual state in sync when tools later do btn.disabled = false/true.
+    if (typeof MutationObserver !== 'undefined') {
+      const observer = new MutationObserver(syncInteractiveState);
+      observer.observe(btn, {
+        attributes: true,
+        attributeFilter: ['disabled', 'aria-busy']
       });
     }
-    
+
+    btn.addEventListener('mouseenter', () => {
+      if (isInactive()) return;
+      btn.style.transform = 'translateY(-2px)';
+      btn.style.boxShadow = ThemeEngine.isDark() ? DESIGN_TOKENS.shadows.dark.lg : DESIGN_TOKENS.shadows.lg;
+    });
+
+    btn.addEventListener('mouseleave', () => {
+      btn.style.transform = 'translateY(0)';
+      btn.style.boxShadow = variantStyles[variant]?.boxShadow || 'none';
+    });
+
+    btn.addEventListener('mousedown', () => {
+      if (isInactive()) return;
+      btn.style.transform = 'translateY(0) scale(0.98)';
+    });
+
+    btn.addEventListener('mouseup', () => {
+      if (isInactive()) return;
+      btn.style.transform = 'translateY(-2px) scale(1)';
+    });
+
+    btn.addEventListener('click', (e) => {
+      if (isInactive()) return;
+
+      const rect = btn.getBoundingClientRect();
+      const rippleSize = Math.max(rect.width, rect.height) * 2;
+      const x = e.clientX - rect.left - rippleSize / 2;
+      const y = e.clientY - rect.top - rippleSize / 2;
+
+      const ripple = createElement('span', {
+        styles: {
+          position: 'absolute', width: `${rippleSize}px`, height: `${rippleSize}px`,
+          left: `${x}px`, top: `${y}px`,
+          background: 'rgba(255,255,255,0.3)', borderRadius: '50%',
+          transform: 'scale(0)', animation: 'gdi-ripple 0.6s ease-out',
+          pointerEvents: 'none'
+        }
+      });
+
+      btn.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 600);
+
+      if (typeof onClick === 'function') onClick(e);
+    });
+
     return btn;
   }
 

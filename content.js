@@ -202,130 +202,289 @@
       return true;
     });
   }
-// --- 🔥 NEW: AUTO-NUMBERING ENGINE (PERSISTENT ACROSS PAGES) ---
-  function autoNumberGoogleResults() {
-    if (!window.location.hostname.includes('google.')) return;
-    if (sessionStorage.getItem('gdi_auto_number') !== 'true') return;
+  // --- KEYWORD RANK TRACKER: PERSISTENT SERP AUTO-NUMBERING v2 ---
+  function normalizeRankTargetDomain(value) {
+    let raw = String(value || '').trim().toLowerCase();
+    if (!raw) return '';
 
-    const urlParams = new URLSearchParams(window.location.search);
-    const query = (urlParams.get('q') || '').toLowerCase().trim();
-    const currentStart = parseInt(urlParams.get('start')) || 0;
-    
-    // 1. SMART MEMORY: Load previous page count tallies
-    let tracker;
-    try { tracker = JSON.parse(sessionStorage.getItem('gdi_rank_tracker')); } catch(e) {}
-    if (!tracker || tracker.query !== query) {
-        tracker = { query: query, pages: {} }; // Reset if you searched a new keyword
+    try {
+      if (!/^https?:\/\//i.test(raw)) raw = `https://${raw}`;
+      raw = new URL(raw).hostname;
+    } catch (e) {
+      raw = raw.split('/')[0];
     }
 
-    // Determine the exact starting rank for the current page
-    let baseRank = 0;
-    if (currentStart === 0) {
-        baseRank = 0;
-    } else if (tracker.pages[currentStart] !== undefined) {
-        baseRank = tracker.pages[currentStart];
-    } else {
-        baseRank = currentStart; // Fallback if user jumped pages
-    }
-    
-    const targetDomain = sessionStorage.getItem('gdi_target_domain') || '';
-    
-    let validIndex = 0;
-    const seenUrls = new Set();
-    
-    const EXCLUDE_PATTERNS = [
-      /google\.(com|co\.|ca|de|fr|it|es|co\.uk|com\.au|co\.jp)/i,
-      /youtube\.com/i, /youtu\.be/i, /vimeo\.com/i, /dailymotion\.com/i,
-      /facebook\.com/i, /twitter\.com/i, /x\.com/i, /instagram\.com/i,
-      /linkedin\.com/i, /pinterest\.com/i, /reddit\.com/i, /quora\.com/i, /tiktok\.com/i,
-      /maps\.google/i, /webcache\.googleusercontent/i, /translate\.google/i,
-      /books\.google/i, /scholar\.google/i, /patents\.google/i, /support\.google/i,
-      /news\.google/i, /shopping\.google/i, /flights\.google/i
-    ];
+    return raw.replace(/^www\./, '').replace(/\.$/, '').trim();
+  }
 
-    document.querySelectorAll('h3').forEach((h3) => {
-      const linkElement = h3.closest('a') || h3.parentElement.closest('a') || h3.parentElement.querySelector('a');
-      if (!linkElement || !linkElement.href) return;
-      
-      if (h3.closest('#pfa, #botstuff, .ads, #tads, [data-text-ad], .related-question-pair, [jsname="yEVEwb"]')) return;
-      
-      const container = h3.closest('.g') || h3.parentElement;
-      if (!container) return;
-      const containerText = container.textContent.toLowerCase();
-      if (containerText.includes('sponsored') || containerText.includes('ad ·')) return;
+  function cleanRankResultUrl(rawHref) {
+    if (!rawHref) return '';
 
-      let url = linkElement.href;
-      if (url.includes('/url?q=')) {
-        const match = url.match(/url\?q=(.+?)&/);
-        if (match && match[1]) url = decodeURIComponent(match[1]).split('#')[0];
-        else url = url.split('&')[0].split('#')[0];
-      } else {
-        url = url.split('&')[0].split('#')[0];
+    try {
+      const parsed = new URL(rawHref, window.location.origin);
+
+      if (parsed.pathname === '/url') {
+        const redirected = parsed.searchParams.get('q') || parsed.searchParams.get('url');
+        if (redirected) return new URL(redirected, window.location.origin).href.split('#')[0];
       }
 
-      const title = h3.textContent.trim();
-      if (/^Images for |^Videos for |^News for |^Shopping results for |^More results|^Related searches|^People also ask|^Sponsored|^Ad\s|duration:|\d+:\d+/i.test(title)) return;
-      if (EXCLUDE_PATTERNS.some(pattern => pattern.test(url))) return;
-      if (seenUrls.has(url)) return;
+      if (!/^https?:$/.test(parsed.protocol)) return '';
 
-      seenUrls.add(url);
-      validIndex++;
-      const rankNum = baseRank + validIndex;
-
-      let badge = h3.querySelector('.gdi-rank-badge');
-      if (!badge) {
-        badge = document.createElement('span');
-        badge.className = 'gdi-rank-badge';
-        badge.style.cssText = 'background: #2563EB; color: white; padding: 2px 8px; border-radius: 12px; margin-right: 8px; font-size: 14px; font-weight: bold; display: inline-block; vertical-align: middle; line-height: 1.2; box-shadow: 0 2px 4px rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.2);';
-        h3.prepend(badge);
+      if (
+        parsed.hostname === window.location.hostname &&
+        ['/search', '/preferences', '/setprefs', '/advanced_search', '/imgres'].some(path => parsed.pathname.startsWith(path))
+      ) {
+        return '';
       }
-      
-      // Update badge dynamically
-      badge.textContent = `#${rankNum}`;
 
-      // Highlight target domain if requested
-      if (targetDomain) {
-        try {
-          const domain = new URL(url).hostname.replace(/^www\./, '').toLowerCase();
-          if (domain.includes(targetDomain.toLowerCase())) {
-            badge.style.background = '#10B981';
-            if (container && container.classList.contains('g')) {
-              container.style.borderLeft = '4px solid #10B981';
-              container.style.paddingLeft = '12px';
-              container.style.background = 'rgba(16, 185, 129, 0.05)';
-              container.style.borderRadius = '8px';
-            }
-          }
-        } catch(e) {}
-      }
-    });
-
-    // 2. SMART MEMORY: Save the calculated offset for the NEXT page
-    if (validIndex > 0) {
-        const nextLink = document.querySelector('a#pnnext');
-        let nextStart = currentStart + 10; 
-        if (nextLink) {
-            try {
-                const nextUrl = new URL(nextLink.href);
-                const p = parseInt(nextUrl.searchParams.get('start'));
-                if (!isNaN(p)) nextStart = p;
-            } catch(e) {}
-        }
-        // Example: If baseRank is 0 and validIndex is 7, the next page gets baseRank = 7
-        tracker.pages[nextStart] = baseRank + validIndex;
-        sessionStorage.setItem('gdi_rank_tracker', JSON.stringify(tracker));
+      parsed.hash = '';
+      return parsed.href;
+    } catch (e) {
+      return '';
     }
   }
 
-  // Run automatically on page load & continuous scroll
-  autoNumberGoogleResults();
-  setInterval(autoNumberGoogleResults, 1500);
+  function rankDomainMatches(domain, targetDomain, includeSubdomains) {
+    if (!targetDomain || !domain) return false;
+    const normalized = String(domain).replace(/^www\./, '').toLowerCase();
+    if (normalized === targetDomain) return true;
+    return includeSubdomains && normalized.endsWith(`.${targetDomain}`);
+  }
 
-  // Listen for manual trigger from the popup tool
-  window.addEventListener('message', (event) => {
-      if (event.data && event.data.type === 'GDI_RUN_AUTO_NUMBER') {
-          autoNumberGoogleResults();
+  function clearRankDecorations() {
+    document.querySelectorAll('.gdi-rank-badge').forEach(node => node.remove());
+
+    document.querySelectorAll('[data-gdi-rank-highlighted="1"]').forEach(container => {
+      try {
+        const previous = JSON.parse(container.dataset.gdiRankPreviousStyle || '{}');
+        container.style.borderLeft = previous.borderLeft || '';
+        container.style.paddingLeft = previous.paddingLeft || '';
+        container.style.background = previous.background || '';
+        container.style.borderRadius = previous.borderRadius || '';
+      } catch (e) {}
+
+      delete container.dataset.gdiRankHighlighted;
+      delete container.dataset.gdiRankPreviousStyle;
+    });
+  }
+
+  function collectOrganicRankResults() {
+    const root = document.querySelector('#search') || document.querySelector('#rso');
+    if (!root) return [];
+
+    const results = [];
+    const seen = new Set();
+
+    root.querySelectorAll('h3').forEach(h3 => {
+      const anchor = h3.closest('a[href]') || h3.parentElement?.closest('a[href]');
+      if (!anchor) return;
+
+      if (h3.closest('#tads, #bottomads, [data-text-ad], [aria-label*="Sponsored" i], .related-question-pair, g-scrolling-carousel, [role="dialog"]')) {
+        return;
       }
+
+      const title = (h3.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!title) return;
+      if (/^(images|videos|news|shopping results|related searches|people also ask|more results)\b/i.test(title)) return;
+      if (/^sponsored\b/i.test(title) || /^ad\s/i.test(title)) return;
+
+      const url = cleanRankResultUrl(anchor.getAttribute('href') || anchor.href);
+      if (!url) return;
+
+      let domain = '';
+      try {
+        domain = new URL(url).hostname.replace(/^www\./, '').toLowerCase();
+      } catch (e) {
+        return;
+      }
+
+      const key = `${url}|${title.toLowerCase()}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+
+      const container = h3.closest('div.g, [data-hveid]') || h3.parentElement;
+      if (!container) return;
+
+      const containerText = (container.textContent || '').toLowerCase();
+      if (/\bsponsored\b/.test(containerText) && containerText.length < 1400) return;
+
+      results.push({ h3, anchor, container, url, domain, title });
+    });
+
+    return results;
+  }
+
+  function autoNumberGoogleResults() {
+    if (!/(^|\.)google\.[a-z.]+$/i.test(window.location.hostname)) return;
+    if (window.location.pathname !== '/search') return;
+
+    if (sessionStorage.getItem('gdi_auto_number') !== 'true') {
+      clearRankDecorations();
+      return;
+    }
+
+    if (window.__gdiRankNumberingBusy) return;
+    window.__gdiRankNumberingBusy = true;
+
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const query = (params.get('q') || '').trim().toLowerCase();
+      const currentStart = parseInt(params.get('start') || '0', 10) || 0;
+
+      if (!query) {
+        clearRankDecorations();
+        return;
+      }
+
+      const targetDomain = normalizeRankTargetDomain(sessionStorage.getItem('gdi_target_domain') || '');
+      const includeSubdomains = sessionStorage.getItem('gdi_target_include_subdomains') !== 'false';
+
+      let tracker;
+      try {
+        tracker = JSON.parse(sessionStorage.getItem('gdi_rank_tracker') || 'null');
+      } catch (e) {
+        tracker = null;
+      }
+
+      if (!tracker || tracker.query !== query) {
+        tracker = { query, pages: {}, updatedAt: Date.now() };
+      }
+
+      let baseRank;
+      if (currentStart === 0) {
+        baseRank = 0;
+      } else if (Number.isFinite(tracker.pages[currentStart])) {
+        baseRank = tracker.pages[currentStart];
+      } else {
+        // Google start=20 conventionally means the next organic slot begins at 21.
+        // This is the safest fallback when the user jumps directly to a later page.
+        baseRank = currentStart;
+      }
+
+      clearRankDecorations();
+
+      const organic = collectOrganicRankResults();
+      organic.forEach((result, index) => {
+        const rank = baseRank + index + 1;
+        const isTarget = rankDomainMatches(result.domain, targetDomain, includeSubdomains);
+
+        const badge = document.createElement('span');
+        badge.className = 'gdi-rank-badge';
+        badge.dataset.gdiRank = String(rank);
+        badge.textContent = `#${rank}${isTarget ? ' 🎯' : ''}`;
+        badge.style.cssText = [
+          'display:inline-flex',
+          'align-items:center',
+          'justify-content:center',
+          'vertical-align:middle',
+          'margin-right:8px',
+          'padding:2px 8px',
+          'border-radius:999px',
+          `background:${isTarget ? '#10B981' : '#2563EB'}`,
+          'color:#fff',
+          'font:800 13px/1.35 Arial,sans-serif',
+          'box-shadow:0 2px 5px rgba(0,0,0,.18)',
+          'border:1px solid rgba(255,255,255,.22)',
+          'pointer-events:none'
+        ].join(';');
+
+        result.h3.prepend(badge);
+
+        if (isTarget) {
+          if (!result.container.dataset.gdiRankHighlighted) {
+            result.container.dataset.gdiRankHighlighted = '1';
+            result.container.dataset.gdiRankPreviousStyle = JSON.stringify({
+              borderLeft: result.container.style.borderLeft || '',
+              paddingLeft: result.container.style.paddingLeft || '',
+              background: result.container.style.background || '',
+              borderRadius: result.container.style.borderRadius || ''
+            });
+          }
+
+          result.container.style.borderLeft = '4px solid #10B981';
+          result.container.style.paddingLeft = '12px';
+          result.container.style.background = 'rgba(16,185,129,.055)';
+          result.container.style.borderRadius = '8px';
+        }
+      });
+
+      if (organic.length) {
+        const nextLink = document.querySelector('a#pnnext, a[aria-label="Next page" i]');
+        let nextStart = currentStart + 10;
+
+        if (nextLink?.href) {
+          try {
+            const parsed = new URL(nextLink.href);
+            const candidate = parseInt(parsed.searchParams.get('start') || '', 10);
+            if (Number.isFinite(candidate)) nextStart = candidate;
+          } catch (e) {}
+        }
+
+        tracker.pages[nextStart] = baseRank + organic.length;
+        tracker.updatedAt = Date.now();
+        tracker.currentStart = currentStart;
+        tracker.currentCount = organic.length;
+        tracker.targetDomain = targetDomain;
+        sessionStorage.setItem('gdi_rank_tracker', JSON.stringify(tracker));
+      }
+    } finally {
+      window.__gdiRankNumberingBusy = false;
+    }
+  }
+
+  function scheduleAutoNumberGoogleResults(delayMs = 180) {
+    if (window.__gdiRankNumberingTimer) {
+      clearTimeout(window.__gdiRankNumberingTimer);
+    }
+
+    window.__gdiRankNumberingTimer = setTimeout(() => {
+      window.__gdiRankNumberingTimer = null;
+      autoNumberGoogleResults();
+    }, delayMs);
+  }
+
+  autoNumberGoogleResults();
+
+  if (window.__gdiRankNumberingObserver) {
+    window.__gdiRankNumberingObserver.disconnect();
+  }
+
+  window.__gdiRankNumberingObserver = new MutationObserver(mutations => {
+    if (sessionStorage.getItem('gdi_auto_number') !== 'true') return;
+
+    const onlyOurBadges = mutations.length > 0 && mutations.every(mutation => {
+      const nodes = [
+        ...Array.from(mutation.addedNodes || []),
+        ...Array.from(mutation.removedNodes || [])
+      ];
+      return nodes.length > 0 && nodes.every(node =>
+        node.nodeType === 1 && node.classList?.contains('gdi-rank-badge')
+      );
+    });
+
+    if (onlyOurBadges) return;
+    scheduleAutoNumberGoogleResults();
+  });
+
+  window.__gdiRankNumberingObserver.observe(document.documentElement, {
+    childList: true,
+    subtree: true
+  });
+
+  window.addEventListener('message', event => {
+    if (!event.data) return;
+
+    if (event.data.type === 'GDI_RUN_AUTO_NUMBER') {
+      scheduleAutoNumberGoogleResults(0);
+    }
+
+    if (event.data.type === 'GDI_STOP_AUTO_NUMBER') {
+      if (window.__gdiRankNumberingTimer) {
+        clearTimeout(window.__gdiRankNumberingTimer);
+        window.__gdiRankNumberingTimer = null;
+      }
+      clearRankDecorations();
+    }
   });
 
   // Keep alive
