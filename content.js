@@ -8,51 +8,20 @@
 
   function initializeRouter() {
     
-    // ─── LIVE THEME LISTENER ───
-    try {
-      chrome.storage.onChanged.addListener((changes, area) => {
-        if (area === 'sync' && window.GDI && window.GDI.ThemeEngine) {
-          if (changes.darkMode !== undefined) {
-            window.GDI.ThemeEngine.set(changes.darkMode.newValue ? 'dark' : 'light', false);
-          }
-          if (changes.themePrimary || changes.themeAccent) {
-             chrome.storage.sync.get(['themePrimary', 'themeAccent'], (res) => {
-                window.GDI.ThemeEngine.applyCustomColors(res.themePrimary, res.themeAccent);
-             });
-          }
-        }
-      });
-    } catch (e) {}
-
     chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       const { action, settings = {}, templates = {}, contextInfo = {} } = request;
       
-      const SEOTools = window.SEOTools;
+      if(typeof action!=='string')return;
+      if(!globalThis.ToolRegistry){sendResponse({success:false,requireRegistry:true});return true;}
+      const SEOTools=window.SEOTools;
+      if(!SEOTools||typeof SEOTools.toolCopyUrl!=='function'){sendResponse({success:false,requireInjection:true});return true;}
+      if(ToolRegistry.isAdvanced(action)&&typeof SEOTools.toolImageCreator!=='function'){sendResponse({success:false,requireAdvanced:true});return true;}
 
-      // STRICT LAZY LOADING: If tools aren't injected yet, tell the sender to inject them
-      if (!SEOTools || Object.keys(SEOTools).length === 0) {
-        sendResponse({ success: false, requireInjection: true });
-        return true;
-      }
-      
-      // Check if advanced tools are needed but missing
-      const advancedTools = [
-        'advanced-text-compare', 'image-toolkit', 'maps-scraper', 'site-structure', 
-        'keyword-rank-tracker', 'image-ocr', 'auto-featured-image', 'inline-article-images', 'html-cleaner', 'auto-prospect-scraper',
-        'image-creator', 'image-resizer', 'image-cropper', 'image-filters',
-        'image-watermark', 'image-converter', 'image-optimizer', 'image-exif',
-        'image-base64', 'image-analyzer', 'image-sources', 'social-scheduler'
-      ];
-      
-      if (advancedTools.includes(action) && !SEOTools.toolImageCreator) { // Check for a separated tool
-        sendResponse({ success: false, requireAdvanced: true });
-        return true;
-      }
-      
       try {
         if (window.GDI && window.GDI.ThemeEngine) {
           if (settings.themePrimary) {
-            window.GDI.ThemeEngine.applyCustomColors(settings.themePrimary, settings.themeAccent);
+            const color=(v,d)=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v:d;
+            window.GDI.ThemeEngine.applyCustomColors(color(settings.themePrimary,'#2563EB'),color(settings.themeAccent,'#F59E0B'));
           }
           if (settings.darkMode !== undefined) {
             window.GDI.ThemeEngine.set(settings.darkMode ? 'dark' : 'light', false);
@@ -103,7 +72,7 @@
           
           'blogs': () => { SEOTools.toolFindBlog(); return 'Searching blog...'; },
           'guestpost': () => { SEOTools.toolFindGuestPost(); return 'Searching guest post...'; },
-          'highlight-dofollow': () => { SEOTools.toolHighlightDoFollow(); return 'Highlighted!'; },
+          'highlight-dofollow': () => { return SEOTools.toolHighlightDoFollow() ? 'Link highlighter enabled' : 'Link highlights removed'; },
           'remove-highlights': () => { SEOTools.toolRemoveHighlights(); return 'Removed!'; },
           'keyword-density': () => { SEOTools.toolAnalyzeKeywordDensity(); return 'Density analyzed!'; },
           'serp-preview': () => { SEOTools.toolShowSerpPreview(); return 'SERP preview opened!'; },

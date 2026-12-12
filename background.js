@@ -1,9 +1,11 @@
+importScripts('tool-registry.js','tool-loader.js');
 // V10/background.js
 // GDI SEO Tools Pro - Background Service Worker v5.0
 
 let currentFavorites = [];
 let contextMenuInitialized = false;
 let isRebuildingMenu = false;
+let menuRefreshPending = false;
 
 chrome.runtime.onInstalled.addListener((details) => {
   console.log('🚀 SEO Tools Pro v5.0 - Created by SearchWorks.ph');
@@ -21,27 +23,28 @@ chrome.runtime.onInstalled.addListener((details) => {
 });
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName === 'sync' && changes.favorites) {
-    currentFavorites = changes.favorites.newValue || [];
-    rebuildContextMenu();
-  }
+  if (areaName === 'sync' && ['favorites','disabledTools','customTemplates'].some(k=>changes[k])) loadFavoritesAndCreateMenu();
 });
 
 chrome.runtime.onStartup.addListener(loadFavoritesAndCreateMenu);
 loadFavoritesAndCreateMenu();
 
 async function loadFavoritesAndCreateMenu() {
+  if(isRebuildingMenu){menuRefreshPending=true;return;}
+  isRebuildingMenu=true;
   try {
-    const result = await chrome.storage.sync.get({ favorites: [], customTemplates: {} });
-    currentFavorites = result.favorites || [];
-    await rebuildContextMenu(result.customTemplates || {});
-  } catch (error) { console.error(error); }
+    do {
+      menuRefreshPending=false;
+      const result = await chrome.storage.sync.get({favorites:[],disabledTools:[],customTemplates:{}});
+      const hidden=new Set(Array.isArray(result.disabledTools)?result.disabledTools:[]);
+      currentFavorites=[...new Set(Array.isArray(result.favorites)?result.favorites:[])].filter(x=>typeof x==='string'&&!hidden.has(x)&&(!x.startsWith('custom-')||result.customTemplates?.[x]));
+      await rebuildContextMenu(result.customTemplates||{});
+    }while(menuRefreshPending);
+  }catch(error){console.error('Could not refresh favorite menu:',error);}
+  finally{isRebuildingMenu=false;if(menuRefreshPending)loadFavoritesAndCreateMenu();}
 }
 
 async function rebuildContextMenu(customTemplates = {}) {
-  if (isRebuildingMenu) return;
-  isRebuildingMenu = true;
-
   try {
     await new Promise(resolve => chrome.contextMenus.removeAll(resolve));
     
@@ -94,23 +97,12 @@ async function rebuildContextMenu(customTemplates = {}) {
     
     contextMenuInitialized = true;
   } catch (error) { console.error('Failed to rebuild context menu:', error); } 
-  finally { isRebuildingMenu = false; }
 }
+
 
 function getToolInfo(actionId, customTemplates = {}) {
   if (actionId.startsWith('custom-') && customTemplates[actionId]) return { name: '📝 ' + customTemplates[actionId].name };
-  const toolMap = {
-    'wayback': { name: '📜 Wayback Machine' }, 'whois': { name: '🔎 WHOIS Lookup' }, 'pagespeed': { name: '🚀 PageSpeed Insights' },
-    'schema': { name: '📋 Schema Validator' }, 'richresults': { name: '✨ Rich Results Test' }, 'highlight-dofollow': { name: '✅ Highlight Do-Follow' },
-    'remove-highlights': { name: '🗑️ Remove Highlights' }, 'keyword-density': { name: '🔤 Keyword Density' }, 'serp-preview': { name: '👁️ SERP Preview' },
-    'broken-links': { name: '🚨 Broken Link Checker' }, 'robots-txt': { name: '🤖 Check robots.txt' }, 'sitemap': { name: '🗺️ Find Sitemap' },
-    'metrics': { name: '🎯 All Metrics' }, 'linkextract': { name: '🔗 Link Extractor' }, 'domainextract': { name: '🌐 Domain Extractor' },
-    'email-extract': { name: '📧 Email Extractor' }, 'social-extract': { name: '📱 Social Media Links' }, 'urlslug': { name: '🔗 URL Slug Generator' },
-    'whatsapp-link': { name: '💬 WhatsApp Link' }, 'copy-url': { name: '📋 Copy URL' }, 'copy-domain': { name: '🌐 Copy Domain' },
-    'scroll': { name: '⬇️ Scroll to Bottom' }, 'full-page-capture': { name: '📸 Full Page Capture' }, 'html-cleaner': { name: '🧹 HTML Cleaner' },
-    'auto-prospect-scraper': { name: '🤖 Auto Prospect Scraper' }
-  };
-  return toolMap[actionId] || { name: actionId.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) };
+  return ToolRegistry.get(actionId)||{name:actionId.replace(/-/g,' ')};
 }
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
@@ -118,7 +110,12 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   const tabId = tab.id;
   
   if (menuId.startsWith('fav-')) {
-    await executeToolAction(tabId, menuId.replace('fav-', ''), info);
+    const action=menuId.slice(4), prefs=await chrome.storage.sync.get({favorites:[],disabledTools:[]});
+    if(!Array.isArray(prefs.favorites)||!prefs.favorites.includes(action)||(Array.isArray(prefs.disabledTools)&&prefs.disabledTools.includes(action)))return;
+    if(/^https?:\/\//i.test(action)){await chrome.tabs.create({url:action});return;}
+    const tool=ToolRegistry.get(action);
+    if(tool?.engine==='page'){await chrome.tabs.create({url:chrome.runtime.getURL(tool.page)});return;}
+    await executeToolAction(tabId, action, info);
     return;
   }
   
@@ -127,7 +124,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     'extract-links': 'linkextract', 'highlight-dofollow': 'highlight-dofollow', 'remove-highlights': 'remove-highlights',
     'sel-urlslug': 'urlslug', 'sel-whatsapp': 'whatsapp-link', 'sel-compare': 'advanced-text-compare',
     'link-broken': 'broken-links', 'link-domain': 'domainextract', 'img-ocr': 'image-ocr',
-    'auto-featured-image': 'toolAutoFeaturedImage', 'img-download': 'image-downloader'
+    'auto-featured-image': 'auto-featured-image', 'img-download': 'image-downloader'
   };
 
   if (menuId === 'sel-search' && info.selectionText) {
@@ -136,7 +133,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   }
 
   if (menuId === 'open-popup') return chrome.action.openPopup();
-  if (menuId === 'open-settings') return chrome.runtime.openOptionsPage ? chrome.runtime.openOptionsPage() : window.open(chrome.runtime.getURL('options.html'));
+  if (menuId === 'open-settings') return chrome.tabs.create({url:chrome.runtime.getURL('settings.html')});
 
   if (actionMap[menuId]) await executeToolAction(tabId, actionMap[menuId], info);
 });
@@ -151,32 +148,10 @@ async function executeToolAction(tabId, action, contextInfo = {}) {
       contextInfo: { selectionText: contextInfo.selectionText || '', linkUrl: contextInfo.linkUrl || '', pageUrl: contextInfo.pageUrl || '', srcUrl: contextInfo.srcUrl || '' }
     };
 
-    try {
-      let response = await chrome.tabs.sendMessage(tabId, messagePayload);
-      
-      if (response && (response.requireInjection || response.requireAdvanced)) {
-         const filesToInject = [];
-         if (response.requireInjection) filesToInject.push('utils.js', 'seo-tools.js');
-         
-         // 🔥 FIX: Added 'social-scheduler'
-         const advancedTools = ['advanced-text-compare', 'image-toolkit', 'maps-scraper', 'site-structure', 'keyword-rank-tracker', 'image-ocr', 'auto-featured-image', 'inline-article-images', 'html-cleaner', 'auto-prospect-scraper', 'social-scheduler'];
-         if (advancedTools.includes(action) || response.requireAdvanced) filesToInject.push('tools-advanced.js');
-         
-         await chrome.scripting.executeScript({ target: { tabId: tabId }, files: filesToInject });
-         await new Promise(resolve => setTimeout(resolve, 50));
-         await chrome.tabs.sendMessage(tabId, messagePayload);
-      }
-    } catch (injectionError) {
-      const filesToInject = ['utils.js', 'seo-tools.js'];
-      // 🔥 FIX: Added 'social-scheduler'
-      const advancedTools = ['advanced-text-compare', 'image-toolkit', 'maps-scraper', 'site-structure', 'keyword-rank-tracker', 'image-ocr', 'auto-featured-image', 'inline-article-images', 'html-cleaner', 'auto-prospect-scraper', 'social-scheduler'];
-      if (advancedTools.includes(action)) filesToInject.push('tools-advanced.js');
-      filesToInject.push('content.js');
-      
-      await chrome.scripting.executeScript({ target: { tabId: tabId }, files: filesToInject });
-      await new Promise(resolve => setTimeout(resolve, 100));
-      await chrome.tabs.sendMessage(tabId, messagePayload);
-    }
+    const tool=ToolRegistry.get(action);
+    if(tool?.engine==='page'){await chrome.tabs.create({url:chrome.runtime.getURL(tool.page)});return;}
+    const result=await ToolLoader.launch(tabId,messagePayload);
+    if(!result?.success)throw new Error(result?.message||'Tool could not run');
   } catch (error) {
     const directUrls = {
       'wayback': () => `https://web.archive.org/web/*/${contextInfo.pageUrl}`,
@@ -243,6 +218,12 @@ async function fetchFromGroq(prompt, maxTokens, apiKey) {
 
 // Message listener
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (['crmCheckHealth','crmReminderSetup'].includes(request.action)) return;
+  if(request.action==='launchRegisteredTool'){
+    const allowed=sender.id===chrome.runtime.id&&typeof sender.url==='string'&&sender.url.split('?')[0]===chrome.runtime.getURL('popup.html');
+    if(!allowed||!Number.isInteger(request.tabId)||typeof request.payload?.action!=='string'){sendResponse({success:false,message:'Invalid launcher request'});return true;}
+    ToolLoader.launch(request.tabId,request.payload).then(sendResponse,e=>sendResponse({success:false,message:e.message}));return true;
+  }
   if (request.action === 'openUrl') {
     chrome.tabs.create({ url: request.url });
     sendResponse({ success: true });
@@ -491,3 +472,33 @@ try {
 } catch (e) {
   console.log('Alarms API may not be available');
 }
+// CRM v4: reminders and explicit website checks. No credentials are sent.
+try { importScripts('database-engine.js'); } catch (error) { console.error('CRM engine unavailable',error); }
+const crmAlarm='linktool-crm-followups';
+function crmSetupAlarm(){chrome.alarms.create(crmAlarm,{periodInMinutes:60});}
+chrome.runtime.onInstalled.addListener(crmSetupAlarm);
+chrome.runtime.onStartup.addListener(crmSetupAlarm);
+chrome.alarms.onAlarm.addListener(async alarm=>{
+  if(alarm.name!==crmAlarm||!globalThis.CRMEngine)return;
+  try{const prefs=await chrome.storage.local.get(['crmReminderEnabled','crmReminderDate']);if(!prefs.crmReminderEnabled||!await chrome.permissions.contains({permissions:['notifications']}))return;
+    const now=new Date(),today=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+    if(prefs.crmReminderDate===today)return;
+    const due=(await CRMEngine.getAll('tasks')).filter(t=>t.status!=='Done'&&/^\d{4}-\d{2}-\d{2}$/.test(t.due||'')&&t.due<=today);
+    if(due.length){await chrome.notifications.create('crm-followup-daily',{type:'basic',iconUrl:'icons/icon-128.png',title:'Linktool CRM follow-ups',message:`${due.length} follow-up task(s) due or overdue. Open CRM to review.`});await chrome.storage.local.set({crmReminderDate:today});}
+  }catch(e){console.warn('CRM reminders:',e.message);}
+});
+chrome.runtime.onMessage.addListener((request,sender,sendResponse)=>{
+  if(!['crmCheckHealth','crmReminderSetup'].includes(request.action))return;
+  if(sender.id!==chrome.runtime.id||sender.url!==chrome.runtime.getURL('database.html')){sendResponse({success:false,error:'CRM page only'});return;}
+  if(request.action==='crmReminderSetup'){crmSetupAlarm();sendResponse({success:true});return;}
+  (async()=>{try{
+    const validate=raw=>{const u=new URL(raw);if(!['https:','http:'].includes(u.protocol)||u.username||u.password||u.port||!CRMEngine.domain(u.hostname)||/^(?:localhost|\d|\[)/i.test(u.hostname)||/\.(?:local|internal|localhost|test|invalid)$/i.test(u.hostname))throw Error('Use a public HTTP(S) website URL without credentials or a custom port');return u;};
+    const url=validate(request.url),target=request.target?validate(request.target):null;
+    const res=await fetch(url.href,{credentials:'omit',redirect:'manual',signal:AbortSignal.timeout(12000),cache:'no-store'});
+    if(res.type==='opaqueredirect'||res.status>=300&&res.status<400){sendResponse({success:true,result:'Redirect — check final URL manually'});return;}
+    if(!target||!res.ok){sendResponse({success:true,result:`HTTP ${res.status}${res.ok?' · reachable':''}`});return;}
+    const reader=res.body?.getReader();if(!reader)throw Error('No response body');let html='',bytes=0;const decoder=new TextDecoder();while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>2000000){await reader.cancel();sendResponse({success:true,result:'Page exceeds 2 MB check limit; backlink status unknown'});return;}html+=decoder.decode(value,{stream:true});}html+=decoder.decode();
+    let found=false;for(const match of html.matchAll(/<a\b[^>]*?\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)){try{const link=new URL((match[1]||match[2]||match[3]).replace(/&amp;/g,'&'),url);link.hash='';target.hash='';if(link.href===target.href){found=true;break;}}catch{}}
+    sendResponse({success:true,result:`HTTP ${res.status} · ${found?'Matching href found':'Matching href not found in fetched HTML (not rendered)'}`});
+  }catch(e){sendResponse({success:false,error:e.message||String(e)});}})();return true;
+});

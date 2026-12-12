@@ -404,48 +404,68 @@
     .toast.warning { border-left-color: var(--warning); }
     .toast .toast-icon { font-size: 14px; }
   </style>
+  <link rel="stylesheet" href="database.css">
+<link rel="stylesheet" href="workspace-studio.css">
+<script src="workspace-studio.js" defer></script>
+<link rel="stylesheet" href="database-agency.css">
+<link rel="stylesheet" href="database-command.css">
 </head>
-<body>
+<body class="ws-studio ws-database">
 
   <div class="app-shell">
     
     <!-- ==================== LEFT SIDEBAR ==================== -->
     <aside class="sidebar">
       <div class="sidebar-header">
-        <div class="app-logo">🗄️</div>
+        <div class="app-logo" aria-hidden="true"><svg class="ws-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg></div>
         <div>
-          <h1>Linktool <br><span>CRM</span></h1>
-          <div class="sidebar-subtitle">Intelligence Suite</div>
+          <h1>Linktool <span>CRM</span></h1>
+          <div class="sidebar-subtitle">Agency workspace · 5.3</div>
         </div>
       </div>
 
-      <nav class="sidebar-nav" id="tabNav" role="tablist" aria-label="Main Navigation">
-        <button class="nav-tab active" data-tab="db" role="tab" aria-selected="true" aria-controls="viewDB">
+      <nav class="sidebar-nav" id="tabNav" aria-label="Main Navigation">
+<button class="crm-nav" data-crm="overview">▦ Overview</button>
+<details class="command-nav-group" data-group="0" open><summary>Websites & research<span class="command-chevron" aria-hidden="true"></span></summary><div class="command-nav-items"><button class="crm-nav" data-crm="profiles">Master database</button>
+<button class="nav-tab active agency-legacy-master" data-tab="db" role="tab" aria-selected="true" aria-controls="viewDB">
           <span class="icon">📊</span> Master DB <span class="tab-badge" id="badgeDB">0</span>
         </button>
-        <button class="nav-tab" data-tab="approved" role="tab" aria-selected="false" aria-controls="viewApproved">
-          <span class="icon">✅</span> Approved <span class="tab-badge" id="badgeApproved">0</span>
-        </button>
-        <button class="nav-tab" data-tab="outreached" role="tab" aria-selected="false" aria-controls="viewOutreached">
-          <span class="icon">📨</span> Outreached <span class="tab-badge" id="badgeOutreached">0</span>
-        </button>
-        <button class="nav-tab" data-tab="closedDeals" role="tab" aria-selected="false" aria-controls="viewClosedDeals">
-          <span class="icon">🤝</span> Closed Deals <span class="tab-badge" id="badgeClosedDeals">0</span>
-        </button>
-        <button class="nav-tab" data-tab="pbn" role="tab" aria-selected="false" aria-controls="viewPBN">
+<button class="crm-nav" data-crm="prospects">Client prospect matching</button>
+<button class="nav-tab" data-tab="pbn" role="tab" aria-selected="false" aria-controls="viewPBN">
           <span class="icon">🏴</span> Blacklist <span class="tab-badge" id="badgePBN">0</span>
         </button>
+</div></details>
+<details class="command-nav-group" data-group="1"><summary>Outreach & delivery<span class="command-chevron" aria-hidden="true"></span></summary><div class="command-nav-items"><button class="nav-tab" data-tab="approved" role="tab" aria-selected="false" aria-controls="viewApproved">
+          <span class="icon">✅</span> Approved <span class="tab-badge" id="badgeApproved">0</span>
+        </button>
+<button class="nav-tab" data-tab="outreached" role="tab" aria-selected="false" aria-controls="viewOutreached">
+          <span class="icon">📨</span> Outreached <span class="tab-badge" id="badgeOutreached">0</span>
+        </button>
+<button class="crm-nav" data-crm="negotiations">↔ Negotiations</button>
+<button class="nav-tab" data-tab="closedDeals" role="tab" aria-selected="false" aria-controls="viewClosedDeals">
+          <span class="icon">🤝</span> Closed Deals <span class="tab-badge" id="badgeClosedDeals">0</span>
+        </button>
+<button class="crm-nav" data-crm="tasks">◷ Follow-ups</button>
+<button class="crm-nav" data-crm="pipeline">Campaign pipeline</button>
+<button class="crm-nav" data-crm="placements">Backlink manager</button>
+</div></details>
+<details class="command-nav-group" data-group="2"><summary>Clients & finance<span class="command-chevron" aria-hidden="true"></span></summary><div class="command-nav-items"><button class="crm-nav" data-crm="clients">♙ Clients</button>
+<button class="crm-nav" data-crm="budgets">Client budgets</button>
+</div></details>
+<details class="command-nav-group" data-group="3"><summary>Data connections<span class="command-chevron" aria-hidden="true"></span></summary><div class="command-nav-items"><button class="crm-nav" data-crm="sync">Connected sheets</button>
+<button class="crm-nav" data-crm="import">⇧ Import center</button>
+</div></details>
+<details class="command-nav-group" data-group="4"><summary>Administration<span class="command-chevron" aria-hidden="true"></span></summary><div class="command-nav-items"><button class="crm-nav" data-crm="activity">≡ Activity log</button>
+<button class="crm-nav" data-crm="trash">Trash & recovery</button>
+<button class="crm-nav" data-crm="duplicates">Duplicate review</button>
+<button class="crm-nav" data-crm="backups">▣ Backup center</button>
+</div></details>
       </nav>
 
       <div class="sidebar-footer">
+<div id="crmSyncState">Preparing local index…</div>
         <button class="btn btn-secondary btn-sm" id="btnRefreshData" style="width: 100%; justify-content: flex-start;">
-          🔄 Sync Data
-        </button>
-        <button class="btn btn-secondary btn-sm" id="btnRestoreBackup" style="width: 100%; justify-content: flex-start; color: var(--warning-dark);">
-          ⏪ Restore Backup
-        </button>
-        <button class="btn btn-secondary btn-sm" id="btnWipeData" style="width: 100%; justify-content: flex-start; color: var(--error);">
-          🗑️ Factory Reset
+          ↻ Refresh data
         </button>
       </div>
     </aside>
@@ -455,67 +475,19 @@
       
       <!-- TOP BAR -->
       <header class="top-bar">
+        <button id="crmNavToggle" class="btn btn-secondary crm-nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="true">☰</button>
+        <div class="crm-breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong id="crmCurrentPage">Overview</strong></div>
         <div class="global-search">
-          <span class="search-icon">🔍</span>
-          <input type="text" id="globalSearch" placeholder="Search data or use filters (e.g. price:>50)..." aria-label="Global Search">
+          <span class="search-icon"><svg class="ws-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span>
+          <input type="text" id="globalSearch" placeholder="Search websites…" aria-label="Global Search">
           <span class="search-shortcut">⌘K</span>
-        </div>
-        <div class="top-actions">
-          <button class="btn btn-secondary btn-sm" id="btnExportAll" aria-label="Export All Databases">📤 Export All</button>
-          <button class="btn btn-primary btn-sm" id="btnQuickAdd" aria-label="Quick Add Entry">➕ Quick Add</button>
         </div>
       </header>
 
       <!-- SCROLLABLE CONTENT -->
       <div class="content-scroll">
-        
-        <!-- STATS GRID -->
-        <section class="stats-grid" id="statsScroll" aria-label="Database Statistics">
-          <div class="stat-tile" data-tab="db">
-            <div class="stat-header">
-              <div class="stat-tile-icon" style="background: var(--primary-light); color: var(--primary-dark);">📊</div>
-              <span class="stat-tile-trend neutral">Active</span>
-            </div>
-            <div class="stat-tile-value" id="statTotal">-</div>
-            <div class="stat-tile-label">Total Indexed Domains</div>
-          </div>
-          
-          <div class="stat-tile" data-tab="approved">
-            <div class="stat-header">
-              <div class="stat-tile-icon" style="background: var(--success-light); color: var(--success-dark);">✅</div>
-              <span class="stat-tile-trend up">Ready</span>
-            </div>
-            <div class="stat-tile-value" id="statApproved">-</div>
-            <div class="stat-tile-label">Approved Targets</div>
-          </div>
-          
-          <div class="stat-tile" data-tab="outreached">
-            <div class="stat-header">
-              <div class="stat-tile-icon" style="background: var(--info-light); color: var(--info-dark);">📨</div>
-              <span class="stat-tile-trend neutral">Pending</span>
-            </div>
-            <div class="stat-tile-value" id="statOutreached">-</div>
-            <div class="stat-tile-label">Outreached Sites</div>
-          </div>
-          
-          <div class="stat-tile" data-tab="closedDeals">
-            <div class="stat-header">
-              <div class="stat-tile-icon" style="background: var(--purple-light); color: var(--purple-dark);">🤝</div>
-              <span class="stat-tile-trend up">Won</span>
-            </div>
-            <div class="stat-tile-value" id="statClosedDeals">-</div>
-            <div class="stat-tile-label">Closed Deals</div>
-          </div>
-          
-          <div class="stat-tile">
-            <div class="stat-header">
-              <div class="stat-tile-icon" style="background: var(--success-light); color: var(--success-dark);">💰</div>
-              <span class="stat-tile-trend neutral">Avg</span>
-            </div>
-            <div class="stat-tile-value" id="statAvgPrice">$0</div>
-            <div class="stat-tile-label">Historical Post Price</div>
-          </div>
-        </section>
+<section id="crmWorkspace" hidden aria-label="CRM workspace"></section>
+<div id="crmLegacyHeading" class="crm-page-head crm-legacy-head" hidden></div>
 
         <!-- DYNAMIC BULK ACTION BAR -->
         <div class="bulk-action-bar" id="bulkActionBar" aria-live="polite">
@@ -533,31 +505,9 @@
 
         <!-- ==================== MASTER DB VIEW ==================== -->
         <div class="view-panel active" id="viewDB" role="tabpanel">
-          
-          <details class="import-accordion">
-            <summary>📥 Import Master Data</summary>
-            <div class="import-accordion-content">
-              <div class="import-zone" id="importZoneDB" tabindex="0" role="button">
-                <div class="icon">📁</div>
-                <div class="text">Drop CSV file here or click to browse</div>
-                <input type="file" id="fileInputDB" accept=".csv,.txt" style="display: none;">
-              </div>
-              <div style="display: flex; flex-direction: column;">
-                <textarea id="textInputDB" class="uniform-textarea" rows="4" placeholder="Paste tab or comma-separated data here...&#10;Format: domain.com, 150, ClientName, Date"></textarea>
-                <button class="btn btn-primary btn-sm" style="margin-top: 12px;" id="btnProcessDB">💾 Process Raw Data</button>
-              </div>
-            </div>
-          </details>
 
           <div class="table-wrapper">
             <div class="table-toolbar">
-              <select id="sortFilterDB" aria-label="Sort Database">
-                <option value="domain-asc">Sort: Domain (A → Z)</option>
-                <option value="domain-desc">Sort: Domain (Z → A)</option>
-                <option value="price-asc">Sort: Price (Low → High)</option>
-                <option value="price-desc">Sort: Price (High → Low)</option>
-                <option value="date-desc">Sort: Date (Newest First)</option>
-              </select>
               <select id="clientFilterDB" aria-label="Filter by Client">
                 <option value="">Filter: All Clients</option>
               </select>
@@ -566,11 +516,11 @@
                 <span style="color: var(--text-muted); font-weight:700;">—</span>
                 <input type="number" id="priceMaxDB" placeholder="Max $" style="width: 80px;" aria-label="Maximum Price">
               </div>
-              <button class="btn btn-secondary btn-sm" id="btnExportCSV" style="margin-left: auto;">📤 Export View</button>
+              <button class="btn btn-secondary btn-sm" id="btnExportCSV" style="margin-left: auto;">Export CSV</button>
             </div>
             <div class="table-container gdi-scrollbar">
               <table id="tableDB">
-                <thead></thead>
+                <thead><tr></tr></thead>
                 <tbody></tbody>
               </table>
             </div>
@@ -597,17 +547,12 @@
 
           <div class="table-wrapper">
             <div class="table-toolbar">
-              <select id="sortFilterApproved" aria-label="Sort Approved Targets">
-                <option value="date-desc">Sort: Date Added (Newest)</option>
-                <option value="domain-asc">Sort: Domain (A → Z)</option>
-                <option value="status">Sort: Status</option>
-              </select>
               <button class="btn btn-primary btn-sm" id="btnAutoScrapeEmails">🔍 Auto-Scrape Emails</button>
-              <button class="btn btn-secondary btn-sm" id="btnExportApproved" style="margin-left: auto;">📤 Export View</button>
+              <button class="btn btn-secondary btn-sm" id="btnExportApproved" style="margin-left: auto;">Export CSV</button>
             </div>
             <div class="table-container gdi-scrollbar">
               <table id="tableApproved">
-                <thead></thead>
+                <thead><tr></tr></thead>
                 <tbody></tbody>
               </table>
             </div>
@@ -630,16 +575,11 @@
 
           <div class="table-wrapper">
             <div class="table-toolbar">
-              <select id="sortFilterOutreached" aria-label="Sort Outreached Targets">
-                <option value="date-desc">Sort: Date Sent (Newest)</option>
-                <option value="domain-asc">Sort: Domain (A → Z)</option>
-                <option value="status">Sort: Status</option>
-              </select>
-              <button class="btn btn-secondary btn-sm" id="btnExportOutreached" style="margin-left: auto;">📤 Export View</button>
+              <button class="btn btn-secondary btn-sm" id="btnExportOutreached" style="margin-left: auto;">Export CSV</button>
             </div>
             <div class="table-container gdi-scrollbar">
               <table id="tableOutreached">
-                <thead></thead>
+                <thead><tr></tr></thead>
                 <tbody></tbody>
               </table>
             </div>
@@ -662,19 +602,14 @@
 
           <div class="table-wrapper">
             <div class="table-toolbar">
-              <select id="sortFilterClosed" aria-label="Sort Deals">
-                <option value="domain-asc">Sort: Domain (A → Z)</option>
-                <option value="price-asc">Sort: Price (Low → High)</option>
-                <option value="price-desc">Sort: Price (High → Low)</option>
-              </select>
               <select id="categoryFilterClosed" aria-label="Filter by Category">
                 <option value="">Filter: All Categories</option>
               </select>
-              <button class="btn btn-secondary btn-sm" id="btnExportClosed" style="margin-left: auto;">📤 Export Revenue</button>
+              <button class="btn btn-secondary btn-sm" id="btnExportClosed" style="margin-left: auto;">Export deals CSV</button>
             </div>
             <div class="table-container gdi-scrollbar">
               <table id="tableClosed">
-                <thead></thead>
+                <thead><tr></tr></thead>
                 <tbody></tbody>
               </table>
             </div>
@@ -688,7 +623,7 @@
         <!-- ==================== PBN BLACKLIST VIEW ==================== -->
         <div class="view-panel" id="viewPBN" role="tabpanel">
           <details class="import-accordion">
-            <summary>🏴 Import Toxic Domains / PBNs</summary>
+            <summary>🏴 Import Blocked Domains / PBNs</summary>
             <div class="import-accordion-content" style="display: flex; flex-direction: column;">
               <textarea id="textInputPBN" class="uniform-textarea" rows="3" placeholder="spam-network1.com&#10;spam-network2.com"></textarea>
               <button class="btn btn-danger btn-sm" style="margin-top: 12px; align-self: flex-start;" id="btnProcessPBN">🏴 Flag Domains as Toxic</button>
@@ -697,15 +632,11 @@
 
           <div class="table-wrapper">
             <div class="table-toolbar">
-              <select id="sortFilterPBN" aria-label="Sort Blacklist">
-                <option value="domain-asc">Sort: Domain (A → Z)</option>
-                <option value="date-desc">Sort: Date Flagged (Newest)</option>
-              </select>
-              <button class="btn btn-secondary btn-sm" id="btnExportPBN" style="margin-left: auto;">📤 Export Disavow Text File (.txt)</button>
+              <button class="btn btn-secondary btn-sm" id="btnExportPBN" style="margin-left: auto;">Export disavow TXT</button>
             </div>
             <div class="table-container gdi-scrollbar">
               <table id="tablePBN">
-                <thead></thead>
+                <thead><tr></tr></thead>
                 <tbody></tbody>
               </table>
             </div>
@@ -722,6 +653,18 @@
 
   <div class="toast-container" id="toastContainer" aria-live="assertive"></div>
 
-  <script src="database.js"></script>
+  <div id="crmMessages" role="status" aria-live="polite"></div>
+<script src="database-engine.js"></script>
+<script src="database.js"></script>
+<script src="database-dashboard.js"></script>
+<script src="database-intelligence.js"></script>
+<script src="database-spreadsheet.js"></script>
+<script src="database-smart-import.js"></script>
+<script src="database-insights.js"></script>
+<script src="database-agency.js"></script>
+<script src="database-budget.js"></script>
+<script src="database-connected.js"></script>
+<script src="database-command.js"></script>
+<script src="database-workspace.js"></script>
 </body>
 </html>

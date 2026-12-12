@@ -1,50 +1,13 @@
-// V10/widget.js
-(function() {
-  if (window._swWidgetInitialized) return;
+// SEO Tools Pro — floating intelligence widget. No additional permissions or dependencies.
+(() => {
+  'use strict';
+  if (window._swWidgetInitialized || window.top !== window || !/^https?:$/.test(location.protocol)) return;
   window._swWidgetInitialized = true;
-
-  const currentHostname = window.location.hostname.replace(/^www\./, '').toLowerCase();
-  const currentFullUrl = window.location.href.toLowerCase();
-
-  // ================== WAIT FOR GDI ==================
-  const MAX_WAIT = 5000;
-  const startTime = Date.now();
-
-  function waitForGDI(cb) {
-    if (window.GDI && window.GDI.ThemeEngine && window.GDI.createModal && window.GDI.createElement) {
-      cb();
-      return;
-    }
-    if (Date.now() - startTime > MAX_WAIT) {
-      console.error('GDI Widget: GDI library failed to load.');
-      return;
-    }
-    setTimeout(() => waitForGDI(cb), 100);
-  }
-
-  waitForGDI(() => {
-    chrome.storage.sync.get({
-      enableWidget: false,
-      widgetPosition: 'top',
-      widgetScale: '1.0',
-      widgetOpacity: 100,
-      widgetSmartHide: false,
-      widgetAutoExpand: true,
-      widgetRole: 'auto',
-      widgetBlacklist: '',
-      darkMode: false,
-      themePrimary: '#2563EB',
-      themeAccent: '#F59E0B'
-    }, (syncSettings) => {
-      if (!syncSettings.enableWidget) {
-        console.log('🔒 GDI Widget: Disabled in settings.');
-        return;
-      }
-
-      // Check Blacklist
-      const userBlacklist = syncSettings.widgetBlacklist.split('\n').map(d => d.trim().toLowerCase()).filter(Boolean);
-      const BLOCKED_DOMAINS = [
-        'docs.google.com', 'sheets.google.com', 'slides.google.com', 'forms.google.com',
+  const defaults = { enableWidget: false, widgetPosition: 'top', widgetScale: '1.0', widgetOpacity: 100,
+    widgetSmartHide: false, widgetAutoExpand: true, widgetRole: 'auto', widgetBlacklist: '',
+    darkMode: false, themePrimary: '#2563EB', themeAccent: '#F59E0B', uiFont:'sans', uiDensity:'comfortable', uiAnimations:'standard', disabledTools: [] };
+  const builtIn = [
+'docs.google.com', 'sheets.google.com', 'slides.google.com', 'forms.google.com',
         'drive.google.com', 'mail.google.com', 'gmail.com', 'youtube.com', 'facebook.com',
         'fb.com', 'instagram.com', 'twitter.com', 'x.com', 'linkedin.com', 'reddit.com',
         'pinterest.com', 'tiktok.com', 'whatsapp.com', 'web.whatsapp.com', 'telegram.org',
@@ -56,327 +19,304 @@
         'perplexity.ai', 'netflix.com', 'hulu.com', 'disneyplus.com', 'spotify.com',
         'twitch.tv', 'bankofamerica.com', 'chase.com', 'wellsfargo.com', 'paypal.com',
         'stripe.com', 'google.com/maps', 'maps.google.com',
-        'ahrefs.com', 'websiteseochecker.com', 'link-tool.searchworks.ph', ...userBlacklist
-      ];
-
-      const isBlocked = BLOCKED_DOMAINS.some(domain => {
-        if (currentHostname === domain) return true;
-        if (currentHostname.endsWith('.' + domain)) return true;
-        if (currentFullUrl.includes(domain + '/')) {
-          if (domain === 'google.com' && 
-              (currentFullUrl.includes('/maps') || currentFullUrl.includes('/docs') || 
-               currentFullUrl.includes('/sheets') || currentFullUrl.includes('/slides') || 
-               currentFullUrl.includes('/forms') || currentFullUrl.includes('/drive') || 
-               currentFullUrl.includes('/mail') || currentFullUrl.includes('/calendar') || 
-               currentFullUrl.includes('/meet'))) return true;
-          return true;
-        }
-        return false;
-      });
-
-      if (isBlocked) {
-        console.log('🔒 GDI Widget: Domain is on blacklist.');
-        return;
-      }
-
-      if (syncSettings.widgetRole === 'auto') {
-        chrome.storage.local.get({ userRole: 'link-builder' }, (localRes) => {
-          initializeWidget(syncSettings, localRes.userRole);
-        });
-      } else {
-        initializeWidget(syncSettings, syncSettings.widgetRole);
-      }
-    });
-  });
-
-  // ================== WIDGET REMOVAL ==================
-  window._gdiRemoveWidget = function() {
-    const host = document.getElementById('gdi-mini-widget-host');
-    if (host) host.remove();
-    const shiftStyle = document.getElementById('gdi-page-shift-style');
-    if (shiftStyle) shiftStyle.remove();
-    document.documentElement.classList.remove('gdi-dock-active');
-  };
-
-  // ================== SETTINGS CHANGE LISTENER ==================
-  let refreshTimeout = null;
-
-  if (!window._swWidgetSettingsListenerAttached) {
-    window._swWidgetSettingsListenerAttached = true;
-    
-    chrome.storage.onChanged.addListener((changes, area) => {
-      const relevantKeys = ['enableWidget', 'widgetPosition', 'widgetScale', 'widgetOpacity', 'widgetSmartHide', 'widgetAutoExpand', 'widgetRole', 'widgetBlacklist', 'darkMode', 'themePrimary', 'themeAccent'];
-      const hasRelevantChange = Object.keys(changes).some(key => relevantKeys.includes(key));
-      
-      if (!hasRelevantChange) return;
-      
-      clearTimeout(refreshTimeout);
-      refreshTimeout = setTimeout(() => {
-        if (window._gdiRemoveWidget) window._gdiRemoveWidget();
-        
-        chrome.storage.sync.get({
-          enableWidget: false,
-          widgetPosition: 'top',
-          widgetScale: '1.0',
-          widgetOpacity: 100,
-          widgetSmartHide: false,
-          widgetAutoExpand: true,
-          widgetRole: 'auto',
-          widgetBlacklist: '',
-          darkMode: false,
-          themePrimary: '#2563EB',
-          themeAccent: '#F59E0B'
-        }, (syncSettings) => {
-          if (!syncSettings.enableWidget) return;
-          
-          const userBlacklist = syncSettings.widgetBlacklist.split('\n').map(d => d.trim().toLowerCase()).filter(Boolean);
-          const isBlocked = userBlacklist.some(domain => currentHostname === domain || currentHostname.endsWith('.' + domain) || currentFullUrl.includes(domain + '/'));
-          if(isBlocked) return;
-
-          if (syncSettings.widgetRole === 'auto') {
-            chrome.storage.local.get({ userRole: 'link-builder' }, (localRes) => {
-              initializeWidget(syncSettings, localRes.userRole);
-            });
-          } else {
-            initializeWidget(syncSettings, syncSettings.widgetRole);
-          }
-        });
-      }, 300);
+        'ahrefs.com', 'websiteseochecker.com', 'link-tool.searchworks.ph'
+  ];
+  const crmKeys = ['linktoolDB', 'pbnBlacklist', 'approvedSites', 'outreachedSites', 'closedDeals'];
+  let active = null, revision = 0, refreshTimer, settings = {...defaults}, userRole = 'link-builder';
+  let previousRoute = location.href, autoOpened = false, ready = false;
+  const cleanHost = value => { const raw=String(value||'').trim(); if(!raw)return ''; try {const u=new URL(raw.includes('://')?raw:'https://'+raw); return /^https?:$/.test(u.protocol)?u.hostname.toLowerCase().replace(/^www\./,'').replace(/\.$/,''):'';}catch{return '';} };
+  const safeColor = (v, fallback) => /^#[\da-f]{6}$/i.test(v) ? v : fallback;
+  const asList = value => Array.isArray(value) ? value : [];
+  const domainOf = item => cleanHost(typeof item === 'string' ? item : item?.domain);
+  function excluded() {
+    const host = cleanHost(location.hostname);
+    const custom = String(settings.widgetBlacklist || '').split(/\r?\n/);
+    return [...builtIn, ...custom].some(raw => {
+      let rule = raw.trim().replace(/^https?:\/\//i, '').replace(/^\*\./, '');
+      if (!rule || /\s/.test(rule)) return false;
+      try {
+        const u = new URL('https://' + rule), domain = cleanHost(u.hostname);
+        const path = u.pathname.replace(/\/+$/, '');
+        return (host === domain || host.endsWith('.' + domain)) &&
+          (!path || location.pathname === path || location.pathname.startsWith(path + '/'));
+      } catch { return false; }
     });
   }
-
-  // ================== MAIN WIDGET ==================
-  function initializeWidget(syncSettings, effectiveRole) {
-    const GDI = window.GDI;
-    
-    const widgetPosition = syncSettings.widgetPosition || 'top';
-    const widgetScale = syncSettings.widgetScale || '1.0';
-    const widgetOpacity = (syncSettings.widgetOpacity !== undefined ? syncSettings.widgetOpacity : 100) / 100;
-    const widgetSmartHide = syncSettings.widgetSmartHide || false;
-    const widgetAutoExpand = syncSettings.widgetAutoExpand !== false;
-    
-    const currentRole = effectiveRole || 'link-builder';
-    const currentDomain = window.location.hostname.replace(/^www\./, '');
-    const primaryColor = syncSettings.themePrimary || '#2563EB';
-    const isDark = syncSettings.darkMode || false;
-    
-    let isPbn = false;
-    let isApproved = false;
-    let isOutreached = false;
-    let clientName = '';
-    let displayPrice = '-';
-    let history = null;
-    let hasAutoExpanded = false;
-
-    // ─── Page Shift Logic ───
-    let shiftStyle = document.getElementById('gdi-page-shift-style');
-    if (!shiftStyle) {
-      shiftStyle = document.createElement('style');
-      shiftStyle.id = 'gdi-page-shift-style';
-      document.head.appendChild(shiftStyle);
+  function unmount() {
+    if (!active) return;
+    const view = active; active = null;
+    view.controller.abort(); view.closeModal?.(); view.host?.remove(); view.shift?.remove();
+    document.documentElement.classList.remove('gdi-dock-active');
+  }
+  window._gdiRemoveWidget = () => { clearTimeout(refreshTimer); ++revision; unmount(); };
+  async function mount(id) {
+    if (!ready || id !== revision || !settings.enableWidget || excluded()) return;
+    const role = (settings.widgetRole === 'auto' ? userRole : settings.widgetRole) === 'senior-seo' ? 'senior-seo' : 'link-builder';
+    try {
+      const prefs = await chrome.storage.local.get(['widgetMinimized', ...crmKeys]);
+      if (id !== revision || !document.body || !window.GDI?.createModal) return;
+      active = { controller: new AbortController() };
+      initializeWidget({...settings}, role, prefs, active);
+    } catch (err) { if (id === revision) { unmount(); console.warn('SEO widget could not mount:', err.message); } }
+  }
+  function rebuild(delay = 0) {
+    clearTimeout(refreshTimer); const id = ++revision; unmount();
+    if (ready && settings.enableWidget && !excluded()) refreshTimer = setTimeout(() => mount(id), delay);
+  }
+  function onRoute() {
+    if (location.href === previousRoute) return;
+    previousRoute = location.href; autoOpened = false; rebuild(100);
+  }
+  window.navigation?.addEventListener('currententrychange', onRoute);
+  window.addEventListener('popstate', onRoute); window.addEventListener('hashchange', onRoute);
+  // Subscribe before reading storage. Preserve events received while the initial read is pending.
+  const initialChanges = new Set();
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'sync') {
+      const keys = Object.keys(changes).filter(k => Object.hasOwn(defaults, k));
+      if (!keys.length) return;
+      for (const k of keys) { settings[k] = changes[k].newValue ?? defaults[k]; if (!ready) initialChanges.add(k); }
+      // Pure appearance changes should not close a pitch draft or repeat HTTP probes.
+      if (active?.applyTheme && keys.every(k => ['darkMode','themePrimary','themeAccent','uiFont','uiDensity','uiAnimations','disabledTools'].includes(k))) {
+        active.applyTheme(); active.applyTools?.(); return;
+      }
+      if (keys.includes('enableWidget') || keys.includes('widgetRole')) autoOpened = false;
+      rebuild(40);
+    } else if (area === 'local') {
+      if (changes.userRole) {
+        userRole = changes.userRole.newValue || 'link-builder'; if (!ready) initialChanges.add('userRole');
+        if (settings.widgetRole === 'auto') { autoOpened = false; rebuild(); return; }
+      }
+      if (crmKeys.some(k => changes[k]) || changes.widgetMinimized) {
+        if (active?.applyLocal) active.applyLocal(changes);
+        else if (ready && settings.enableWidget) rebuild(); // invalidate an older pending snapshot
+      }
     }
-    
+  });
+  Promise.all([chrome.storage.sync.get(defaults), chrome.storage.local.get({userRole: 'link-builder'})])
+    .then(([sync, local]) => {
+      for (const k of Object.keys(defaults)) if (!initialChanges.has(k)) settings[k] = sync[k];
+      if (!initialChanges.has('userRole')) userRole = local.userRole;
+      ready = true; rebuild();
+    }).catch(err => console.warn('SEO widget settings unavailable:', err.message));
+  // Browser-side Googlebot estimate: specific groups override wildcard groups;
+  // combine repeated groups and choose the longest matching rule, preferring Allow on ties.
+  function googlebotRule(text, requestPath) {
+    const groups = []; let group = null;
+    for (const raw of text.split(/\r\n?|\n/)) {
+      const m = raw.split('#', 1)[0].trim().match(/^([^:]+):\s*(.*)$/); if (!m) continue;
+      const kind = m[1].trim().toLowerCase(), path = m[2].trim();
+      if (kind === 'user-agent') {
+        if (!group || group.started) { group = {agents:[], rules:[], started:false}; groups.push(group); }
+        group.agents.push(path.toLowerCase());
+      } else if (group && (kind === 'allow' || kind === 'disallow')) {
+        group.started = true; if (path && (path[0] === '/' || path[0] === '*')) group.rules.push({kind,path});
+      }
+    }
+    const normalize = s => s.replace(/[^\x00-\x7f]+/gu, v => encodeURIComponent(v)).replace(/%([\da-f]{2})/gi, (v, hex) => {
+      const c = String.fromCharCode(parseInt(hex,16)); return /[a-z\d._~-]/i.test(c) ? c : v.toUpperCase();
+    });
+    const path = normalize(requestPath);
+    // Match '*' as literal-separated segments rather than building regexes from remote text.
+    function matches(rule) {
+      const end = rule.endsWith('$'); const pattern = end ? rule.slice(0,-1) : rule;
+      const parts = pattern.split('*'); if (parts.length === 1) return end ? path === pattern : path.startsWith(pattern);
+      const first = parts.shift(), last = parts.pop(); if (!path.startsWith(first)) return false;
+      let pos = first.length;
+      for (const part of parts) { if (!part) continue; const n = path.indexOf(part,pos); if (n < 0) return false; pos = n + part.length; }
+      return end ? path.endsWith(last) && path.length - last.length >= pos : path.indexOf(last,pos) >= 0;
+    }
+    const selected = groups.some(g => g.agents.includes('googlebot')) ? 'googlebot' : '*';
+    let best = null, bestLength = -1;
+    for (const g of groups) if (g.agents.includes(selected)) for (const rule of g.rules) {
+      const pattern = normalize(rule.path), len = pattern.length;
+      if ((len > bestLength || len === bestLength && rule.kind === 'allow') && matches(pattern)) { best = rule; bestLength = len; }
+    }
+    return best;
+  }
+
+  function initializeWidget(syncSettings, currentRole, prefs, view) {
+    const GDI = window.GDI, signal = view.controller.signal;
+    const currentDomain = cleanHost(location.hostname);
+    const widgetPosition = syncSettings.widgetPosition === 'bottom' ? 'bottom' : 'top';
+    const widgetScale = [0.85,1,1.15].includes(+syncSettings.widgetScale) ? +syncSettings.widgetScale : 1;
+    const widgetOpacity = Math.max(30, Math.min(100, Number(syncSettings.widgetOpacity) || 100)) / 100;
+    const widgetSmartHide = !!syncSettings.widgetSmartHide, widgetAutoExpand = !!syncSettings.widgetAutoExpand;
+    const primaryColor = safeColor(syncSettings.themePrimary, defaults.themePrimary), isDark = !!syncSettings.darkMode;
+    const esc = v => GDI.escapeHtml(String(v ?? ''));
+    const urlLink = (value, color) => {
+      const label = esc(value);
+      try { const url = new URL(value); if (/^https?:$/.test(url.protocol))
+        return `<a href="${esc(url.href)}" rel="noopener noreferrer" target="_blank" style="color:${color}">${label}</a>`;
+      } catch { /* non-web or malformed resource: text only */ }
+      return label;
+    };
+    const icons = {
+      brand:'<path d="M4 19V5m0 14h16M8 15v-5m4 5V6m4 9v-7"/>', database:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/>',
+      link:'<path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/>',
+      eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+      mail:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>',
+      price:'<path d="M12 2v20m5-15H9a3 3 0 0 0 0 6h6a3 3 0 0 1 0 6H7"/>',
+      send:'<path d="m3 3 18 9-18 9 4-9-4-9Zm4 9h14"/>',shield:'<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6zM9 9l6 6m0-6-6 6"/>',
+      audit:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 10l2 2 5-5M8 16h8"/>',
+      refresh:'<path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/>',
+      minimize:'<path d="M5 12h14"/>',expand:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>'};
+    const icon = name => `<svg class="w-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]||icons.brand}</svg>`;
+    const button = (id,name,label,desc=label) => `<button type="button" id="${id}" class="icon-btn" title="${esc(desc)}" aria-label="${esc(desc)}">${icon(name)}<span>${esc(label)}</span></button>`;
+    const openModal = (title, content, opts = {}) => {
+      autoOpened = true;
+      const opener = shadow.activeElement;
+      view.closeModal?.();
+      const {icon: ignoredIcon, renderTo: ignoredRoot, ...rest} = opts;
+      const dialog = GDI.createModal(title.replace(/^[^\p{L}\p{N}]+/u,''), content, {...rest, renderTo: GDI.ShadowRoot, onClose() {
+        if (view.closeModal === dialog.close) { view.closeModal = null; if (!signal.aborted) opener?.focus({preventScroll:true}); }
+      }});
+      view.closeModal = dialog.close;
+      return dialog;
+    };
+    const copy = async text => {
+      let ok = false;
+      try { await navigator.clipboard.writeText(text); ok = true; } catch { /* keep fallback data inside this shadow root */
+        const before = shadow.activeElement, el = document.createElement('textarea');
+        el.value = text; el.style.cssText = 'position:fixed;left:-9999px'; shadow.append(el);
+        try { el.select(); ok = document.execCommand('copy'); } catch { ok = false; } finally { el.remove(); before?.focus(); }
+      }
+      GDI.showNotification(ok ? 'Copied to clipboard.' : 'Copy failed. Select the text and copy it manually.', ok ? 'success' : 'error');
+    };
+    // Chrome callback failures otherwise look like successful CRM writes.
+    const storageFailed = () => {
+      const err = chrome.runtime.lastError;
+      if (err && !signal.aborted) GDI.showNotification('Storage unavailable: ' + err.message, 'error');
+      return !!err || signal.aborted;
+    };
+    let isPbn, isApproved, isOutreached, clientName, displayPrice, history, closedDeal, domainClosedDeals;
+    const shiftStyle = view.shift = document.createElement('style'); shiftStyle.id = 'gdi-page-shift-style';
+    document.head.append(shiftStyle);
     const togglePageShift = (isMinimized, isHiddenByScroll = false) => {
       const prop = widgetPosition === 'top' ? 'margin-top' : 'margin-bottom';
       // If hidden by scroll, we remove the margin to slide page back naturally
-      const marginSize = (isMinimized || isHiddenByScroll) ? '0' : `calc(56px * ${widgetScale})`;
+      const dockHeight = Math.ceil(view.dockHeight || 64 * widgetScale);
+      const marginSize = (isMinimized || isHiddenByScroll) ? '0' : `${dockHeight}px`;
       shiftStyle.textContent = `
         html.gdi-dock-active { 
           ${prop}: ${marginSize} !important; 
-          transition: ${prop} 0.3s ease; 
+          transition: none; 
         }
       `;
       document.documentElement.classList.toggle('gdi-dock-active', !isMinimized && !isHiddenByScroll);
     };
-
-    // ================== ENHANCED INDEXABILITY CHECKER ==================
-    const checkIndexability = async () => {
-      const result = {
-        isIndexable: true, isNoindex: false, isNofollow: false,
-        noarchive: false, nosnippet: false, noimageindex: false,
-        notranslate: false, unavailable_after: null, maxSnippet: null,
-        maxImagePreview: null, maxVideoPreview: null, indexIfEmbedded: false,
-        metaRobotsFound: false, metaRobotsTag: null, metaGooglebotTag: null,
-        metaBingbotTag: null, metaSlurpTag: null, metaMsnbotTag: null,
-        metaDuckDuckBotTag: null, metaBaiduspiderTag: null, metaYandexTag: null,
-        xRobotsTag: null, xRobotsTagChecked: false,
-        canonicalUrl: null, canonicalSelfReferencing: null, canonicalCrossDomain: null,
-        robotsTxtDisallowed: false, robotsTxtChecked: false, robotsTxtRules: [],
-        hasMetaRefresh: false, hasJsRedirect: false, metaRefreshUrl: null,
-        hasContent: false, wordCount: 0, contentQualityScore: 0,
-        hasTrackingParams: false, hasSessionId: false, hasPaginationParams: false,
-        hasSortingParams: false, urlLength: 0, urlDepth: 0,
-        directivesText: '', issues: [], warnings: [], score: 100
+    // One snapshot per mounted page. Recheck invalidates the instance and cancels in-flight I/O.
+    let auditPromise, lastAudit;
+    const checkIndexability = () => auditPromise ||= collectAudit().then(r => (lastAudit = r));
+    async function collectAudit() {
+      const page = new URL(location.href); page.hash = '';
+      const r = { score: 100, issues: [], warnings: [], isNoindex: false, isNofollow: false,
+        canonicalUrl: null, canonicalSelfReferencing: null, canonicalCrossDomain: false,
+        hasMetaRefresh: false, metaRefreshUrl: '', robotsTxtChecked: false, robotsTxtDisallowed: false,
+        robotsText: 'Not verified', xRobotsTagChecked: false, xRobotsTag: '', httpStatus: null,
+        directivesText: '', indexState: 'UNKNOWN', reason: '', checkedAt: new Date().toISOString() };
+      const directives = new Set(), evidence = [], note = (msg, n, critical = false) => {
+        (critical ? r.issues : r.warnings).push(msg); r.score -= n;
       };
-
-      const metaTags = document.querySelectorAll('meta[name], meta[property]');
-      
-      metaTags.forEach(meta => {
-        const name = (meta.getAttribute('name') || meta.getAttribute('property') || '').toLowerCase();
-        const content = (meta.getAttribute('content') || '').toLowerCase();
-        
-        if (name === 'robots' || name === 'googlebot' || name === 'bingbot' || 
-            name === 'slurp' || name === 'msnbot' || name === 'duckduckbot' ||
-            name === 'baiduspider' || name === 'yandex') {
-          
-          result.metaRobotsFound = true;
-          
-          if (name === 'robots') result.metaRobotsTag = content;
-          if (name === 'googlebot') result.metaGooglebotTag = content;
-          if (name === 'bingbot') result.metaBingbotTag = content;
-          if (name === 'slurp') result.metaSlurpTag = content;
-          if (name === 'msnbot') result.metaMsnbotTag = content;
-          if (name === 'duckduckbot') result.metaDuckDuckBotTag = content;
-          if (name === 'baiduspider') result.metaBaiduspiderTag = content;
-          if (name === 'yandex') result.metaYandexTag = content;
-          
-          const directives = content.split(/[\s,]+/);
-          
-          directives.forEach(directive => {
-            const clean = directive.trim();
-            if (clean === 'noindex') { result.isNoindex = true; result.isIndexable = false; result.score -= 50; result.issues.push('Meta robots tag contains "noindex" directive'); }
-            if (clean === 'nofollow') { result.isNofollow = true; result.score -= 10; result.warnings.push('Meta robots tag contains "nofollow" directive'); }
-            if (clean === 'noarchive') { result.noarchive = true; result.score -= 5; result.warnings.push('Meta robots tag contains "noarchive" directive'); }
-            if (clean === 'nosnippet') { result.nosnippet = true; result.score -= 10; result.issues.push('Meta robots tag contains "nosnippet" - prevents rich snippets'); }
-            if (clean === 'noimageindex') { result.noimageindex = true; result.score -= 5; result.warnings.push('Meta robots tag contains "noimageindex" directive'); }
-            if (clean === 'notranslate') { result.notranslate = true; }
-            if (clean.startsWith('max-snippet:')) { const val = parseInt(clean.split(':')[1]); result.maxSnippet = isNaN(val) ? null : val; }
-            if (clean.startsWith('max-image-preview:')) { result.maxImagePreview = clean.split(':')[1].trim(); }
-            if (clean.startsWith('max-video-preview:')) { const val = parseInt(clean.split(':')[1]); result.maxVideoPreview = isNaN(val) ? null : val; }
-            if (clean.startsWith('unavailable_after:')) { result.unavailable_after = clean.split(':').slice(1).join(':').trim(); result.score -= 20; result.issues.push(`Page set to expire: ${result.unavailable_after}`); }
-            if (clean === 'indexifembedded') { result.indexIfEmbedded = true; result.warnings.push('Page uses "indexifembedded" - may not be indexed standalone'); }
-          });
-        }
+      const expiry = [];
+      const record = value => {
+        const text = String(value);
+        const date = text.match(/unavailable_after\s*:\s*(.+?)(?=,\s*(?:noindex|nofollow|index|follow|none|noarchive|nosnippet|max-[\w-]+)\b|$)/i);
+        if (date) expiry.push(date[1].trim());
+        text.toLowerCase().split(/[\s,]+/).forEach(d => directives.add(d));
+      };
+      document.querySelectorAll('meta[name]').forEach(m => {
+        const name = m.name.trim().toLowerCase();
+        if (name !== 'robots' && name !== 'googlebot') return;
+        if (m.content.trim()) { record(m.content); evidence.push(`${name}: ${m.content}`); }
       });
-
-      const canonicalLink = document.querySelector('link[rel="canonical"]');
-      if (canonicalLink && canonicalLink.href) {
-        result.canonicalUrl = canonicalLink.href;
-        const currentUrl = window.location.href.split('#')[0].split('?')[0].replace(/\/$/, '');
-        const canonicalClean = canonicalLink.href.split('#')[0].split('?')[0].replace(/\/$/, '');
-        
-        if (canonicalClean === currentUrl) { result.canonicalSelfReferencing = true; } else {
-          result.canonicalSelfReferencing = false;
-          try {
-            const canonicalUrlObj = new URL(canonicalLink.href);
-            const currentUrlObj = new URL(window.location.href);
-            if (canonicalUrlObj.hostname !== currentUrlObj.hostname) {
-              result.canonicalCrossDomain = true; result.score -= 40; result.issues.push(`Canonical points to different domain: ${canonicalUrlObj.hostname}`);
-            } else {
-              result.canonicalCrossDomain = false; result.score -= 15; result.warnings.push('Canonical URL does not match current URL');
+      const c = document.querySelector('link[rel~="canonical" i][href]');
+      if (c?.getAttribute('href')?.trim()) {
+        r.canonicalUrl = c.href;
+        try {
+          const u = new URL(c.href); u.hash = '';
+          r.canonicalSelfReferencing = u.href === page.href;
+          r.canonicalCrossDomain = u.hostname !== page.hostname;
+          if (!r.canonicalSelfReferencing) note('Declared canonical points to another URL. This is a hint, not a noindex directive.', 12);
+        } catch { note('Invalid declared canonical URL.', 8); }
+      } else note('No canonical link found in the rendered page.', 5);
+      const refresh = document.querySelector('meta[http-equiv="refresh" i]');
+      if (refresh) { r.hasMetaRefresh = true; r.metaRefreshUrl = refresh.content; note('Review the meta refresh directive: ' + refresh.content, 10); }
+      const navScript = Array.from(document.querySelectorAll('head script:not([src])')).some(s => /(?:window\.|document\.)?location(?:\.href\s*=|\.replace\s*\(|\s*=)\s*['"]/.test(s.textContent));
+      if (navScript) note('Inline script contains a possible redirect; execution was not verified.', 5);
+      const quick = getQuickSEO(); r.wordCount = quick.wordCount;
+      if (!quick.wordCount) note('No visible page text found in this snapshot.', 5);
+      if (!quick.titleLength) note('Missing page title.', 8);
+      if (!quick.h1Count) note('No H1 heading found.', 4);
+      if (Array.from(page.searchParams.keys()).some(k => /^(utm_|fbclid$|gclid$|sessionid$)/i.test(k))) note('Tracking or session parameters present; review the canonical URL.', 2);
+      const request = async (url, method, inspect) => {
+        const ctl = new AbortController(); const stop = () => ctl.abort();
+        if (signal.aborted) stop(); else signal.addEventListener('abort', stop, {once:true});
+        const timer = setTimeout(stop, 5000);
+        try { return await inspect(await fetch(url, {method, signal:ctl.signal, cache:'no-store', mode:'same-origin', credentials:'same-origin'})); }
+        finally { clearTimeout(timer); signal.removeEventListener('abort', stop); }
+      };
+      await Promise.all([
+        request(page.href, 'HEAD', res => {
+          r.httpStatus = res.status;
+          if (!res.ok || res.redirected) { note(`Page HEAD returned HTTP ${res.status}${res.redirected ? ' after redirect' : ''}; document headers not verified.`, 0); return; }
+          r.xRobotsTagChecked = true; r.xRobotsTag = res.headers.get('x-robots-tag') || '';
+          // A bot prefix scopes subsequent comma-separated directives until another prefix appears.
+          let agent = '*';
+          for (let part of r.xRobotsTag.toLowerCase().split(/,(?!\s*\d{1,2}\s+[a-z]{3}\s+\d{4})/)) {
+            const m = part.trim().match(/^([\w*-]+)\s*:\s*(.*)$/);
+            if (m && !/^(?:max-snippet|max-image-preview|max-video-preview|unavailable_after)$/.test(m[1])) {
+              agent = m[1]; part = m[2];
             }
-          } catch (e) { result.score -= 15; result.warnings.push('Invalid canonical URL format'); }
-        }
-      } else {
-        result.canonicalSelfReferencing = null; result.score -= 5; result.warnings.push('No canonical tag found');
-      }
-
-      const metaRefresh = document.querySelector('meta[http-equiv="refresh"]');
-      if (metaRefresh) {
-        result.hasMetaRefresh = true;
-        const content = metaRefresh.getAttribute('content') || '';
-        const match = content.match(/url=([^;]+)/i);
-        if (match) {
-          result.metaRefreshUrl = match[1].trim(); result.score -= 30; result.issues.push(`Meta refresh redirect detected to: ${result.metaRefreshUrl}`);
-        }
-      }
-
-      const scripts = document.querySelectorAll('script');
-      const jsRedirectPatterns = [ /window\.location\s*=\s*['"]([^'"]+)['"]/, /window\.location\.href\s*=\s*['"]([^'"]+)['"]/, /window\.location\.replace\s*\(\s*['"]([^'"]+)['"]\)/, /document\.location\s*=\s*['"]([^'"]+)['"]/, /location\.href\s*=\s*['"]([^'"]+)['"]/ ];
-      scripts.forEach(script => {
-        const content = script.textContent || '';
-        jsRedirectPatterns.forEach(pattern => {
-          if (pattern.test(content) && !script.src && !script.closest('body')) {
-            result.hasJsRedirect = true; result.score -= 25; result.issues.push('JavaScript redirect detected (may prevent indexing)');
+            if (agent === '*' || agent === 'googlebot') record(part);
           }
-        });
-      });
-
-      const bodyText = document.body?.innerText || '';
-      result.wordCount = (bodyText.match(/\b\w+\b/g) || []).length;
-      result.hasContent = result.wordCount > 0;
-      
-      if (result.wordCount < 50) { result.score -= 20; result.issues.push('Very low word count (< 50 words) - may be flagged as thin content'); } 
-      else if (result.wordCount < 300) { result.score -= 10; result.warnings.push('Low word count (< 300 words) - may need more content'); }
-      
-      const paragraphs = bodyText.split('\n\n').filter(p => p.trim().length > 0);
-      if (paragraphs.length < 2 && result.wordCount > 100) { result.score -= 5; result.warnings.push('Limited content structure - few distinct paragraphs'); }
-
-      const currentUrl = window.location.href;
-      result.urlLength = currentUrl.length;
-      const urlPath = window.location.pathname.replace(/^\/|\/$/g, '');
-      result.urlDepth = urlPath ? urlPath.split('/').length : 0;
-      
-      if (currentUrl.match(/[?&](utm_|fbclid|gclid|msclkid|mc_cid|mc_eid)/i)) { result.hasTrackingParams = true; result.score -= 5; result.warnings.push('URL contains tracking parameters - consider canonicalization'); }
-      if (currentUrl.match(/[?&](sessionid|sid|sess)=/i)) { result.hasSessionId = true; result.score -= 15; result.issues.push('URL contains session ID - may cause duplicate content issues'); }
-      if (currentUrl.match(/[?&]page=\d+/i)) { result.hasPaginationParams = true; result.score -= 5; result.warnings.push('Pagination detected - ensure proper rel="next"/"prev" implementation'); }
-      if (currentUrl.match(/[?&](sort|order|dir)=/i)) { result.hasSortingParams = true; result.score -= 3; result.warnings.push('Sort parameters detected - consider canonical to main URL'); }
-      if (result.urlLength > 115) { result.score -= 3; result.warnings.push('URL is very long - consider shortening'); }
-      if (result.urlDepth > 5) { result.score -= 10; result.warnings.push('Deep URL structure (> 5 levels) - may impact crawl priority'); }
-
-      try {
-        const response = await fetch(window.location.href, { method: 'HEAD', cache: 'no-store', headers: { 'Accept': 'text/html' } });
-        const xRobots = response.headers.get('X-Robots-Tag');
-        result.xRobotsTag = xRobots; result.xRobotsTagChecked = true;
-        if (xRobots) {
-          const xRobotsLower = xRobots.toLowerCase();
-          if (xRobotsLower.includes('noindex')) { result.isNoindex = true; result.isIndexable = false; result.score -= 50; result.issues.push('X-Robots-Tag HTTP header contains "noindex"'); }
-          if (xRobotsLower.includes('nofollow')) { result.isNofollow = true; result.score -= 10; result.warnings.push('X-Robots-Tag header contains "nofollow"'); }
-        }
-      } catch (e) { result.xRobotsTag = 'Unknown (fetch failed)'; result.xRobotsTagChecked = true; result.warnings.push('Unable to check HTTP headers for X-Robots-Tag'); }
-
-      try {
-        const robotsUrl = `${window.location.origin}/robots.txt`;
-        const robotsResponse = await fetch(robotsUrl, { cache: 'no-store' });
-        if (robotsResponse.ok) {
-          const robotsTxt = await robotsResponse.text();
-          result.robotsTxtChecked = true;
-          const lines = robotsTxt.split('\n');
-          let currentUserAgents = [];
-          lines.forEach(line => {
-            const trimmed = line.trim();
-            if (trimmed.startsWith('User-agent:')) { currentUserAgents = [trimmed.split(':')[1].trim().toLowerCase()]; } 
-            else if (trimmed.startsWith('Disallow:') || trimmed.startsWith('Allow:')) {
-              const directive = trimmed.startsWith('Disallow:') ? 'Disallow' : 'Allow';
-              const path = trimmed.split(':')[1].trim();
-              if (currentUserAgents.includes('*') || currentUserAgents.includes('googlebot')) {
-                result.robotsTxtRules.push({ userAgent: currentUserAgents.join(', '), directive: directive, path: path });
-                if (directive === 'Disallow' && path) {
-                  const currentPath = window.location.pathname;
-                  const regexPattern = path.replace(/\*/g, '.*').replace(/\$/g, '$');
-                  try {
-                    const regex = new RegExp(`^${regexPattern}`);
-                    if (regex.test(currentPath)) { result.robotsTxtDisallowed = true; result.isIndexable = false; result.score -= 40; result.issues.push(`URL disallowed in robots.txt for ${currentUserAgents.join(', ')}`); }
-                  } catch (e) {
-                    if (currentPath.startsWith(path) || currentPath === path) { result.robotsTxtDisallowed = true; result.isIndexable = false; result.score -= 40; result.issues.push(`URL disallowed in robots.txt for ${currentUserAgents.join(', ')}`); }
-                  }
-                }
-              }
-            }
-          });
-        }
-      } catch (e) { result.robotsTxtChecked = false; }
-
-      const directivesParts = [];
-      if (result.metaRobotsTag) directivesParts.push(`meta: ${result.metaRobotsTag}`);
-      if (result.metaGooglebotTag && result.metaGooglebotTag !== result.metaRobotsTag) directivesParts.push(`googlebot: ${result.metaGooglebotTag}`);
-      if (result.xRobotsTag) directivesParts.push(`header: ${result.xRobotsTag}`);
-      result.directivesText = directivesParts.length > 0 ? directivesParts.join(' | ') : 'Defaults to index, follow';
-      
-      result.score = Math.max(0, Math.min(100, result.score));
-      if (result.isNoindex || result.robotsTxtDisallowed || result.hasMetaRefresh || result.canonicalCrossDomain) { result.isIndexable = false; }
-      return result;
-    };
-
+        }).catch(() => note('Could not verify the page response headers.', 0)),
+        request(page.origin + '/robots.txt', 'GET', async res => {
+          if (res.status >= 400 && res.status < 500 && res.status !== 429) {
+            r.robotsTxtChecked = true; r.robotsText = `No crawl restrictions from this response (HTTP ${res.status})`; return;
+          }
+          if (!res.ok || !res.body) { r.robotsText = `Not verified (HTTP ${res.status})`; return; }
+          const reader = res.body.getReader(), decoder = new TextDecoder(); let text = '', size = 0;
+          // Read at most Google's 500 KiB limit; do not download a huge fallback page.
+          try {
+            while (size < 512000) { const {done,value} = await reader.read(); if (done) break;
+              const chunk = value.subarray(0, 512000 - size); size += chunk.length; text += decoder.decode(chunk, {stream:true}); }
+            text += decoder.decode();
+          } finally { reader.cancel().catch(() => {}); }
+          if (/^\s*</.test(text)) { r.robotsText = 'Not verified (received markup, not a robots file)'; return; }
+          const rule = googlebotRule(text, page.pathname + page.search);
+          r.robotsTxtChecked = true; r.robotsTxtDisallowed = rule?.kind === 'disallow';
+          r.robotsText = rule ? `${r.robotsTxtDisallowed ? 'Disallowed' : 'Allowed'}: ${rule.path}` : 'Allowed: no matching restriction';
+          if (r.robotsTxtDisallowed) note('Googlebot crawl blocked by robots.txt. The URL may still appear in search.', 25);
+        }).catch(() => {})
+      ]);
+      if (!r.robotsTxtChecked) note('Googlebot crawl access could not be verified.', 0);
+      r.isNoindex = directives.has('noindex') || directives.has('none'); r.isNofollow = directives.has('nofollow') || directives.has('none');
+      if (r.isNoindex) note('A Googlebot-applicable noindex directive was observed.', 50, true);
+      if (r.isNofollow) note('A Googlebot-applicable nofollow directive was observed.', 0);
+      if (directives.has('nosnippet')) note('Snippets are restricted.', 0);
+      r.directivesText = evidence.join(' | ') || 'No applicable meta directive found';
+      const expired = expiry.some(v => Number.isFinite(Date.parse(v)) && Date.parse(v) <= Date.now());
+      if (expiry.length) note('Time-limited availability directive: ' + expiry.join('; '), expired ? 30 : 0, expired);
+      if (r.isNoindex) { r.indexState = 'NOINDEX'; r.reason = 'Noindex observed in this browser response or rendered DOM.'; }
+      else if (expired) { r.indexState = 'EXPIRED'; r.reason = 'An observed unavailable_after date has passed.'; }
+      else if (r.robotsTxtDisallowed) { r.indexState = 'CRAWL BLOCK'; r.reason = 'Crawling is disallowed; index status is unknown.'; }
+      else if (!r.xRobotsTagChecked || !r.robotsTxtChecked) { r.indexState = 'PARTIAL'; r.reason = 'At least one network check could not be verified.'; }
+      else if (r.hasMetaRefresh || r.canonicalSelfReferencing === false || expiry.length) { r.indexState = 'REVIEW'; r.reason = 'Review the canonical, refresh, or availability signal; actual indexing was not verified.'; }
+      else { r.indexState = 'NO BLOCK FOUND'; r.reason = 'No blocking signal detected. Actual search index status was not checked.'; }
+      r.score = Math.max(0,Math.min(100,r.score));
+      return r;
+    }
     const getEssentialPages = () => {
       const aboutKW = ['about', 'about us', 'sobre', 'à propos', 'über uns', 'chi siamo'];
       const contactKW = ['contact', 'contact us', 'contacto', 'kontakt', 'contatti'];
       const blogKW = ['blog', 'articles', 'news', 'journal', 'resources', 'insights'];
       let hasAbout = false, hasContact = false, hasBlog = false;
-      for (const link of document.querySelectorAll('a')) {
+      for (const link of document.querySelectorAll('a[href]')) {
+        if (!/^https?:$/.test(link.protocol) || cleanHost(link.hostname) !== currentDomain) continue;
         if (hasAbout && hasContact && hasBlog) break;
         const text = (link.innerText || '').toLowerCase().trim();
-        const href = (link.getAttribute('href') || '').toLowerCase();
+        const href = link.pathname.toLowerCase();
         if (!hasAbout) hasAbout = aboutKW.some(kw => text.includes(kw) || href.includes(kw));
         if (!hasContact) hasContact = contactKW.some(kw => text.includes(kw) || href.includes(kw));
         if (!hasBlog) hasBlog = blogKW.some(kw => text.includes(kw) || href.includes(kw));
@@ -387,9 +327,10 @@
     const hasSocialMedia = () => {
       const platforms = ['facebook.com', 'twitter.com', 'x.com', 'linkedin.com', 'instagram.com', 'youtube.com', 'tiktok.com', 'pinterest.com'];
       for (const a of document.querySelectorAll('a[href]')) {
-        const href = a.href.toLowerCase();
+        let url; try { url = new URL(a.href); } catch { continue; }
+        const href = url.pathname.toLowerCase();
         if (href.includes('/share') || href.includes('/intent') || href.includes('sharer')) continue;
-        if (platforms.some(p => href.includes(p))) return true;
+        if (platforms.some(p => url.hostname === p || url.hostname.endsWith('.' + p))) return true;
       }
       return false;
     };
@@ -417,7 +358,7 @@
     };
 
     const detectTechStack = () => {
-      const html = document.documentElement.innerHTML;
+      const html = [...document.querySelectorAll('link[href],img[src]')].slice(0,1500).map(el => el.href || el.src).join(' ');
       const scripts = Array.from(document.scripts).map(s => s.src).join(' ').toLowerCase();
       const meta = Array.from(document.querySelectorAll('meta')).map(m => m.content).join(' ').toLowerCase();
       const allText = (html + scripts + meta).toLowerCase();
@@ -465,30 +406,12 @@
     };
 
     const getPriceIntelligence = (hist, domainClosedDeals) => {
-      const prices = [];
-      
-      if (hist && hist.length > 0) {
-        hist.forEach(([price]) => {
-          const p = parseFloat(String(price).replace(/[^0-9.]/g, '')) || 0;
-          if (p > 0) prices.push(p);
-        });
-      }
-
-      if (domainClosedDeals && domainClosedDeals.length > 0) {
-        domainClosedDeals.forEach(deal => {
-          const p = parseFloat(String(deal.price).replace(/[^0-9.]/g, '')) || 0;
-          if (p > 0) prices.push(p);
-        });
-      }
-
-      if (prices.length === 0) return null;
-      
-      return {
-        count: prices.length,
-        average: Math.round(prices.reduce((a,b) => a+b, 0) / prices.length),
-        lowest: Math.min(...prices),
-        highest: Math.max(...prices)
-      };
+      const parse = value => {const t=String(value??'').trim(); return /^(?:USD\s*|\$\s*)?\d+(?:,\d{3})*(?:\.\d+)?(?:\s*USD)?$/i.test(t)?Number(t.replace(/USD|[$,\s]/gi,'')):NaN;};
+      const master = (hist||[]).map(row=>parse(row[0])).filter(n=>Number.isFinite(n)&&n>0);
+      const deals = (domainClosedDeals||[]).map(row=>parse(row.price)).filter(n=>Number.isFinite(n)&&n>0);
+      const prices = master.length?master:deals;
+      if (!prices.length) return null;
+      return { count:prices.length, average:Math.round(prices.reduce((a,b)=>a+b,0)/prices.length), lowest:prices.reduce((a,b)=>Math.min(a,b)), highest:prices.reduce((a,b)=>Math.max(a,b)), source:master.length?'Master DB':'Closed Deals' };
     };
 
     const getQuickSEO = () => {
@@ -497,8 +420,8 @@
       
       let canonicalMatch = 'Missing';
       if (canonical) {
-          const cleanCan = canonical.split('?')[0].replace(/\/$/, '');
-          const cleanCur = currentUrl.split('?')[0].replace(/\/$/, '');
+          const cleanCan = canonical.split('#')[0];
+          const cleanCur = currentUrl;
           canonicalMatch = (cleanCan === cleanCur) ? 'Match' : 'Mismatch';
       }
       
@@ -506,7 +429,6 @@
       const wordCount = ((document.body?.innerText || '').match(/\b\w+\b/g) || []).length;
       
       return {
-        isIndexable: true, // Updated async later
         canonicalMatch, h1Count, wordCount,
         readingTime: Math.max(1, Math.ceil(wordCount / 225)),
         titleLength: (document.title || '').length,
@@ -518,7 +440,6 @@
 
     const getSeniorSEOBanners = (indexabilityResult = null) => {
       const banners = [];
-      const currentUrl = window.location.href.split('?')[0].replace(/\/$/, '');
       
       if (indexabilityResult) {
         if (indexabilityResult.isNoindex) { banners.push({ text: '🚫 NOINDEX', class: 'seo-fatal', title: indexabilityResult.issues.filter(i => i.includes('noindex')).join(', ') }); }
@@ -537,11 +458,11 @@
       if (!canonicalTag) { banners.push({ text: '⚠️ NO CANONICAL', class: 'seo-warn', title: 'Missing self-referencing canonical tag.' }); }
 
       const isReact = document.querySelector('#__next, [data-reactroot]');
-      const isVue = document.querySelector('[data-v-app], #app');
+      const isVue = document.querySelector('[data-v-app], #__nuxt');
       const isAngular = document.querySelector('[ng-version]');
       if (isReact || isVue || isAngular) {
         const fw = isReact ? 'React/Next' : isVue ? 'Vue/Nuxt' : 'Angular';
-        banners.push({ text: `⚛️ JS-RENDERED (${fw})`, class: 'seo-info', title: 'Heavy client-side rendering detected. Verify JavaScript execution for crawling.' });
+        banners.push({ text: `⚛️ FRAMEWORK (${fw})`, class: 'seo-info', title: 'Framework marker present; rendering mode not verified.' });
       }
 
       const schemaScripts = document.querySelectorAll('script[type="application/ld+json"]');
@@ -551,7 +472,7 @@
           let schemaType = json['@type'];
           if (Array.isArray(json) && json[0]) schemaType = json[0]['@type'];
           if (Array.isArray(schemaType)) schemaType = schemaType[0];
-          if (schemaType) { banners.push({ text: `📊 ${schemaType}`, class: 'seo-schema', title: 'Primary structured data entity detected.' }); }
+          if (typeof schemaType === 'string' && schemaType) { banners.push({ text: `📊 ${schemaType}`, class: 'seo-schema', title: 'Primary structured data entity detected.' }); }
         } catch (e) { banners.push({ text: '⚠️ SCHEMA ERROR', class: 'seo-warn', title: 'Found application/ld+json but failed to parse it.' }); }
       }
       return banners;
@@ -580,7 +501,7 @@
       });
 
       const images = document.querySelectorAll('img');
-      const imagesWithoutAlt = Array.from(images).filter(img => !img.getAttribute('alt')).length;
+      const imagesWithoutAlt = Array.from(images).filter(img => !img.hasAttribute('alt')).length;
       
       let internalLinks = 0, externalLinks = 0, nofollowLinks = 0;
       document.querySelectorAll('a[href]').forEach(a => {
@@ -617,13 +538,13 @@
     };
 
     // ─── BUILD SHADOW DOM ───
-    const host = document.createElement('div');
+    const host = view.host = document.createElement('div');
     host.id = 'gdi-mini-widget-host';
-    host.style.cssText = `position:fixed!important;${widgetPosition}:0!important;left:0!important;width:100vw!important;z-index:2147483647!important;pointer-events:none!important;font-family:system-ui,sans-serif!important;`;
+    host.style.cssText = `position:fixed!important;${widgetPosition}:0!important;left:0!important;width:100%!important;z-index:2147483647!important;pointer-events:none!important;font-family:system-ui,sans-serif!important;`;
     host.style.setProperty('--w-primary-override', primaryColor);
     document.body.appendChild(host);
 
-    const shadow = host.attachShadow({ mode: 'open' });
+    const shadow = host.attachShadow({ mode: 'closed' });
     if (isDark) { host.setAttribute('data-gdi-theme', 'dark'); }
 
     // ─── GDI CSS Variables ───
@@ -705,239 +626,95 @@
       .gdi-scrollbar::-webkit-scrollbar-thumb:hover { background: var(--gdi-primary); }
     `;
     shadow.appendChild(gdiCSS);
+    view.applyTheme = () => {
+      const dark = !!settings.darkMode, primary = safeColor(settings.themePrimary,defaults.themePrimary);
+      host.setAttribute('data-gdi-theme',dark ? 'dark' : 'light');
+      host.style.setProperty('--gdi-primary',primary,'important');
+      host.style.setProperty('--gdi-primary-gradient',`linear-gradient(135deg,${dark ? '#0F172A' : '#1B2A4A'},${primary})`,'important');
+      host.style.setProperty('--gdi-accent',safeColor(settings.themeAccent,defaults.themeAccent),'important');
+      const fonts={sans:'system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif',mono:'ui-monospace,monospace',serif:'Georgia,serif',rounded:'ui-rounded,system-ui,sans-serif'};
+      host.style.setProperty('--w-font',fonts[settings.uiFont]||fonts.sans);
+      host.setAttribute('data-density',['compact','comfortable','spacious'].includes(settings.uiDensity)?settings.uiDensity:'comfortable');
+      host.setAttribute('data-motion',settings.uiAnimations==='none'?'none':settings.uiAnimations==='fast'?'fast':'standard');
+    };
+    view.applyTheme();
 
-    // ─── Widget CSS ───
     // ─── Widget CSS ───
     const widgetCSS = document.createElement('style');
     widgetCSS.textContent = `
-      :host { --w-transition: 200ms cubic-bezier(0.4, 0, 0.2, 1); }
-      
-      .dock-wrapper {
-        width: 100%;
-        transform-origin: center ${widgetPosition === 'top' ? 'top' : 'bottom'};
-        transform: scale(${widgetScale});
-        transition: transform var(--w-transition), opacity var(--w-transition);
-        opacity: ${widgetOpacity};
-      }
-      
-      .dock-wrapper:hover {
-        opacity: 1;
-      }
-
-      .dock-container {
-        background: var(--gdi-surface);
-        border-${widgetPosition === 'top' ? 'bottom' : 'top'}: 1px solid var(--gdi-border);
-        box-shadow: ${widgetPosition === 'top' ? '0 4px 6px -1px' : '0 -4px 6px -1px'} rgba(0,0,0,0.07);
-        pointer-events: auto;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 8px 24px;
-        height: 56px;
-        box-sizing: border-box;
-        color: var(--gdi-text-primary);
-        transition: all var(--w-transition);
-        
-        /* The Fix: Allow horizontal scrolling on smaller screens */
-        overflow-x: auto;
-        white-space: nowrap;
-        gap: 16px;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none; /* Firefox */
-      }
-      
-      .dock-container::-webkit-scrollbar { display: none; } /* Chrome/Safari */
-      
-      /* Ensure groups don't shrink inside the scrollable container */
-      .left-section, .stat-group, .btn-group { flex-shrink: 0; }
-      
-      .dock-container.minimized {
-        position: fixed;
-        ${widgetPosition}: 24px;
-        right: 24px;
-        left: auto;
-        border-radius: 12px;
-        border: 1px solid var(--gdi-border);
-        box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
-        padding: 6px 12px;
-        height: auto;
-        overflow-x: visible;
-      }
-      
-      .dock-wrapper.scroll-hidden {
-        transform: scale(${widgetScale}) translateY(${widgetPosition === 'top' ? '-120%' : '120%'});
-        opacity: 0;
-        pointer-events: none;
-      }
-      
-      .dock-container.minimized .stat-group,
-      .dock-container.minimized .domain-lbl,
-      .dock-container.minimized .role-badge,
-      .dock-container.minimized .status-pill,
-      .dock-container.minimized .seo-banner-container { display: none !important; }
-
-      .status-pill {
-        padding: 6px 12px;
-        border-radius: 8px;
-        font-size: 11px;
-        font-weight: 800;
-        text-transform: uppercase;
-        color: white;
-        letter-spacing: 0.5px;
-        max-width: 250px;
-        white-space: normal;
-        word-break: break-word;
-        display: inline-flex;
-        align-items: center;
-        text-align: left;
-        line-height: 1.2;
-        max-height: 42px;
-        overflow-y: auto;
-      }
-      
-      .status-pill::-webkit-scrollbar { width: 2px; }
-      .status-pill::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.3); border-radius: 2px; }
-
-      .deja-fresh { background: var(--gdi-success); }
-      .deja-known { background: var(--gdi-warning); color: #0F172A; }
-      .deja-used { background: var(--gdi-error); }
-      .deja-pbn { background: #000; color: #fff; }
-      .deja-approved { background: var(--gdi-primary); }
-      .deja-outreached { background: var(--gdi-info); }
-      .deja-closed { background: var(--gdi-primary-gradient); color: white; }
-      
-      .index-score {
-        padding: 4px 10px;
-        border-radius: 12px;
-        font-size: 11px;
-        font-weight: 800;
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-      }
-      .index-score.excellent { background: var(--gdi-success-light); color: var(--gdi-success); }
-      .index-score.good { background: var(--gdi-info-light); color: var(--gdi-info); }
-      .index-score.warning { background: var(--gdi-warning-light); color: var(--gdi-warning); }
-      .index-score.poor { background: var(--gdi-error-light); color: var(--gdi-error); }
-      
-      .seo-banner-container { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-      .seo-fatal { background: var(--gdi-error); color: #FFFFFF; box-shadow: 0 0 0 2px rgba(239,68,68,0.3); animation: gdi-pulse 2s infinite; }
-      .seo-warn { background: var(--gdi-warning-light); color: var(--gdi-warning); border: 1px solid var(--gdi-warning); }
-      .seo-info { background: var(--gdi-surface-tertiary); color: var(--gdi-text-secondary); border: 1px solid var(--gdi-border); }
-      .seo-schema { background: var(--gdi-info-light); color: var(--gdi-info); border: 1px solid var(--gdi-info); }
-      
-      .domain-lbl { font-size: 13px; font-weight: 700; margin-left: 12px; font-family: monospace; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .left-section { display: flex; align-items: center; }
-      
-      .role-badge {
-        padding: 3px 10px;
-        border-radius: 6px;
-        font-size: 10px;
-        font-weight: 700;
-        text-transform: uppercase;
-        margin-left: 10px;
-        background: color-mix(in srgb, var(--gdi-primary) 15%, transparent);
-        color: var(--gdi-primary);
-        border: 1px solid color-mix(in srgb, var(--gdi-primary) 30%, transparent);
-      }
-      
-      .stat-group { display: flex; align-items: center; gap: 16px; margin: 0 auto; flex-wrap: nowrap; }
-      .stat { display: flex; align-items: center; gap: 6px; }
-      .lbl { font-size: 10px; font-weight: 700; color: var(--gdi-text-muted); text-transform: uppercase; letter-spacing: 0.3px; }
-      .sep { width: 1px; height: 16px; background: var(--gdi-border); }
-      
-      .btn-group { display: flex; gap: 8px; align-items: center; }
-      .icon-btn {
-        background: var(--gdi-surface-secondary);
-        color: var(--gdi-text-primary);
-        border: 1px solid var(--gdi-border);
-        padding: 6px 12px;
-        border-radius: 8px;
-        font-size: 12px;
-        font-weight: 700;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        transition: all var(--w-transition);
-        height: 32px;
-        box-sizing: border-box;
-        white-space: nowrap;
-      }
-      .icon-btn:hover { background: var(--gdi-border); transform: translateY(-1px); }
-      .icon-btn.active { background: var(--gdi-primary); color: white; border-color: var(--gdi-primary); }
-      
-      .badge { font-size: 10px; font-weight: 700; }
-      .badge-pass { color: var(--gdi-success); }
-      .badge-fail { color: var(--gdi-error); }
-      .badge-warn { color: var(--gdi-warning); }
-
-      @keyframes gdi-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
-      .loading-spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--gdi-border); border-radius: 50%; border-top-color: var(--gdi-primary); animation: gdi-spin 0.8s linear infinite; }
-      @keyframes gdi-spin { to { transform: rotate(360deg); } }
-      
-      /* ==================== WIDGET RESPONSIVENESS ==================== */
-      @media (max-width: 1024px) {
-        /* Hide complex SEO stats on tablets to prioritize action buttons */
-        .stat-group { display: none; }
-      }
-      
-      @media (max-width: 768px) {
-        .dock-container { padding: 8px 12px; gap: 12px; }
-        .domain-lbl, .role-badge { display: none; } /* Save space */
-        .icon-btn { padding: 6px 8px; font-size: 11px; }
-      }
+      :host { --w-transition:180ms ease; --w-gap:8px; --w-pad:9px; --w-btn:36px; --w-teal:#0f766e; --w-violet:#6d28d9; --w-red:#b91c1c; --w-green:#047857; --w-amber:#92400e; }
+      :host([data-gdi-theme="dark"]) {--w-teal:#5eead4;--w-violet:#c4b5fd;--w-red:#fca5a5;--w-green:#6ee7b7;--w-amber:#fcd34d;}
+      :host([data-density="compact"]) {--w-gap:5px;--w-pad:6px;--w-btn:32px;}
+      :host([data-density="spacious"]) {--w-gap:11px;--w-pad:12px;--w-btn:40px;}
+      :host([data-motion="none"]) {--w-transition:0ms;}
+      :host([data-motion="fast"]) {--w-transition:90ms ease;}
+      .dock-wrapper {width:${100/widgetScale}%;transform-origin:left ${widgetPosition};transform:scale(${widgetScale});opacity:${widgetOpacity};transition:transform var(--w-transition),opacity var(--w-transition);font-family:var(--w-font,system-ui,sans-serif);}
+      .dock-wrapper:hover,.dock-wrapper:focus-within{opacity:1;}
+      .dock-container {position:relative;pointer-events:auto;background:var(--gdi-surface);color:var(--gdi-text-primary);border-${widgetPosition==='top'?'bottom':'top'}:1px solid var(--gdi-border);box-shadow:0 7px 24px #0f172a20;display:grid;grid-template-columns:minmax(180px,auto) minmax(0,1fr) auto;gap:var(--w-gap);align-items:center;padding:var(--w-pad) 12px;white-space:nowrap;border-${widgetPosition==='top'?'top':'bottom'}:3px solid var(--gdi-accent);}
+      .left-section{display:flex;align-items:center;gap:8px;min-width:0;}
+      .brand-mark{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--gdi-primary-gradient);color:white;box-shadow:0 3px 10px #0f172a30;}
+      .brand-mark svg{width:23px;height:23px;}
+      .domain-block{min-width:0;display:flex;flex-direction:column;gap:3px;max-width:185px;}
+      .domain-lbl{display:block;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:800;line-height:1.25;}
+      .role-badge{font-size:10px;font-weight:650;color:var(--gdi-text-secondary);line-height:1.1;}
+      #banner-pill{max-width:170px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;border:1px solid transparent;text-align:center;}
+      .status-pill{font-size:11px;font-weight:750;line-height:1.2;padding:6px 9px;border-radius:7px;display:inline-flex;align-items:center;gap:4px;}
+      .deja-fresh{color:var(--w-green);background:color-mix(in srgb,#10b981 13%,var(--gdi-surface));}
+      .deja-known,.deja-used{color:var(--w-violet);background:color-mix(in srgb,#8b5cf6 13%,var(--gdi-surface));}
+      .deja-pbn{color:var(--w-red);background:color-mix(in srgb,#ef4444 13%,var(--gdi-surface));}
+      .deja-approved,.deja-outreached,.deja-closed{color:var(--w-teal);background:color-mix(in srgb,#0d9488 13%,var(--gdi-surface));}
+      .stat-group{min-width:0;display:flex;align-items:stretch;gap:5px;overflow-x:auto;scrollbar-width:thin;padding:2px 0;}
+      .stat{display:flex;flex-direction:column;justify-content:center;gap:3px;flex:1 0 auto;min-width:52px;background:var(--gdi-surface-secondary);border:1px solid var(--gdi-border);border-radius:8px;padding:5px 8px;}
+      .lbl{font-size:10px;font-weight:650;color:var(--gdi-text-secondary);line-height:1;}.badge,.index-score{font-size:13px;font-weight:780;line-height:1.2;}
+      .badge-pass,.index-score.excellent{color:var(--w-green)}.badge-fail,.index-score.poor{color:var(--w-red)}.badge-warn,.index-score.warning{color:var(--w-amber)}.index-score.good{color:var(--w-teal)}
+      .sep{display:none}.btn-group{display:flex;align-items:center;gap:5px;min-width:0;}.action-scroll{display:flex;gap:5px;align-items:center;min-width:0;overflow-x:auto;scrollbar-width:thin;padding:3px 0;}
+      .icon-btn{font:650 12px var(--w-font,system-ui,sans-serif);background:var(--gdi-surface-secondary);color:var(--gdi-text-primary);border:1px solid var(--gdi-border);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:var(--w-btn);padding:6px 9px;cursor:pointer;flex:none;white-space:nowrap;transition:background var(--w-transition),border-color var(--w-transition);}
+      .icon-btn:hover:not(:disabled){border-color:var(--gdi-primary);background:color-mix(in srgb,var(--gdi-primary) 9%,var(--gdi-surface));}
+      .icon-btn:disabled{opacity:.55;cursor:not-allowed;}.icon-btn[hidden]{display:none!important;}.w-icon{flex:none;}
+      #eye-btn,#seo-btn{background:var(--gdi-primary-gradient);color:white;border-color:transparent;} #hl-btn,#outreach-mark-btn{color:var(--w-teal)}#haggle-btn{color:var(--w-violet)}#email-btn{color:var(--w-teal)}#pbn-btn{color:var(--w-red)}
+      #recheck-btn,#min-btn{padding:6px 9px;}#recheck-btn span,#min-btn span{display:none;}
+      .seo-banner-container{grid-column:1/-1;display:flex;gap:5px;overflow-x:auto;scrollbar-width:thin;align-items:center;}.seo-banner-container:empty{display:none;}.seo-banner-container .status-pill{flex:none;font-size:10px;padding:3px 7px;}
+      .seo-fatal{background:var(--gdi-error-light);color:var(--w-red)}.seo-warn{background:var(--gdi-warning-light);color:var(--w-amber)}.seo-info,.seo-schema{background:var(--gdi-surface-tertiary);color:var(--gdi-text-secondary)}
+      .dock-container :focus-visible{outline:2px solid var(--gdi-primary);outline-offset:1px;}.dock-wrapper.scroll-hidden{transform:scale(${widgetScale}) translateY(${widgetPosition==='top'?'-120%':'120%'});opacity:0;pointer-events:none;}.scroll-hidden .dock-container{pointer-events:none;}
+      .dock-wrapper:has(.minimized){width:100%;transform:none;}.dock-container.minimized{position:fixed;${widgetPosition}:14px;right:14px;display:flex;border:1px solid var(--gdi-border);border-radius:14px;padding:5px;box-shadow:0 8px 28px #0f172a35;}.minimized .left-section,.minimized .stat-group,.minimized .seo-banner-container,.minimized .action-scroll,.minimized #recheck-btn{display:none!important;}.minimized #min-btn span{display:inline;}.minimized #min-btn{background:var(--gdi-primary-gradient);color:white;border:0;padding:8px 14px;}
+      .loading-spinner{display:inline-block;width:12px;height:12px;border:2px solid var(--gdi-border);border-top-color:var(--gdi-primary);border-radius:50%;animation:w-spin .8s linear infinite;}@keyframes w-spin{to{transform:rotate(360deg)}}
+      @media(max-width:${Math.round(1350*widgetScale)}px){.dock-container{grid-template-columns:minmax(0,1fr) minmax(0,auto);}.stat-group{grid-row:2;grid-column:1/-1;}.seo-banner-container{grid-row:3;}.btn-group{max-width:100%;}.domain-block{max-width:155px;}}
+      @media(max-width:${Math.round(780*widgetScale)}px){.dock-container{grid-template-columns:minmax(0,1fr);gap:4px;padding:6px 8px;}.left-section{grid-row:1;padding-right:90px;}.left-section #banner-pill{flex-shrink:0;max-width:118px;}.domain-block{flex:1;}.role-badge{overflow:hidden;text-overflow:ellipsis;}.btn-group{grid-row:3;max-width:100%;}.stat-group{grid-row:2;}.seo-banner-container{grid-row:4;}.action-scroll{flex:1;}#min-btn,#recheck-btn{position:absolute;top:6px;}#min-btn{right:8px;}#recheck-btn{right:48px;}.minimized #min-btn{position:static;}.brand-mark{width:32px;height:32px;}.domain-block{max-width:120px;}.status-pill{font-size:10px;}}
+      @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0s!important;transition-duration:0s!important;}}
     `;
     shadow.appendChild(widgetCSS);
     // ─── LOAD DATABASE & BUILD DOCK ───
-    chrome.storage.local.get(['widgetMinimized', 'linktoolDB', 'pbnBlacklist', 'approvedSites', 'outreachedSites', 'closedDeals'], (prefs) => {
+    // Keep CRM display current without rebuilding or closing an open draft.
+    function readCrm() {
+      const matches = item => domainOf(item) === currentDomain;
       const db = prefs.linktoolDB || {};
-      const pbnList = (prefs.pbnBlacklist || []).map(item => typeof item === 'string' ? { domain: item } : item);
-      const approvedList = prefs.approvedSites || [];
-      const outreachedList = prefs.outreachedSites || [];
-      const closedDeals = prefs.closedDeals || [];
-      const domainClosedDeals = closedDeals.filter(d => d.domain?.toLowerCase() === currentDomain.toLowerCase());
+      history = asList(Object.hasOwn(db,currentDomain) ? db[currentDomain] : null).filter(Array.isArray);
+      if (!history.length) history = null;
+      [displayPrice,clientName] = history?.[0] || ['-', ''];
+      isPbn = asList(prefs.pbnBlacklist).some(matches); isApproved = asList(prefs.approvedSites).some(matches);
+      isOutreached = asList(prefs.outreachedSites).some(matches);
+      domainClosedDeals = asList(prefs.closedDeals).filter(matches); closedDeal = domainClosedDeals[0];
+    }
+    readCrm();
+    {
+      const essentials = currentRole === 'link-builder' ? getEssentialPages() : null;
+      const socials = currentRole === 'link-builder' && hasSocialMedia();
       
-      history = db[currentDomain];
-      
-      isPbn = pbnList.some(p => p.domain === currentDomain);
-      isApproved = approvedList.some(a => a.domain === currentDomain);
-      isOutreached = outreachedList.some(o => o.domain === currentDomain);
-      const closedDeal = domainClosedDeals.length > 0 ? domainClosedDeals[0] : null;
-      
-      if (history && history.length > 0) {
-        const [price, client] = history[0];
-        clientName = client;
-        displayPrice = price || '-';
-      }
-
-      // Banner
-      let bannerClass, bannerText;
-      if (isPbn) { bannerClass = 'deja-pbn'; bannerText = '🏴 TOXIC PBN'; }
-      else if (closedDeal) { bannerClass = 'deja-closed'; bannerText = `CLOSED: ${closedDeal.category || 'Deal'}`; }
-      else if (clientName) { bannerClass = 'deja-used'; bannerText = `USED: ${clientName}`; }
-      else if (isOutreached) { bannerClass = 'deja-outreached'; bannerText = '📨 OUTREACHED'; }
-      else if (isApproved) { bannerClass = 'deja-approved'; bannerText = '✅ APPROVED'; }
-      else if (history) { bannerClass = 'deja-known'; bannerText = `IN DB: ${displayPrice}`; }
-      else { bannerClass = 'deja-fresh'; bannerText = 'Fresh Target'; }
-
-      const essentials = getEssentialPages();
-      const socials = hasSocialMedia();
-      const quickEmails = getEmails();
-      const seo = getQuickSEO();
+      const seo = currentRole === 'senior-seo' ? getQuickSEO() : null;
+      const quickEmails = currentRole === 'link-builder' ? getEmails() : [];
 
       let statsHTML = '';
       if (currentRole === 'senior-seo') {
         statsHTML = `
-          <div class="stat"><span class="lbl">Index</span><span id="gdi-index-badge" class="badge"><span class="loading-spinner"></span></span></div>
+          <div class="stat"><span class="lbl">Index signals</span><span id="gdi-index-badge" class="badge"><span class="loading-spinner"></span></span></div>
           <div class="sep"></div>
           <div class="stat"><span class="lbl">Canonical</span><span class="badge ${seo.canonicalMatch === 'Match' ? 'badge-pass' : 'badge-fail'}">${seo.canonicalMatch}</span></div>
           <div class="sep"></div>
           <div class="stat"><span class="lbl">H1</span><span class="badge ${seo.h1Count === 1 ? 'badge-pass' : 'badge-fail'}">${seo.h1Count}</span></div>
           <div class="sep"></div>
-          <div class="stat"><span class="lbl">Words</span><span class="badge ${seo.wordCount >= 300 ? 'badge-pass' : 'badge-fail'}">${seo.wordCount.toLocaleString()}</span></div>
+          <div class="stat"><span class="lbl">Words</span><span class="badge ">${seo.wordCount.toLocaleString()}</span></div>
           <div class="sep"></div>
-          <div class="stat"><span class="lbl">Score</span><span id="gdi-index-score" class="index-score warning"><span class="loading-spinner"></span></span></div>
+          <div class="stat"><span class="lbl">Local score</span><span id="gdi-index-score" class="index-score warning"><span class="loading-spinner"></span></span></div>
         `;
       } else {
         statsHTML = `
@@ -953,56 +730,19 @@
         `;
       }
 
-      let buttonsHTML = '';
-      if (currentRole === 'senior-seo') {
-        buttonsHTML = `
-          <button id="core-audit-btn" class="icon-btn" title="1-Click Core Audits">🚀 Audits</button>
-          <button id="seo-btn" class="icon-btn">⚙️ Tech Data</button>
-          <button id="pbn-btn" class="icon-btn" style="color:${isPbn ? 'var(--gdi-success)' : 'var(--gdi-error)'};">${isPbn ? '✅ Unflag' : '🏴 Flag'}</button>
-          <button id="min-btn" class="icon-btn">🔽</button>
-        `;
-      } else {
-        buttonsHTML = `
-          <button id="hl-btn" class="icon-btn" title="Highlight Links">🖍️ Links</button>
-          <button id="eye-btn" class="icon-btn">👁️ Test</button>
-          <button id="haggle-btn" class="icon-btn">💬 Haggle</button>
-          <button id="email-btn" class="icon-btn">📧 Pitch</button>
-          <button id="outreach-mark-btn" class="icon-btn" title="Mark as Outreached">📨 Mark</button>
-          <button id="pbn-btn" class="icon-btn" style="color:${isPbn ? 'var(--gdi-success)' : 'var(--gdi-error)'};">${isPbn ? '✅ Unflag' : '🏴 Flag'}</button>
-          <button id="min-btn" class="icon-btn">🔽</button>
-        `;
-      }
-
-      let seniorBannersHTML = '';
-      if (currentRole === 'senior-seo') {
-        const seoBanners = getSeniorSEOBanners();
-        if (seoBanners.length > 0) {
-          seniorBannersHTML = `<div class="seo-banner-container" id="seo-banner-container">
-            ${seoBanners.map(b => `<span class="status-pill ${b.class}" title="${b.title}">${b.text}</span>`).join('')}
-          </div>`;
-        } else {
-          seniorBannersHTML = `<div class="seo-banner-container" id="seo-banner-container"></div>`;
-        }
-      }
-
-      shadow.innerHTML += `
-        <div class="dock-wrapper" id="dock-wrapper">
-          <div class="dock-container ${prefs.widgetMinimized ? 'minimized' : ''}">
-            <div class="left-section" style="gap: 8px;">
-              ${currentRole === 'link-builder' ? 
-                `<span class="status-pill ${bannerClass}" id="banner-pill" title="${bannerText}">${bannerText}</span>` : 
-                `<span class="status-pill ${bannerClass}" id="banner-pill" style="opacity: 0.7; font-size: 9px; padding: 4px 8px;" title="${bannerText}">DB: ${bannerText.replace('TOXIC ', '').replace('APPROVED', 'APPV')}</span>`
-              }
-              ${seniorBannersHTML}
-              <span class="domain-lbl" style="${currentRole === 'senior-seo' ? 'margin-left: 4px;' : ''}">${currentDomain}</span>
-              <span class="role-badge">${currentRole === 'link-builder' ? '🔗 Link Builder' : '🧙‍♂️ Senior SEO'}</span>
-            </div>
-            <div class="stat-group">${statsHTML}</div>
-            <div class="btn-group">${buttonsHTML}</div>
-          </div>
-        </div>
-      `;
-
+      const buttonsHTML = currentRole==='senior-seo' ?
+        button('core-audit-btn','audit','Audits','Run core SEO audits')+button('seo-btn','brand','Tech Data','Technical SEO data') :
+        button('hl-btn','link','Links','Highlight link attributes')+button('eye-btn','eye','Review','Review website and contacts')+button('haggle-btn','price','Haggle','Price negotiation calculator')+button('email-btn','mail','Pitch','Draft an AI outreach email')+button('outreach-mark-btn','send','Mark','Mark as outreached');
+      const seniorBannersHTML=currentRole==='senior-seo'?`<div class="seo-banner-container" id="seo-banner-container">${getSeniorSEOBanners().map(b=>`<span class="status-pill ${b.class}" title="${esc(b.title)}">${esc(b.text)}</span>`).join('')}</div>`:'';
+      const shell=document.createElement('div');
+      shell.innerHTML=`<div class="dock-wrapper" id="dock-wrapper"><div class="dock-container" role="region" aria-label="SEO Tools Pro widget">
+        <div class="left-section"><span class="brand-mark" aria-hidden="true">${icon('brand')}</span><div class="domain-block"><span class="domain-lbl" title="${esc(currentDomain)}">${esc(currentDomain)}</span><span class="role-badge">${currentRole==='link-builder'?'Link Builder':'Senior SEO'} · Live widget</span></div><button type="button" id="banner-pill" class="status-pill" aria-label="View CRM website details"></button></div>
+        <div class="stat-group" aria-label="Page metrics" tabindex="0">${statsHTML}</div><div class="btn-group"><div class="action-scroll" aria-label="Website actions">${buttonsHTML}${button('pbn-btn','shield','Flag','Flag or remove blacklist status')}</div>${button('recheck-btn','refresh','Recheck','Recheck page')}${button('min-btn','minimize','Minimize','Minimize SEO widget')}</div>${seniorBannersHTML}
+      </div></div>`;
+      shadow.append(shell.firstElementChild);
+      const minBtn = shadow.getElementById('min-btn');
+      shadow.getElementById('recheck-btn').addEventListener('click', () => { autoOpened=true; rebuild(); });
+      view.applyTools=()=>{const disabled=asList(settings.disabledTools);for(const [id,action] of [['hl-btn','highlight-dofollow'],['core-audit-btn','core-audits']]){const btn=shadow.getElementById(id);if(btn)btn.hidden=disabled.includes(action);}};view.applyTools();
       // ─── ASYNC INDEXABILITY CHECK ───
       const runAsyncIndexabilityCheck = async () => {
         if (currentRole !== 'senior-seo') return;
@@ -1011,26 +751,17 @@
           const idxResult = await checkIndexability();
           
           const indexBadge = shadow.getElementById('gdi-index-badge');
+          if (signal.aborted) return;
           if (indexBadge) {
-            if (idxResult.isIndexable) {
-              indexBadge.className = 'badge badge-pass';
-              indexBadge.textContent = 'YES';
-              indexBadge.title = idxResult.directivesText;
-            } else {
-              indexBadge.className = 'badge badge-fail';
-              if (idxResult.robotsTxtDisallowed) { indexBadge.textContent = 'BLOCKED'; indexBadge.title = 'Disallowed in robots.txt'; } 
-              else if (idxResult.isNoindex) { indexBadge.textContent = 'NOINDEX'; indexBadge.title = idxResult.issues.filter(i => i.includes('noindex')).join(', '); } 
-              else if (idxResult.hasMetaRefresh) { indexBadge.textContent = 'REDIRECT'; indexBadge.title = 'Meta refresh redirect detected'; } 
-              else { indexBadge.textContent = 'NO'; indexBadge.title = idxResult.issues.join('; '); }
-            }
+            indexBadge.className = 'badge ' + (['NOINDEX','EXPIRED'].includes(idxResult.indexState) ? 'badge-fail' : idxResult.indexState === 'NO BLOCK FOUND' ? 'badge-pass' : 'badge-warn');
+            indexBadge.textContent = idxResult.indexState; indexBadge.title = idxResult.reason;
           }
-          
           const scoreBadge = shadow.getElementById('gdi-index-score');
           if (scoreBadge) {
             scoreBadge.textContent = `${idxResult.score}/100`;
             scoreBadge.className = 'index-score';
-            if (idxResult.score >= 90) { scoreBadge.classList.add('excellent'); scoreBadge.title = 'Excellent indexability'; } 
-            else if (idxResult.score >= 70) { scoreBadge.classList.add('good'); scoreBadge.title = 'Good indexability'; } 
+            if (idxResult.score >= 90) { scoreBadge.classList.add('excellent'); scoreBadge.title = 'Local audit score; not verified index status'; } 
+            else if (idxResult.score >= 70) { scoreBadge.classList.add('good'); scoreBadge.title = 'Local audit score; see Tech Data for findings'; } 
             else if (idxResult.score >= 50) { scoreBadge.classList.add('warning'); scoreBadge.title = 'Indexability concerns detected'; } 
             else { scoreBadge.classList.add('poor'); scoreBadge.title = 'Major indexability issues'; }
           }
@@ -1038,10 +769,9 @@
           const bannerContainer = shadow.getElementById('seo-banner-container');
           if (bannerContainer) {
             const newBanners = getSeniorSEOBanners(idxResult);
-            bannerContainer.innerHTML = newBanners.map(b => `<span class="status-pill ${b.class}" title="${b.title}">${b.text}</span>`).join('');
+            bannerContainer.innerHTML = newBanners.map(b => `<span class="status-pill ${b.class}" title="${esc(b.title)}">${esc(b.text)}</span>`).join('');
           }
           
-          window._gdiLastIndexabilityResult = idxResult;
         } catch (e) {
           console.error('Indexability check failed:', e);
           const indexBadge = shadow.getElementById('gdi-index-badge');
@@ -1058,7 +788,8 @@
       let isMinimized = prefs.widgetMinimized || false;
       let isHiddenByScroll = false;
       
-      togglePageShift(isMinimized, isHiddenByScroll);
+      const measure=()=>{if(signal.aborted)return; if(!isMinimized) view.dockHeight=Math.ceil(dock.getBoundingClientRect().height);togglePageShift(isMinimized,isHiddenByScroll);};
+      measure(); const resizeObserver=new ResizeObserver(measure);resizeObserver.observe(dock);signal.addEventListener('abort',()=>resizeObserver.disconnect(),{once:true});
 
       // ─── SMART AUTO-HIDE ON SCROLL ───
       if (widgetSmartHide) {
@@ -1068,6 +799,7 @@
         window.addEventListener('scroll', () => {
           if (!ticking) {
             window.requestAnimationFrame(() => {
+              if (signal.aborted || (shadow.activeElement?.matches(':focus-visible')) || view.closeModal) { ticking = false; return; }
               if (isMinimized) { ticking = false; return; }
               
               const currentScrollY = window.scrollY;
@@ -1076,18 +808,18 @@
                 if (currentScrollY > lastScrollY && !isHiddenByScroll) {
                   // Scrolling DOWN -> Hide
                   isHiddenByScroll = true;
-                  dockWrapper.classList.add('scroll-hidden');
+                  dockWrapper.classList.add('scroll-hidden');dock.inert=true;
                   togglePageShift(isMinimized, isHiddenByScroll);
                 } else if (currentScrollY < lastScrollY && isHiddenByScroll) {
                   // Scrolling UP -> Show
                   isHiddenByScroll = false;
-                  dockWrapper.classList.remove('scroll-hidden');
+                  dockWrapper.classList.remove('scroll-hidden');dock.inert=false;
                   togglePageShift(isMinimized, isHiddenByScroll);
                 }
               } else if (isHiddenByScroll) {
                 // At top -> Show
                 isHiddenByScroll = false;
-                dockWrapper.classList.remove('scroll-hidden');
+                dockWrapper.classList.remove('scroll-hidden');dock.inert=false;
                 togglePageShift(isMinimized, isHiddenByScroll);
               }
               
@@ -1096,48 +828,59 @@
             });
             ticking = true;
           }
-        });
+        }, {passive:true, signal});
       }
-
       // ─── PBN TOGGLE ───
       const togglePbn = () => {
         chrome.storage.local.get(['pbnBlacklist', 'approvedSites'], (res) => {
-          let list = (res.pbnBlacklist || []).map(i => typeof i === 'string' ? { domain: i } : i);
-          const currentlyPbn = list.some(p => p.domain === currentDomain);
+            if (storageFailed()) return;
+          let list = asList(res.pbnBlacklist).map(i => typeof i === 'string' ? { domain: i } : i);
+          const currentlyPbn = list.some(p => domainOf(p) === currentDomain);
           
+          if (!confirm(currentlyPbn ? `Remove ${currentDomain} from the CRM blacklist? Imported Pass restrictions will also be removed.` : `Add ${currentDomain} to the CRM blacklist? This blocks new outreach from the widget.`)) return;
           if (!currentlyPbn) {
-            if ((res.approvedSites || []).some(a => a.domain === currentDomain)) { GDI.showNotification('Site is Approved! Remove it first.', 'error'); return; }
+            if (asList(res.approvedSites).some(a => domainOf(a) === currentDomain)) { GDI.showNotification('Site is Approved! Remove it first.', 'error'); return; }
             list.push({ domain: currentDomain, date: new Date().toLocaleDateString() });
-            chrome.storage.local.set({ pbnBlacklist: list }, () => { updatePbnUI(true); GDI.showNotification('Added to PBN Blacklist', 'error'); });
+            chrome.storage.local.set({ pbnBlacklist: list }, () => { if (storageFailed()) return; updatePbnUI(true); GDI.showNotification('Added to CRM blacklist', 'error'); });
           } else {
-            list = list.filter(d => d.domain !== currentDomain);
-            chrome.storage.local.set({ pbnBlacklist: list }, () => { updatePbnUI(false); GDI.showNotification('Removed from PBN Blacklist', 'info'); });
+            list = list.filter(d => domainOf(d) !== currentDomain);
+            chrome.storage.local.set({ pbnBlacklist: list }, () => { if (storageFailed()) return; updatePbnUI(false); GDI.showNotification('Removed from CRM blacklist', 'info'); });
           }
         });
       };
 
       const updatePbnUI = (nowPbn) => {
-        isPbn = nowPbn;
-        const banner = shadow.getElementById('banner-pill');
-        const pbnBtn = shadow.getElementById('pbn-btn');
-        
-        if (banner) {
-          let newText = '';
-          if (nowPbn) { banner.className = 'status-pill deja-pbn'; newText = '🏴 TOXIC PBN'; }
-          else if (closedDeal) { banner.className = 'status-pill deja-closed'; newText = `CLOSED: ${closedDeal.category || 'Deal'}`; }
-          else if (isApproved) { banner.className = 'status-pill deja-approved'; newText = '✅ APPROVED'; }
-          else if (clientName) { banner.className = 'status-pill deja-used'; newText = `USED: ${clientName}`; }
-          else if (isOutreached) { banner.className = 'status-pill deja-outreached'; newText = '📨 OUTREACHED'; }
-          else if (history) { banner.className = 'status-pill deja-known'; newText = `IN DB: ${displayPrice}`; }
-          else { banner.className = 'status-pill deja-fresh'; newText = 'Fresh Target'; }
-          
-          if (currentRole === 'senior-seo') { banner.textContent = `DB: ${newText.replace('TOXIC ', '').replace('APPROVED', 'APPV')}`; } 
-          else { banner.textContent = newText; }
-          
-          banner.title = newText; // ensure title updates
-        }
-        if (pbnBtn) { pbnBtn.textContent = nowPbn ? '✅ Unflag' : '🏴 Flag'; pbnBtn.style.color = nowPbn ? 'var(--gdi-success)' : 'var(--gdi-error)'; }
+        isPbn=nowPbn;const banner=shadow.getElementById('banner-pill');const pbnBtn=shadow.getElementById('pbn-btn');const mark=shadow.getElementById('outreach-mark-btn');const pitch=shadow.getElementById('email-btn');
+        const state=nowPbn?['deja-pbn','Blacklisted']:closedDeal?['deja-closed','Closed deal']:isOutreached?['deja-outreached','Outreached']:isApproved?['deja-approved','Approved']:history?['deja-known','In Master DB']:['deja-fresh','New prospect'];
+        banner.className='status-pill '+state[0];banner.textContent=state[1]+' ›';banner.title=state[1]+' · View CRM details';
+        pbnBtn.innerHTML=icon('shield')+`<span>${nowPbn?'Unflag':'Flag'}</span>`;pbnBtn.title=nowPbn?'Remove blacklist status':'Add to blacklist';pbnBtn.setAttribute('aria-label',pbnBtn.title);
+        if(pitch){pitch.disabled=nowPbn;pitch.title=nowPbn?'Blacklisted: pitch unavailable':'Draft an AI outreach email';pitch.setAttribute('aria-label',pitch.title);}
+        if(mark){mark.disabled=nowPbn||isOutreached;mark.title=nowPbn?'Blacklisted: outreach unavailable':isOutreached?'Already outreached':'Mark as outreached';mark.setAttribute('aria-label',mark.title);}
       };
+      const openCrmDetails=()=>{
+        const body=GDI.createElement('div',{styles:{display:'grid',gap:'14px'}});
+        const make=(tag,text,styles={})=>GDI.createElement(tag,{text,styles});
+        body.append(make('div',currentDomain,{fontSize:'23px',fontWeight:'800',overflowWrap:'anywhere'}));
+        const states=[['Master Database',!!history],['Approved',isApproved],['Outreached',isOutreached],['Closed Deals',!!closedDeal],['Blacklist',isPbn]];
+        const badges=GDI.createElement('div',{styles:{display:'flex',flexWrap:'wrap',gap:'6px'}});
+        for(const [label,yes] of states)if(yes)badges.append(make('span',label,{border:'1px solid var(--gdi-border)',background:label==='Blacklist'?'var(--gdi-error-light)':'var(--gdi-surface-secondary)',borderRadius:'8px',padding:'6px 10px',fontWeight:'700'}));
+        if(!states.some(x=>x[1]))badges.append(make('span','No matching CRM records.'));body.append(badges);
+        const blacklist=asList(prefs.pbnBlacklist).filter(item=>domainOf(item)===currentDomain);
+        if(isPbn)body.append(make('p','Blacklisted by your CRM. This may reflect imported Pass status, not a confirmed PBN.',{color:'var(--gdi-error)',fontWeight:'650'}));
+        for(const entry of blacklist){if(typeof entry==='object'&&entry){const details=[entry.reason,entry.remarks,entry.source,entry.date].filter(Boolean).join(' · ');if(details)body.append(make('p',details,{fontSize:'12px',overflowWrap:'anywhere'}));}}
+        const cards=GDI.createElement('div',{styles:{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:'8px'}});
+        const accountCount=new Set((history||[]).map(h=>String(h[1]||'').trim()).filter(x=>x&&x!=='-')).size;
+        for(const [label,value,color] of [['Price records',history?.length||0,'#2563EB'],['Accounts',accountCount,'#8B5CF6'],['Closed records',domainClosedDeals.length,'#0D9488']]){
+          const tile=GDI.createElement('div',{styles:{border:'1px solid var(--gdi-border)',borderTop:`3px solid ${color}`,borderRadius:'10px',padding:'12px',background:`color-mix(in srgb,${color} 7%,var(--gdi-surface))`,minWidth:'0'}});
+          tile.append(make('div',label,{fontSize:'11px',fontWeight:'650',color:'var(--gdi-text-secondary)',overflowWrap:'anywhere'}),make('div',String(value),{fontSize:'24px',fontWeight:'800',marginTop:'4px'}));cards.append(tile);
+        }body.append(cards);
+        body.append(make('h3','Pricing history',{fontSize:'15px',fontWeight:'750'}));
+        if(history){const sc=GDI.createElement('div',{styles:{maxHeight:'240px',overflow:'auto',border:'1px solid var(--gdi-border)',borderRadius:'10px'}});const table=GDI.createElement('table',{styles:{width:'100%',fontSize:'13px'}});const row=(vals,header=false)=>{const tr=document.createElement('tr');vals.forEach(v=>tr.append(make(header?'th':'td',String(v??'—'),{padding:'9px',borderBottom:'1px solid var(--gdi-border)',textAlign:'left',overflowWrap:'anywhere'})));table.append(tr);};row(['Recorded price','Account','Date'],true);for(const h of history.slice(0,200))row(h.slice(0,3));sc.append(table);body.append(sc);if(history.length>200)body.append(make('p','Showing 200 entries. Open CRM for the full history.'));}else body.append(make('p','No Master DB pricing history.'));
+        body.append(make('p','Recorded prices are historical observations, not current offers.',{color:'var(--gdi-text-secondary)',fontSize:'12px'}));
+        const actions=GDI.createElement('div',{styles:{display:'flex',gap:'8px',flexWrap:'wrap',justifyContent:'flex-end'}});actions.append(GDI.createButton('Copy domain',()=>copy(currentDomain),{variant:'secondary',fullWidth:false}),GDI.createButton('Open CRM',()=>{chrome.runtime.sendMessage({action:'openUrl',url:chrome.runtime.getURL('database.html')}).catch(()=>GDI.showNotification('Could not open CRM','error'));},{variant:'primary',fullWidth:false}));body.append(actions);
+        openModal('Website CRM details',body,{width:'650px',subtitle:'Local database snapshot · '+currentDomain});
+      };
+      shadow.getElementById('banner-pill').addEventListener('click',openCrmDetails);
 
       // ─── LINK BUILDER PANELS ───
       const openEyeTest = () => {
@@ -1147,15 +890,15 @@
         content.appendChild(GDI.createElement('div', {
           styles: { fontSize: '10px', fontWeight: '700', color: 'var(--gdi-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
           children: [
-            GDI.createElement('span', { text: '📧 Emails Found' }),
+            GDI.createElement('span', { text: 'Detected email addresses' }),
             GDI.createElement('span', { styles: { padding: '2px 8px', borderRadius: '4px', fontWeight: '700', fontSize: '10px', background: emails.length > 0 ? 'var(--gdi-success-light)' : 'var(--gdi-error-light)', color: emails.length > 0 ? 'var(--gdi-success)' : 'var(--gdi-error)' }, text: emails.length.toString() })
           ]
         }));
 
         if (emails.length > 0) {
           content.appendChild(GDI.createElement('div', {
-            styles: { background: 'var(--gdi-surface-secondary)', border: '1px solid var(--gdi-border)', borderRadius: '6px', padding: '10px', maxHeight: '80px', overflowY: 'auto', fontSize: '12px' },
-            children: emails.map(e => GDI.createElement('div', { text: `📧 ${e}`, styles: { marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--gdi-text-primary)' } }))
+            styles: { background: 'var(--gdi-surface-secondary)', border: '1px solid var(--gdi-border)', borderRadius: '6px', padding: '10px', maxHeight: '160px', overflowY: 'auto', fontSize: '13px' },
+            children: emails.map(e => GDI.createElement('div', { text: e, styles: { marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--gdi-text-primary)' } }))
           }));
         } else {
           content.appendChild(GDI.createElement('div', { text: 'No emails detected.', styles: { textAlign: 'center', padding: '12px', color: 'var(--gdi-text-muted)', fontSize: '12px' } }));
@@ -1164,7 +907,7 @@
         content.appendChild(GDI.createElement('div', {
           styles: { fontSize: '10px', fontWeight: '700', color: 'var(--gdi-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', justifyContent: 'space-between', marginTop: '8px' },
           children: [
-            GDI.createElement('span', { text: '📝 Contact Forms' }),
+            GDI.createElement('span', { text: 'Contact forms' }),
             GDI.createElement('span', { styles: { padding: '2px 8px', borderRadius: '4px', fontWeight: '700', fontSize: '10px', background: forms.length > 0 ? 'var(--gdi-success-light)' : 'var(--gdi-error-light)', color: forms.length > 0 ? 'var(--gdi-success)' : 'var(--gdi-error)' }, text: forms.length.toString() })
           ]
         }));
@@ -1174,7 +917,7 @@
             content.appendChild(GDI.createElement('div', {
               styles: { fontSize: '11px', padding: '8px', background: 'var(--gdi-surface)', borderRadius: '6px', border: '1px solid var(--gdi-border)' },
               children: [
-                GDI.createElement('div', { text: '📝 Contact Form', styles: { fontWeight: '600', color: 'var(--gdi-text-primary)', marginBottom: '4px' } }),
+                GDI.createElement('div', { text: 'Contact form', styles: { fontWeight: '600', color: 'var(--gdi-text-primary)', marginBottom: '4px' } }),
                 GDI.createElement('div', { text: `Action: ${form.action}`, styles: { color: 'var(--gdi-text-muted)', fontSize: '10px' } }),
                 GDI.createElement('div', { text: `Fields: ${form.hasEmail ? '✅' : '❌'} Email | ${form.hasName ? '✅' : '❌'} Name`, styles: { color: 'var(--gdi-text-muted)', fontSize: '10px' } })
               ]
@@ -1184,27 +927,30 @@
           content.appendChild(GDI.createElement('div', { text: 'No contact forms detected.', styles: { fontSize: '12px', color: 'var(--gdi-text-muted)', padding: '8px' } }));
         }
 
-        content.appendChild(GDI.createElement('div', { text: '🔍 Manual Checks', styles: { fontSize: '10px', fontWeight: '700', color: 'var(--gdi-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '8px' } }));
-        const chkDesign = GDI.createToggle({ label: 'Legit Layout (No templates)' });
-        const chkGrammar = GDI.createToggle({ label: 'Natural Grammar & Content' });
-        const chkOutbound = GDI.createToggle({ label: 'Clean Outbound Links' });
+        content.appendChild(GDI.createElement('div', { text: 'Manual qualification checklist', styles: { fontSize: '10px', fontWeight: '700', color: 'var(--gdi-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '8px' } }));
+        const chkDesign = GDI.createToggle({ label: 'Reviewed layout and site identity' });
+        const chkGrammar = GDI.createToggle({ label: 'Reviewed content quality and relevance' });
+        const chkOutbound = GDI.createToggle({ label: 'Reviewed outbound links' });
         content.appendChild(chkDesign.wrapper); content.appendChild(chkGrammar.wrapper); content.appendChild(chkOutbound.wrapper);
 
         const actions = GDI.createElement('div', { styles: { display: 'flex', gap: '8px', marginTop: '8px' } });
-        actions.appendChild(GDI.createButton(isPbn ? '✅ Unflag PBN' : '🏴 Flag PBN', togglePbn, { variant: isPbn ? 'secondary' : 'danger', fullWidth: true }));
-        actions.appendChild(GDI.createButton('✅ Approve Site', () => {
+        if(emails.length) actions.appendChild(GDI.createButton('Copy detected emails',()=>copy(emails.join('\n')),{variant:'secondary',fullWidth:true}));
+        actions.appendChild(GDI.createButton('Approve website', () => {
           if (!chkDesign.input.checked || !chkGrammar.input.checked || !chkOutbound.input.checked) { GDI.showNotification('Please verify all manual checks.', 'error'); return; }
-          chrome.storage.local.get(['approvedSites', 'pbnBlacklist'], (res) => {
-            if ((res.pbnBlacklist || []).some(p => (p.domain || p) === currentDomain)) { GDI.showNotification('Site is on PBN Blacklist! Unflag it first.', 'error'); return; }
-            let list = res.approvedSites || [];
+          chrome.storage.local.get(crmKeys, (res) => {
+            if (storageFailed()) return;
+            if (asList(res.pbnBlacklist).some(p => domainOf(p) === currentDomain)) { GDI.showNotification('Site is on PBN Blacklist! Unflag it first.', 'error'); return; }
+            if (asList(res.outreachedSites).some(a=>domainOf(a)===currentDomain)||asList(res.closedDeals).some(a=>domainOf(a)===currentDomain)||Object.hasOwn(res.linktoolDB||{},currentDomain)) {GDI.showNotification('This site already has CRM history. Review it in the database first.','warning');return;}
+            let list = asList(res.approvedSites);
+            if (list.some(a => domainOf(a) === currentDomain)) { GDI.showNotification('Site already approved.', 'info'); return; }
             const emails = getEmails();
             list.push({ domain: currentDomain, emails: emails.join(', ') || 'No email', date: new Date().toLocaleDateString(), status: 'Pending' });
-            chrome.storage.local.set({ approvedSites: list }, () => { isApproved = true; updatePbnUI(false); GDI.showNotification('Approved!', 'success'); });
+            chrome.storage.local.set({ approvedSites: list }, () => { if (storageFailed()) return; isApproved = true; updatePbnUI(false); GDI.showNotification('Approved!', 'success'); });
           });
         }, { variant: 'success', fullWidth: true }));
         content.appendChild(actions);
 
-        GDI.createModal('👁️ Eye Test', content, { renderTo: shadow, width: '450px', icon: '👁️' });
+        openModal('Website qualification', content, { width:'590px', subtitle:'Link Builder · Manual review' });
       };
 
       const openHaggle = () => {
@@ -1219,29 +965,29 @@
               GDI.createElement('div', { text: `Average: $${intel.average}`, styles: { display: 'flex', justifyContent: 'space-between', marginBottom: '4px' } }),
               GDI.createElement('div', { text: `Lowest: $${intel.lowest}`, styles: { display: 'flex', justifyContent: 'space-between', marginBottom: '4px', color: 'var(--gdi-success)' } }),
               GDI.createElement('div', { text: `Highest: $${intel.highest}`, styles: { display: 'flex', justifyContent: 'space-between', color: 'var(--gdi-error)' } }),
-              GDI.createElement('div', { text: `Total Entries: ${intel.count}`, styles: { display: 'flex', justifyContent: 'space-between', marginTop: '4px', borderTop: '1px solid var(--gdi-border-light)', paddingTop: '4px', fontStyle: 'italic' } })
+              GDI.createElement('div', { text: `Positive price observations: ${intel.count} · ${intel.source}`, styles: { display: 'flex', justifyContent: 'space-between', marginTop: '4px', borderTop: '1px solid var(--gdi-border-light)', paddingTop: '4px', fontStyle: 'italic' } })
             ]
           }));
         }
 
-        const { wrapper: inputWrap, input } = GDI.createInputField({ label: '💰 Asking Price ($)', type: 'number', placeholder: '150' });
+        const { wrapper: inputWrap, input } = GDI.createInputField({ label: 'Asking price (USD)', type: 'number', placeholder: '150' });
         content.appendChild(inputWrap);
         const resultDiv = GDI.createElement('div', { styles: { display: 'none', marginTop: '8px' } });
         content.appendChild(resultDiv);
 
         content.appendChild(GDI.createButton('💬 Calculate', () => {
           const ask = parseFloat(input.value) || 0;
-          if (ask <= 0) { GDI.showNotification('Enter a valid price', 'warning'); return; }
-          let target = intel ? Math.floor(intel.average * 0.8) : Math.floor(ask * 0.5);
+          if (!Number.isFinite(ask) || ask < 0.01) { GDI.showNotification('Enter a valid price', 'warning'); return; }
+          let target = Math.max(0.01,Math.min(ask,Math.round((intel ? intel.average * 0.8 : ask * 0.5)*100)/100));
           resultDiv.style.display = 'block'; resultDiv.innerHTML = '';
           resultDiv.appendChild(GDI.createElement('div', { styles: { fontSize: '24px', fontWeight: '800', color: 'var(--gdi-success)', textAlign: 'center', marginBottom: '8px' }, text: `$${target}` }));
           resultDiv.appendChild(GDI.createButton('📋 Copy Reply', () => {
-            navigator.clipboard.writeText(`Hi,\nThanks for the rates! Our budget is tight. Would you consider $${target}?\n\nWe pay instantly via PayPal.`);
-            GDI.showNotification('Copied!', 'success');
+            copy(`Hi,\nThanks for the rates! Our budget is tight. Would you consider $${target}?\n\nPlease let me know if that works for you.`);
+
           }, { variant: 'primary', fullWidth: true }));
         }, { variant: 'primary', fullWidth: true }));
 
-        GDI.createModal('💬 Haggle Calculator', content, { renderTo: shadow, width: '420px', icon: '💬' });
+        content.prepend(GDI.createElement('p',{text:'Estimates assume stored numeric quotes are in USD. Master DB prices take precedence over Closed Deals to avoid double-counting. Review before sending.',styles:{fontSize:'12px',color:'var(--gdi-text-secondary)'}}));openModal('Negotiation calculator', content, {width:'520px',subtitle:'Link Builder · Historical pricing'});
       };
 
       const openEmail = () => {
@@ -1294,10 +1040,12 @@
         const actions = GDI.createElement('div', { styles: { display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '4px' } });
         
         const generateAiBtn = GDI.createButton('🪄 Read Page & Write Email', () => {
+          if(isPbn){GDI.showNotification('This website is blacklisted. Pitch generation is blocked.','warning');return;}
           generateAiBtn.textContent = '⏳ Reading Article & Thinking...'; generateAiBtn.disabled = true;
           const offer = offerInput.value.trim() || 'a mutually beneficial content collaboration';
           
           chrome.storage.sync.get({ personas: [] }, (settings) => {
+            if (storageFailed()) { generateAiBtn.disabled = false; generateAiBtn.textContent = 'Retry pitch'; return; }
               const personas = settings.personas || [];
               let activeP = personas.find(p => p.isActive);
               if (!activeP && personas.length > 0) activeP = personas[0];
@@ -1314,38 +1062,40 @@
               INSTRUCTIONS: Output the FULL email matching the format above. Keep it casual. Do NOT offer to send a draft.`;
 
               chrome.runtime.sendMessage({ action: 'askGemini', prompt: prompt, maxTokens: 2500 }, (response) => {
-                generateAiBtn.textContent = '🪄 Regenerate Pitch'; generateAiBtn.disabled = false;
+                if(signal.aborted||!content.isConnected)return;
+                generateAiBtn.textContent = 'Regenerate Pitch'; generateAiBtn.disabled = false;
                 if (chrome.runtime.lastError || !response || !response.success) { GDI.showNotification(response?.error || '❌ Failed to generate email.', 'error'); return; }
-                textarea.value = response.text.replace(/```/g, '').trim();
+                textarea.value = String(response.text || '').replace(/```/g, '').trim();
                 GDI.showNotification('✅ Personalized Pitch Generated!', 'success');
               });
           });
         }, { variant: 'primary', fullWidth: true });
 
+        content.appendChild(GDI.createElement('p', {text:'Generate sends the page title, author, a text excerpt, your offer and sender name to the configured AI provider. It does not send an email.'}));
         actions.appendChild(generateAiBtn);
         actions.appendChild(GDI.createButton('📋 Copy Email', () => {
-          navigator.clipboard.writeText(textarea.value);
-          GDI.showNotification('✅ Copied to clipboard!', 'success');
+          copy(textarea.value);
         }, { variant: 'secondary', fullWidth: true }));
         content.appendChild(actions);
 
-        GDI.createModal('🪄 AI Personalized Outreach', content, { renderTo: shadow, width: '560px', icon: '🪄' });
+        openModal('🪄 AI Personalized Outreach', content, { renderTo: shadow, width: '560px', icon: '🪄' });
       };
 
       // ─── SENIOR SEO PANEL (COMPLETE WITH ACCURATE INDEX DATA) ───
       const openSEO = async () => {
         const content = GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', gap: '8px' } });
         content.appendChild(GDI.createElement('div', { text: '⏳ Gathering deep technical data & checking indexability...', styles: { textAlign: 'center', padding: '20px', color: 'var(--gdi-text-muted)', fontSize: '12px' } }));
-        const { close } = GDI.createModal('⚙️ Technical SEO Data', content, { renderTo: shadow, width: '520px', icon: '⚙️' });
+        const { close } = openModal('Technical SEO overview', content, {width:'740px',subtitle:'Senior SEO · Rendered page signals'});
 
         const dSEO = await extractDeepSEOData();
-        const idxResult = dSEO.indexabilityResult || window._gdiLastIndexabilityResult || await checkIndexability();
+        const idxResult = dSEO.indexabilityResult;
+        if (signal.aborted || !content.isConnected) return;
         const techStack = detectTechStack();
         
         content.innerHTML = '';
         
         const statRow = (label, value, status, tooltip = '') => GDI.createElement('div', {
-          styles: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'var(--gdi-surface-secondary)', borderRadius: '6px', fontSize: '12px', border: '1px solid var(--gdi-border)' },
+          styles: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'var(--gdi-surface-secondary)', borderRadius: '6px', fontSize: '13px', gap:'16px', overflowWrap:'anywhere', border: '1px solid var(--gdi-border)' },
           attrs: tooltip ? { title: tooltip } : {},
           children: [
             GDI.createElement('span', { text: label, styles: { color: 'var(--gdi-text-muted)', fontWeight: '600' } }),
@@ -1354,19 +1104,19 @@
         });
 
         // Indexability Section
-        content.appendChild(GDI.createElement('div', { text: '🔍 Indexability Analysis', styles: { fontSize: '11px', fontWeight: '700', color: 'var(--gdi-primary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '4px', padding: '4px 0', borderBottom: '2px solid var(--gdi-primary)' } }));
-        content.appendChild(statRow('Overall Score', `${idxResult.score}/100`, idxResult.score >= 90 ? 'success' : idxResult.score >= 70 ? 'info' : 'warning'));
-        content.appendChild(statRow('Indexable', idxResult.isIndexable ? '✅ Yes' : '❌ No', idxResult.isIndexable ? 'success' : 'error', idxResult.isIndexable ? '' : idxResult.issues.filter(i => i.includes('noindex') || i.includes('BLOCKED')).join('; ')));
+        content.appendChild(GDI.createElement('div', { text: 'Indexability signals', styles: { fontSize: '11px', fontWeight: '700', color: 'var(--gdi-primary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '4px', padding: '4px 0', borderBottom: '2px solid var(--gdi-primary)' } }));
+        content.appendChild(statRow('Local audit score (heuristic)', `${idxResult.score}/100`, idxResult.score >= 90 ? 'success' : idxResult.score >= 70 ? 'info' : 'warning'));
+        content.appendChild(statRow('Googlebot signals', idxResult.indexState, idxResult.isNoindex ? 'error' : idxResult.indexState === 'NO BLOCK FOUND' ? 'success' : 'warning', idxResult.reason));
         content.appendChild(statRow('Meta Robots', idxResult.directivesText || 'Not set', idxResult.isNoindex ? 'error' : 'success'));
-        content.appendChild(statRow('X-Robots-Tag (HTTP)', idxResult.xRobotsTag || 'None', idxResult.xRobotsTag?.includes('noindex') ? 'error' : 'success'));
-        content.appendChild(statRow('Robots.txt', idxResult.robotsTxtChecked ? (idxResult.robotsTxtDisallowed ? '❌ Disallowed' : '✅ Allowed') : 'Not checked', idxResult.robotsTxtDisallowed ? 'error' : 'success'));
+        content.appendChild(statRow('X-Robots-Tag (HTTP)', idxResult.xRobotsTagChecked ? (idxResult.xRobotsTag || 'None detected') : 'Not verified', idxResult.xRobotsTagChecked ? 'info' : 'warning'));
+        content.appendChild(statRow('Robots.txt', idxResult.robotsText, !idxResult.robotsTxtChecked ? 'warning' : idxResult.robotsTxtDisallowed ? 'error' : 'success'));
         content.appendChild(statRow('Canonical', idxResult.canonicalUrl || 'Missing', idxResult.canonicalSelfReferencing ? 'success' : 'warning', idxResult.canonicalUrl ? `Points to: ${idxResult.canonicalUrl}` : 'No canonical tag found'));
 
         if (idxResult.issues.length > 0) {
           content.appendChild(GDI.createElement('div', {
             styles: { background: 'var(--gdi-error-light)', border: '1px solid var(--gdi-error)', borderRadius: '8px', padding: '10px', marginTop: '4px' },
             children: [
-              GDI.createElement('div', { text: '🚨 Critical Issues:', styles: { fontWeight: '700', color: 'var(--gdi-error)', fontSize: '11px', marginBottom: '6px' } }),
+              GDI.createElement('div', { text: 'Critical issues', styles: { fontWeight: '700', color: 'var(--gdi-error)', fontSize: '11px', marginBottom: '6px' } }),
               ...idxResult.issues.map(issue => GDI.createElement('div', { text: `• ${issue}`, styles: { fontSize: '11px', color: 'var(--gdi-text-primary)', marginBottom: '3px', paddingLeft: '4px' } }))
             ]
           }));
@@ -1376,40 +1126,40 @@
           content.appendChild(GDI.createElement('div', {
             styles: { background: 'var(--gdi-warning-light)', border: '1px solid var(--gdi-warning)', borderRadius: '8px', padding: '10px', marginTop: '4px' },
             children: [
-              GDI.createElement('div', { text: '⚠️ Warnings:', styles: { fontWeight: '700', color: 'var(--gdi-warning)', fontSize: '11px', marginBottom: '6px' } }),
+              GDI.createElement('div', { text: 'Review warnings', styles: { fontWeight: '700', color: 'var(--gdi-warning)', fontSize: '11px', marginBottom: '6px' } }),
               ...idxResult.warnings.map(warning => GDI.createElement('div', { text: `• ${warning}`, styles: { fontSize: '11px', color: 'var(--gdi-text-primary)', marginBottom: '3px', paddingLeft: '4px' } }))
             ]
           }));
         }
 
         // Meta & On-Page
-        content.appendChild(GDI.createElement('div', { text: '🏷️ Meta & On-Page', styles: { fontSize: '11px', fontWeight: '700', color: 'var(--gdi-primary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '12px', marginBottom: '4px', padding: '4px 0', borderBottom: '2px solid var(--gdi-primary)' } }));
+        content.appendChild(GDI.createElement('div', { text: 'Metadata & on-page', styles: { fontSize: '11px', fontWeight: '700', color: 'var(--gdi-primary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '12px', marginBottom: '4px', padding: '4px 0', borderBottom: '2px solid var(--gdi-primary)' } }));
         const seo = getQuickSEO();
         content.appendChild(statRow('Title Tag', `${seo.titleLength} chars`, seo.titleLength >= 50 && seo.titleLength <= 60 ? 'success' : 'warning'));
         content.appendChild(statRow('Meta Desc', seo.metaDescLength ? `${seo.metaDescLength} chars` : 'Missing', seo.metaDescLength >= 120 && seo.metaDescLength <= 160 ? 'success' : 'error'));
         content.appendChild(statRow('Lang Attr', seo.langAttr, seo.langAttr !== 'Missing' ? 'success' : 'error'));
 
         // Structure
-        content.appendChild(GDI.createElement('div', { text: '🏗️ Page Structure', styles: { fontSize: '11px', fontWeight: '700', color: 'var(--gdi-primary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '12px', marginBottom: '4px', padding: '4px 0', borderBottom: '2px solid var(--gdi-primary)' } }));
+        content.appendChild(GDI.createElement('div', { text: 'Page structure', styles: { fontSize: '11px', fontWeight: '700', color: 'var(--gdi-primary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '12px', marginBottom: '4px', padding: '4px 0', borderBottom: '2px solid var(--gdi-primary)' } }));
         content.appendChild(statRow('Headings', `H1:${seo.h1Count} | H2:${dSEO.h2Count} | H3:${dSEO.h3Count}`, seo.h1Count === 1 ? 'success' : 'error'));
         content.appendChild(statRow('DOM Elements', dSEO.domSize.toLocaleString(), dSEO.domSize < 1500 ? 'success' : dSEO.domSize > 3000 ? 'error' : 'warning'));
         content.appendChild(statRow('Schema Detected', dSEO.schemaDisplay, dSEO.schemaDisplay !== 'None Detected' ? 'success' : 'warning'));
 
         // Tech Stack
-        content.appendChild(GDI.createElement('div', { text: '🛠️ Technology Stack', styles: { fontSize: '11px', fontWeight: '700', color: 'var(--gdi-primary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '12px', marginBottom: '4px', padding: '4px 0', borderBottom: '2px solid var(--gdi-primary)' } }));
+        content.appendChild(GDI.createElement('div', { text: 'Detected technologies', styles: { fontSize: '11px', fontWeight: '700', color: 'var(--gdi-primary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '12px', marginBottom: '4px', padding: '4px 0', borderBottom: '2px solid var(--gdi-primary)' } }));
         content.appendChild(GDI.createElement('div', {
           styles: { display: 'flex', flexWrap: 'wrap', gap: '6px' },
           children: techStack.map(t => GDI.createElement('span', { html: `${t.icon} <b>${t.name}</b> <span style="opacity:0.6;font-size:9px;margin-left:4px;text-transform:uppercase;">${t.type}</span>`, styles: { padding: '6px 12px', background: 'var(--gdi-surface)', color: 'var(--gdi-text-primary)', borderRadius: '6px', fontSize: '11px', border: '1px solid var(--gdi-border)', display: 'inline-flex', alignItems: 'center', gap: '4px' } }))
         }));
 
         // Links & Media
-        content.appendChild(GDI.createElement('div', { text: '🔗 Links & Media', styles: { fontSize: '11px', fontWeight: '700', color: 'var(--gdi-primary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '12px', marginBottom: '4px', padding: '4px 0', borderBottom: '2px solid var(--gdi-primary)' } }));
+        content.appendChild(GDI.createElement('div', { text: 'Links & media', styles: { fontSize: '11px', fontWeight: '700', color: 'var(--gdi-primary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '12px', marginBottom: '4px', padding: '4px 0', borderBottom: '2px solid var(--gdi-primary)' } }));
         content.appendChild(statRow('Missing Alt Text', `${dSEO.imagesWithoutAlt} / ${dSEO.totalImages}`, dSEO.imagesWithoutAlt === 0 ? 'success' : 'error'));
         content.appendChild(statRow('Links (Int / Ext)', `${dSEO.internalLinks} / ${dSEO.externalLinks}`, 'success'));
         content.appendChild(statRow('NoFollow Links', dSEO.nofollowLinks.toString(), dSEO.nofollowLinks > 0 ? 'warning' : 'success'));
 
         // Performance
-        content.appendChild(GDI.createElement('div', { text: '🚀 Social & Performance', styles: { fontSize: '11px', fontWeight: '700', color: 'var(--gdi-primary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '12px', marginBottom: '4px', padding: '4px 0', borderBottom: '2px solid var(--gdi-primary)' } }));
+        content.appendChild(GDI.createElement('div', { text: 'Social & performance', styles: { fontSize: '11px', fontWeight: '700', color: 'var(--gdi-primary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '12px', marginBottom: '4px', padding: '4px 0', borderBottom: '2px solid var(--gdi-primary)' } }));
         content.appendChild(statRow('Social Cards (OG)', dSEO.ogStatus, dSEO.ogStatus === 'Fully Optimized' ? 'success' : dSEO.ogStatus === 'Partial Setup' ? 'warning' : 'error'));
         content.appendChild(statRow('Reading Time', `~${seo.readingTime} min`, 'success'));
         content.appendChild(statRow('Load Time', dSEO.loadTimeSec, parseFloat(dSEO.loadTimeSec) < 2.5 ? 'success' : 'warning'));
@@ -1417,6 +1167,11 @@
         // Actions
         const btnRow = GDI.createElement('div', { styles: { display: 'flex', gap: '8px', marginTop: '12px' } });
         btnRow.appendChild(GDI.createButton('📊 View Full Page Report', () => { close(); openFullSEOReport(); }, { variant: 'primary', fullWidth: true }));
+        btnRow.appendChild(GDI.createButton('Copy audit summary', () => copy([
+          `SEO review: ${location.href}`, `Checked: ${idxResult.checkedAt}`, `Googlebot signals: ${idxResult.indexState}`,
+          idxResult.reason, `Page HEAD: ${idxResult.httpStatus ?? 'Unavailable'}`, `Robots.txt: ${idxResult.robotsText}`,
+          `Canonical: ${idxResult.canonicalUrl || 'Missing'}`, `Meta: ${idxResult.directivesText}`, `Score: ${idxResult.score}/100 (local heuristic)`,
+          ...idxResult.issues, ...idxResult.warnings].join('\n')), {variant:'secondary'}));
         content.appendChild(btnRow);
       };
 
@@ -1428,7 +1183,7 @@
         const wordCount = (document.body.innerText.match(/\b\w+\b/g) || []).length;
         
         const headings = Array.from(document.querySelectorAll('h1, h2, h3, h4, h5, h6')).map(h => ({ tag: h.tagName.toUpperCase(), text: h.textContent.trim().substring(0, 100) }));
-        const images = Array.from(document.querySelectorAll('img')).map(img => ({ src: img.src || img.currentSrc || '', alt: img.getAttribute('alt'), isMissingAlt: img.getAttribute('alt') === null || img.getAttribute('alt').trim() === '' }));
+        const images = Array.from(document.querySelectorAll('img')).map(img => ({ src: img.src || img.currentSrc || '', alt: img.getAttribute('alt'), isMissingAlt: !img.hasAttribute('alt') }));
         const links = Array.from(document.querySelectorAll('a[href]')).map(a => {
           let isInternal = false;
           try { isInternal = new URL(a.href, location.origin).hostname === location.hostname; } catch(e) {}
@@ -1438,32 +1193,30 @@
         const content = GDI.createElement('div', { styles: { display: 'flex', flexDirection: 'column', height: '80vh', overflow: 'hidden' } });
         content.appendChild(GDI.createToolHeader('📊 Full Page SEO Report', 'Comprehensive on-page diagnosis & architecture', window.DESIGN_TOKENS.colors.primaryGradient));
 
-        const idxResult = window._gdiLastIndexabilityResult;
+        const idxResult = lastAudit;
         const topRow = GDI.createElement('div', { styles: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--gdi-border)', marginBottom: '16px', padding: '0 8px', flexShrink: '0' } });
         const tabsContainer = GDI.createElement('div', { styles: { display: 'flex', gap: '8px' } });
         
         const exportBtn = GDI.createButton('📥 Export CSV', () => {
-          let csv = 'Category,Type,Detail 1,Detail 2\n';
+          const rows = [['Category','Type','Detail 1','Detail 2']];
+          const row = (category,type,a,b='') => rows.push([category,type,a,b]);
           if (idxResult) {
-            csv += '"Indexability","Score","' + idxResult.score + '/100",""\n';
-            csv += '"Indexability","Indexable","' + (idxResult.isIndexable ? 'Yes' : 'No') + '",""\n';
-            csv += '"Indexability","Meta Robots","' + (idxResult.directivesText || 'Not set') + '",""\n';
-            csv += '"Indexability","X-Robots-Tag","' + (idxResult.xRobotsTag || 'None') + '",""\n';
-            csv += '"Indexability","Robots.txt","' + (idxResult.robotsTxtDisallowed ? 'Disallowed' : 'Allowed') + '",""\n';
-            if (idxResult.issues.length > 0) csv += '"Indexability","Issues","' + idxResult.issues.join('; ').replace(/"/g, '""') + '",""\n';
+            row('Indexability','Local audit score',idxResult.score + '/100'); row('Indexability','Googlebot signals',idxResult.indexState,idxResult.reason);
+            row('Indexability','Page HEAD',idxResult.httpStatus ?? 'Unavailable'); row('Indexability','Meta robots',idxResult.directivesText);
+            row('Indexability','X-Robots-Tag',idxResult.xRobotsTagChecked ? idxResult.xRobotsTag || 'None detected' : 'Not verified');
+            row('Indexability','Robots.txt',idxResult.robotsText); row('Indexability','Checked at',idxResult.checkedAt);
+            idxResult.issues.forEach(v => row('Indexability','Issue',v)); idxResult.warnings.forEach(v => row('Indexability','Warning',v));
           }
-          csv += '"Overview","URL","' + window.location.href + '",""\n';
-          csv += '"Overview","Title","' + title.replace(/"/g, '""') + '",""\n';
-          csv += '"Overview","Meta Description","' + metaDesc.replace(/"/g, '""') + '",""\n';
-          csv += '"Overview","Canonical","' + canonical + '",""\n';
-          csv += '"Overview","Word Count","' + wordCount + '",""\n';
-          headings.forEach(h => { csv += '"Heading","' + h.tag + '","' + h.text.replace(/"/g, '""') + '",""\n'; });
-          images.forEach(img => { csv += '"Image","' + (img.isMissingAlt ? 'Missing Alt' : 'Has Alt') + '","' + img.src + '","' + (img.alt || '').replace(/"/g, '""') + '"\n'; });
-          links.forEach(l => { csv += '"Link","' + (l.isInternal ? 'Internal' : 'External') + '","' + l.href + '","' + (l.text || '').replace(/"/g, '""') + '"\n'; });
+          row('Overview','URL',location.href); row('Overview','Title', title); row('Overview','Meta Description',metaDesc);
+          row('Overview','Canonical',canonical); row('Overview','Word Count',wordCount);
+          headings.forEach(h => row('Heading',h.tag,h.text)); images.forEach(i => row('Image',i.isMissingAlt?'Missing Alt':'Has Alt',i.src,i.alt));
+          links.forEach(l => row('Link',l.isInternal?'Internal':'External',l.href,l.text));
+          const cell = v => { let x = String(v ?? ''); if (/^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(x)) x = "'" + x; return '"' + x.replace(/"/g,'""') + '"'; };
+          const csv = rows.map(line => line.map(cell).join(',')).join('\r\n');
           const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
           const url = URL.createObjectURL(blob);
           const a = GDI.createElement('a'); a.href = url; a.download = `seo-report-${window.location.hostname.replace('www.', '')}-${new Date().toISOString().split('T')[0]}.csv`;
-          a.click(); URL.revokeObjectURL(url); GDI.showNotification('✅ CSV Exported!', 'success');
+          shadow.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500); GDI.showNotification('✅ CSV Exported!', 'success');
         }, { variant: 'secondary', size: 'sm', fullWidth: false });
         exportBtn.style.marginBottom = '4px';
 
@@ -1503,20 +1256,20 @@
           <div style="display:flex;flex-direction:column;gap:12px;">
             <div style="padding:12px;background:var(--gdi-surface-secondary);border:1px solid var(--gdi-border);border-radius:8px;">
               <div style="font-size:11px;color:var(--gdi-text-muted);text-transform:uppercase;font-weight:700;">URL</div>
-              <div style="font-size:13px;word-break:break-all;color:var(--gdi-text-primary);">${window.location.href}</div>
+              <div style="font-size:13px;word-break:break-all;color:var(--gdi-text-primary);">${esc(window.location.href)}</div>
             </div>
             <div style="padding:12px;background:var(--gdi-surface-secondary);border:1px solid var(--gdi-border);border-radius:8px;">
               <div style="font-size:11px;color:var(--gdi-text-muted);text-transform:uppercase;font-weight:700;">Title (${title.length})</div>
-              <div style="font-size:14px;font-weight:600;color:${title.length >= 30 && title.length <= 60 ? 'var(--gdi-success)' : 'var(--gdi-warning)'}">${title || 'Missing'}</div>
+              <div style="font-size:14px;font-weight:600;color:${title.length >= 30 && title.length <= 60 ? 'var(--gdi-success)' : 'var(--gdi-warning)'}">${esc(title || 'Missing')}</div>
             </div>
             <div style="padding:12px;background:var(--gdi-surface-secondary);border:1px solid var(--gdi-border);border-radius:8px;">
               <div style="font-size:11px;color:var(--gdi-text-muted);text-transform:uppercase;font-weight:700;">Meta Description (${metaDesc.length})</div>
-              <div style="font-size:13px;color:${metaDesc.length >= 120 && metaDesc.length <= 160 ? 'var(--gdi-success)' : 'var(--gdi-warning)'}">${metaDesc || 'Missing'}</div>
+              <div style="font-size:13px;color:${metaDesc.length >= 120 && metaDesc.length <= 160 ? 'var(--gdi-success)' : 'var(--gdi-warning)'}">${esc(metaDesc || 'Missing')}</div>
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
               <div style="padding:12px;background:var(--gdi-surface-secondary);border:1px solid var(--gdi-border);border-radius:8px;">
                 <div style="font-size:11px;color:var(--gdi-text-muted);text-transform:uppercase;font-weight:700;">Canonical</div>
-                <div style="font-size:13px;word-break:break-all;color:var(--gdi-text-primary);">${canonical || 'Missing'}</div>
+                <div style="font-size:13px;word-break:break-all;color:var(--gdi-text-primary);">${esc(canonical || 'Missing')}</div>
               </div>
               <div style="padding:12px;background:var(--gdi-surface-secondary);border:1px solid var(--gdi-border);border-radius:8px;">
                 <div style="font-size:11px;color:var(--gdi-text-muted);text-transform:uppercase;font-weight:700;">Word Count</div>
@@ -1533,10 +1286,10 @@
           const scoreColor = idxResult.score >= 90 ? 'var(--gdi-success)' : idxResult.score >= 70 ? 'var(--gdi-info)' : idxResult.score >= 50 ? 'var(--gdi-warning)' : 'var(--gdi-error)';
           idxHtml += `
             <div style="padding:16px;background:var(--gdi-surface-secondary);border:2px solid ${scoreColor};border-radius:12px;text-align:center;">
-              <div style="font-size:11px;color:var(--gdi-text-muted);text-transform:uppercase;font-weight:700;margin-bottom:8px;">Indexability Score</div>
+              <div style="font-size:11px;color:var(--gdi-text-muted);text-transform:uppercase;font-weight:700;margin-bottom:8px;">Local audit score (heuristic)</div>
               <div style="font-size:48px;font-weight:800;color:${scoreColor};">${idxResult.score}<span style="font-size:24px;">/100</span></div>
-              <div style="font-size:14px;font-weight:600;color:${idxResult.isIndexable ? 'var(--gdi-success)' : 'var(--gdi-error)'};margin-top:4px;">
-                ${idxResult.isIndexable ? '✅ Indexable' : '❌ Not Indexable'}
+              <div style="font-size:14px;font-weight:600;color:${idxResult.isNoindex ? 'var(--gdi-error)' : 'var(--gdi-text-primary)'};margin-top:4px;">
+                ${esc(idxResult.indexState)} · browser check only
               </div>
             </div>
           `;
@@ -1545,15 +1298,15 @@
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
               <div style="padding:10px;background:var(--gdi-surface-secondary);border:1px solid var(--gdi-border);border-radius:8px;">
                 <div style="font-size:10px;color:var(--gdi-text-muted);text-transform:uppercase;">Meta Robots</div>
-                <div style="font-size:13px;color:${idxResult.isNoindex ? 'var(--gdi-error)' : 'var(--gdi-success)'};font-weight:600;">${idxResult.directivesText || 'Not set'}</div>
+                <div style="font-size:13px;color:${idxResult.isNoindex ? 'var(--gdi-error)' : 'var(--gdi-success)'};font-weight:600;">${esc(idxResult.directivesText || 'Not set')}</div>
               </div>
               <div style="padding:10px;background:var(--gdi-surface-secondary);border:1px solid var(--gdi-border);border-radius:8px;">
                 <div style="font-size:10px;color:var(--gdi-text-muted);text-transform:uppercase;">X-Robots-Tag</div>
-                <div style="font-size:13px;color:${idxResult.xRobotsTag?.includes('noindex') ? 'var(--gdi-error)' : 'var(--gdi-success)'};font-weight:600;">${idxResult.xRobotsTag || 'None'}</div>
+                <div style="font-size:13px;color:${idxResult.xRobotsTagChecked ? 'var(--gdi-text-primary)' : 'var(--gdi-warning)'};font-weight:600;">${idxResult.xRobotsTagChecked ? esc(idxResult.xRobotsTag || 'None detected') : 'Not verified'}</div>
               </div>
               <div style="padding:10px;background:var(--gdi-surface-secondary);border:1px solid var(--gdi-border);border-radius:8px;">
                 <div style="font-size:10px;color:var(--gdi-text-muted);text-transform:uppercase;">Robots.txt</div>
-                <div style="font-size:13px;color:${idxResult.robotsTxtDisallowed ? 'var(--gdi-error)' : 'var(--gdi-success)'};font-weight:600;">${idxResult.robotsTxtDisallowed ? 'Disallowed' : 'Allowed'}</div>
+                <div style="font-size:13px;color:${!idxResult.robotsTxtChecked ? 'var(--gdi-warning)' : idxResult.robotsTxtDisallowed ? 'var(--gdi-error)' : 'var(--gdi-success)'};font-weight:600;">${esc(idxResult.robotsText)}</div>
               </div>
               <div style="padding:10px;background:var(--gdi-surface-secondary);border:1px solid var(--gdi-border);border-radius:8px;">
                 <div style="font-size:10px;color:var(--gdi-text-muted);text-transform:uppercase;">Canonical</div>
@@ -1566,7 +1319,7 @@
             idxHtml += `
               <div style="padding:12px;background:var(--gdi-error-light);border:1px solid var(--gdi-error);border-radius:8px;">
                 <div style="font-weight:700;color:var(--gdi-error);font-size:12px;margin-bottom:6px;">🚨 Critical Issues</div>
-                ${idxResult.issues.map(i => `<div style="font-size:11px;color:var(--gdi-text-primary);margin-bottom:3px;">• ${i}</div>`).join('')}
+                ${idxResult.issues.map(i => `<div style="font-size:11px;color:var(--gdi-text-primary);margin-bottom:3px;">• ${esc(i)}</div>`).join('')}
               </div>
             `;
           }
@@ -1575,7 +1328,7 @@
             idxHtml += `
               <div style="padding:12px;background:var(--gdi-warning-light);border:1px solid var(--gdi-warning);border-radius:8px;">
                 <div style="font-weight:700;color:var(--gdi-warning);font-size:12px;margin-bottom:6px;">⚠️ Warnings</div>
-                ${idxResult.warnings.map(w => `<div style="font-size:11px;color:var(--gdi-text-primary);margin-bottom:3px;">• ${w}</div>`).join('')}
+                ${idxResult.warnings.map(w => `<div style="font-size:11px;color:var(--gdi-text-primary);margin-bottom:3px;">• ${esc(w)}</div>`).join('')}
               </div>
             `;
           }
@@ -1605,7 +1358,7 @@
           const altColor = img.isMissingAlt ? 'var(--gdi-error)' : 'var(--gdi-text-secondary)';
           const altText = img.isMissingAlt ? '⚠️ Missing Alt' : `"${GDI.escapeHtml(img.alt)}"`;
           iHtml += `<tr>
-            <td style="padding:8px;border-bottom:1px solid var(--gdi-border-light);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><a href="${img.src}" target="_blank" style="color:var(--gdi-info);text-decoration:none;">${img.src}</a></td>
+            <td style="padding:8px;border-bottom:1px solid var(--gdi-border-light);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${urlLink(img.src,'var(--gdi-info)')}</td>
             <td style="padding:8px;border-bottom:1px solid var(--gdi-border-light);color:${altColor};font-weight:${img.isMissingAlt?'bold':'normal'};">${altText}</td>
           </tr>`;
         });
@@ -1625,14 +1378,14 @@
               <span style="padding:2px 6px;border-radius:4px;font-size:10px;font-weight:bold;background:${l.isInternal?'var(--gdi-success-light)':'var(--gdi-info-light)'};color:${l.isInternal?'var(--gdi-success)':'var(--gdi-info)'};">${l.isInternal?'INT':'EXT'}</span>
               ${l.isNofollow ? '<span style="padding:2px 6px;border-radius:4px;font-size:10px;font-weight:bold;background:var(--gdi-warning-light);color:var(--gdi-warning);margin-left:4px;">NF</span>' : ''}
             </td>
-            <td style="padding:8px;border-bottom:1px solid var(--gdi-border-light);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><a href="${l.href}" target="_blank" style="color:var(--gdi-text-primary);text-decoration:none;">${l.href}</a></td>
+            <td style="padding:8px;border-bottom:1px solid var(--gdi-border-light);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${urlLink(l.href,'var(--gdi-text-primary)')}</td>
             <td style="padding:8px;border-bottom:1px solid var(--gdi-border-light);color:var(--gdi-text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${GDI.escapeHtml(l.text) || '<em>None</em>'}</td>
           </tr>`;
         });
         lHtml += '</table>';
         tabPanels['links'].innerHTML = links.length ? lHtml : '<div style="padding:20px;text-align:center;color:var(--gdi-text-muted);">No links found.</div>';
 
-        GDI.createModal('Full Page SEO Report', content, { renderTo: shadow, width: '900px', maxWidth: '95vw' });
+        openModal('Full Page SEO Report', content, { width:'1040px',maxWidth:'95vw' });
       };
 
       // ─── EVENT BINDINGS ───
@@ -1642,16 +1395,19 @@
         });
 
         shadow.getElementById('outreach-mark-btn')?.addEventListener('click', () => {
-          chrome.storage.local.get(['outreachedSites'], (res) => {
-            let list = res.outreachedSites || [];
-            if (!list.some(o => o.domain === currentDomain)) {
+          chrome.storage.local.get(['outreachedSites','approvedSites','pbnBlacklist'], (res) => {
+            if (storageFailed()) return;
+            if(asList(res.pbnBlacklist).some(x=>domainOf(x)===currentDomain)){GDI.showNotification('Blacklisted websites cannot be marked as outreached.','warning');return;}
+            let list = asList(res.outreachedSites);
+            if (!list.some(o => domainOf(o) === currentDomain)) {
               list.push({
                 domain: currentDomain,
-                emails: quickEmails.join(', ') || 'No email',
+                emails: getEmails().join(', ') || 'No email',
                 date: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }),
                 status: 'Outreached'
               });
-              chrome.storage.local.set({ outreachedSites: list }, () => {
+              chrome.storage.local.set({ outreachedSites: list, approvedSites:asList(res.approvedSites).filter(x=>domainOf(x)!==currentDomain) }, () => {
+                if (storageFailed()) return;
                 isOutreached = true;
                 updatePbnUI(isPbn);
                 GDI.showNotification('✅ Marked as Outreached!', 'success');
@@ -1674,29 +1430,28 @@
       
       shadow.getElementById('pbn-btn')?.addEventListener('click', togglePbn);
       
-      shadow.getElementById('min-btn')?.addEventListener('click', () => {
-        isMinimized = !isMinimized;
-        dock.classList.toggle('minimized', isMinimized);
-        shadow.getElementById('min-btn').textContent = isMinimized ? '🔽' : '🔼';
-        chrome.storage.local.set({ widgetMinimized: isMinimized });
-        togglePageShift(isMinimized, isHiddenByScroll);
-      });
-
-      if (widgetAutoExpand && !hasAutoExpanded && !isMinimized) {
-        hasAutoExpanded = true;
-        setTimeout(() => {
-          if (currentRole === 'senior-seo') shadow.getElementById('seo-btn')?.click();
-          else shadow.getElementById('eye-btn')?.click();
+      function minimized(value) {
+        isMinimized = !!value; isHiddenByScroll = false; dockWrapper.classList.remove('scroll-hidden');dock.inert=false;
+        dock.classList.toggle('minimized', isMinimized); minBtn.innerHTML = icon(isMinimized?'expand':'minimize')+`<span>${isMinimized?'SEO Tools':'Minimize'}</span>`;
+        minBtn.title = isMinimized ? 'Expand SEO widget' : 'Minimize SEO widget';
+        minBtn.setAttribute('aria-label', minBtn.title); minBtn.setAttribute('aria-expanded', String(!isMinimized));
+        measure();
+      }
+      minBtn.addEventListener('click', () => { minimized(!isMinimized); chrome.storage.local.set({widgetMinimized:isMinimized}).catch(err => GDI.showNotification(err.message,'error')); });
+      minimized(prefs.widgetMinimized); updatePbnUI(isPbn);
+      view.applyLocal = changes => {
+        let dirty = false;
+        for (const k of crmKeys) if (changes[k]) { prefs[k] = changes[k].newValue; dirty = true; }
+        if (dirty) { readCrm(); updatePbnUI(isPbn); }
+        if (changes.widgetMinimized) minimized(changes.widgetMinimized.newValue);
+      };
+      if (widgetAutoExpand && !autoOpened && !isMinimized) {
+        const t = setTimeout(() => {
+          if (isMinimized || signal.aborted || view.closeModal) return;
+          autoOpened = true; currentRole === 'senior-seo' ? openSEO() : openEyeTest();
         }, 500);
+        signal.addEventListener('abort', () => clearTimeout(t), {once:true});
       }
-
-      console.log('🚀 GDI Floating Widget v5.0 active on', currentDomain, '| Role:', currentRole, '| Position:', widgetPosition, '| Scale:', widgetScale);
-    });
-
-    chrome.storage.onChanged.addListener((changes, area) => {
-      if (area === 'sync' && changes.darkMode) {
-        host.setAttribute('data-gdi-theme', changes.darkMode.newValue ? 'dark' : 'light');
-      }
-    });
+    }
   }
 })();

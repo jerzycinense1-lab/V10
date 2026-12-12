@@ -1,5 +1,5 @@
 /**
- * SEO Tools Pro - Unified Utility Library v4.2
+ * SEO Tools Pro - Unified Utility Library v5.6 — Studio Tool Workspace
  * 🎨 Design System: Glassmorphism + Modern Minimal + Dark Mode
  * 🛡️ Security: Shadow DOM Isolation, XSS-safe DOM construction, CSP-friendly
  * ⚡ Performance: Virtual scrolling, Intersection Observer, event delegation
@@ -27,13 +27,13 @@
       error: '#EF4444', errorLight: '#FEE2E2', errorGradient: 'linear-gradient(135deg, #EF4444 0%, #DC2626 100%)',
       info: '#3B82F6', infoLight: '#DBEAFE', infoGradient: 'linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)',
       surface: '#FFFFFF', surfaceSecondary: '#F8FAFC', surfaceTertiary: '#F1F5F9',
-      textPrimary: '#111827', textSecondary: '#475569', textMuted: '#9CA3AF',
+      textPrimary: '#111827', textSecondary: '#475569', textMuted: '#64748B',
       border: '#E2E8F0', borderLight: '#F1F5F9', overlay: 'rgba(15, 23, 42, 0.65)',
       dark: {
         primary: '#3B82F6', primaryLight: '#60A5FA', primaryDark: '#2563EB',
         primaryGradient: 'linear-gradient(135deg, #0F172A 0%, #1D4ED8 100%)',
         surface: '#0F172A', surfaceSecondary: '#1E293B', surfaceTertiary: '#334155',
-        textPrimary: '#F1F5F9', textSecondary: '#CBD5E1', textMuted: '#64748B',
+        textPrimary: '#F1F5F9', textSecondary: '#CBD5E1', textMuted: '#94A3B8',
         border: '#334155', borderLight: '#1E293B', overlay: 'rgba(0, 0, 0, 0.75)',
         successLight: '#064E3B', warningLight: '#78350F', errorLight: '#7F1D1D', infoLight: '#1E3A8A',
       }
@@ -53,7 +53,7 @@
         '2xl': '0 25px 50px -12px rgba(0, 0, 0, 0.6)',
       }
     },
-    radii: { sm: '6px', md: '8px', lg: '12px', xl: '16px', '2xl': '20px', full: '9999px' },
+    radii: { sm: '5px', md: '7px', lg: '9px', xl: '12px', '2xl': '14px', full: '9999px' },
     typography: {
       fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
       fontMono: "'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', monospace",
@@ -72,16 +72,17 @@
   // ==================== THEME ENGINE ====================
 
   const ThemeEngine = {
-    _current: 'light',
+    _current: document.getElementById('gdi-seo-tools-host')?.getAttribute('data-gdi-theme') === 'dark' ? 'dark' : 'light',
     _listeners: new Set(),
     
     init() {
-      const saved = localStorage.getItem('gdi-theme');
+      let saved = null; try { saved = localStorage.getItem('gdi-theme'); } catch (_) {}
       const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
       this.set(saved || (prefersDark ? 'dark' : 'light'), false);
       
       window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
-        if (!localStorage.getItem('gdi-theme')) this.set(e.matches ? 'dark' : 'light');
+        let saved = null; try { saved = localStorage.getItem('gdi-theme'); } catch (_) {}
+        if (!saved && !(typeof chrome!=='undefined' && chrome.storage?.sync)) this.set(e.matches ? 'dark' : 'light', false);
       });
     },
     
@@ -93,7 +94,7 @@
       } else {
         document.documentElement.setAttribute('data-gdi-theme', mode);
       }
-      if (persist) localStorage.setItem('gdi-theme', mode);
+      if (persist) { try { localStorage.setItem('gdi-theme', mode); } catch (_) {} }
       this._listeners.forEach(cb => cb(mode));
     },
     
@@ -122,11 +123,15 @@
         override.id = 'gdi-custom-theme';
         ShadowEngine.root.appendChild(override);
       }
+      const rgb=(primary||'#2563EB').match(/[0-9a-f]{2}/gi);
+      const lum=rgb?.length===3?rgb.map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0):0;
+      const primaryInk=lum>.179?'#000000':'#FFFFFF';
       override.textContent = `
         :host {
           --gdi-primary: ${primary || '#2563EB'} !important;
           --gdi-primary-gradient: linear-gradient(135deg, #1B2A4A 0%, ${primary || '#2563EB'} 100%) !important;
           --gdi-accent: ${accent || '#F59E0B'} !important;
+          --gdi-primary-ink: ${primaryInk};
         }
         :host([data-gdi-theme="dark"]) {
           --gdi-primary: ${primary || '#3B82F6'} !important;
@@ -310,6 +315,74 @@
     ThemeEngine.init();
   })();
 
+  // Shared workspace styles are scoped to extension-owned dialogs, not the website.
+  (function injectWorkspaceStyles() {
+    let style = ShadowEngine.root.getElementById('gdi-workspace-ui');
+    if (!style) { style = document.createElement('style'); style.id = 'gdi-workspace-ui'; ShadowEngine.root.appendChild(style); }
+    style.textContent = `
+      :host { --gdi-primary-light: color-mix(in srgb, var(--gdi-primary) 11%, var(--gdi-surface)); }
+      :host([data-gdi-theme="dark"]) { --gdi-primary-light: color-mix(in srgb, var(--gdi-primary) 18%, var(--gdi-surface)); color-scheme: dark; }
+      .gdi-workspace-modal { color:var(--gdi-text-primary); min-width:0; font-size:14px; line-height:1.55; --gdi-tool-tone:var(--gdi-primary); }
+      .gdi-workspace-modal[data-tool-kind="outreach"] { --gdi-tool-tone:#0d9488; }
+      .gdi-workspace-modal[data-tool-kind="media"] { --gdi-tool-tone:#8b5cf6; }
+      .gdi-workspace-modal[data-tool-kind="content"] { --gdi-tool-tone:#d97706; }
+      .gdi-workspace-modal[data-tool-kind="utility"] { --gdi-tool-tone:#0891b2; }
+      .gdi-workspace-modal[data-tool-kind="report"] { --gdi-tool-tone:#4f46e5; }
+      .gdi-workspace-header { min-width:0; gap:16px; position:relative; isolation:isolate;
+        background:linear-gradient(115deg,#101c36 0%, color-mix(in srgb,#101c36 70%,var(--gdi-primary)) 72%,color-mix(in srgb,#101c36 55%,var(--gdi-tool-tone)) 100%) !important; color:#fff;
+        border-bottom:3px solid var(--gdi-accent,#f59e0b) !important; }
+      .gdi-workspace-header::after { content:''; position:absolute; z-index:-1; inset:0; pointer-events:none; background:radial-gradient(ellipse at 88% 0%,#ffffff12,transparent 60%); }
+      .gdi-workspace-header h2 { overflow-wrap:anywhere; color:#fff !important; font-size:20px !important; font-weight:750 !important; letter-spacing:-.025em; }
+      .gdi-workspace-kicker { color:#d8e6ff !important; font-weight:650; font-size:11px !important; letter-spacing:.055em; }
+      .gdi-workspace-icon { background:linear-gradient(145deg,color-mix(in srgb,var(--gdi-tool-tone) 65%,#17223b),color-mix(in srgb,var(--gdi-tool-tone) 80%,#17223b)) !important; color:#fff !important; box-shadow:0 4px 12px #0003,inset 0 0 0 1px #ffffff38; }
+      .gdi-workspace-close { background:#ffffff12 !important; border-color:#ffffff30 !important; color:#fff !important; }
+      .gdi-workspace-close:hover { background:#ffffff30 !important; }
+      .gdi-workspace-header :where(button):focus-visible { outline-color:#fff !important; }
+      .gdi-workspace-body { min-height:0; min-width:0; }
+      .gdi-workspace-scroll { min-height:0; min-width:0; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--gdi-border) transparent; }
+      .gdi-workspace-modal :where(button,a,input,textarea,select,[tabindex]):focus-visible { outline:2px solid var(--gdi-primary) !important; outline-offset:2px; }
+      .gdi-workspace-header .gdi-workspace-close:focus-visible { outline-color:#fff !important; }
+      .gdi-workspace-modal :where(input[type=checkbox],input[type=radio],input[type=range]) { accent-color:var(--gdi-primary); }
+      .gdi-workspace-modal :where(button):disabled { cursor:not-allowed !important; opacity:.55; }
+      .gdi-workspace-modal :where(input,textarea)::placeholder { color:var(--gdi-text-muted); }
+      .gdi-workspace-modal :where(input:not([type]),input[type=text],input[type=email],input[type=url],input[type=number],input[type=search],input[type=password],input[type=tel],textarea,select) { font-size:max(12px,1em); }
+      .gdi-workspace-modal .gdi-ui-field { min-width:0; }
+      .gdi-workspace-modal .gdi-ui-field > label { font-size:13px !important; font-weight:650 !important; }
+      .gdi-workspace-modal .gdi-ui-control { min-width:0; max-width:100%; border-radius:10px !important; }
+      .gdi-workspace-modal .gdi-ui-control:focus-visible { box-shadow:none !important; outline-offset:1px; }
+      .gdi-workspace-modal .gdi-ui-button { max-width:100%; line-height:1.4; border-radius:9px !important; }
+      .gdi-workspace-modal .gdi-ui-button[data-variant="primary"] { box-shadow:0 3px 9px color-mix(in srgb,var(--gdi-primary) 22%,transparent); }
+      .gdi-workspace-modal .gdi-ui-button[data-variant="secondary"]:hover:not(:disabled) { border-color:var(--gdi-primary) !important; }
+      .gdi-workspace-modal .gdi-tool-intro { flex-shrink:0; background:linear-gradient(110deg,color-mix(in srgb,var(--gdi-tool-tone) 9%,var(--gdi-surface)),var(--gdi-surface-secondary)) !important; border-inline-start:3px solid var(--gdi-tool-tone) !important; }
+      .gdi-workspace-modal .gdi-tool-intro[data-gdi-redundant-title] > h3 { display:none; }
+      .gdi-workspace-modal .gdi-ui-section { box-shadow:0 3px 12px #0f172a08; }
+      .gdi-workspace-modal .gdi-section-title { border-bottom:1px solid var(--gdi-border); padding-bottom:10px; }
+      .gdi-workspace-modal .gdi-section-mark { width:4px; height:18px; border-radius:4px; flex:none; background:var(--gdi-tool-tone); }
+      .gdi-workspace-modal .gdi-ui-stat { min-width:0; overflow-wrap:anywhere; background:linear-gradient(135deg,color-mix(in srgb,var(--gdi-stat-tone,var(--gdi-primary)) 9%,var(--gdi-surface)),var(--gdi-surface) 75%) !important; border-top:3px solid var(--gdi-stat-tone,var(--gdi-primary)) !important; }
+      .gdi-workspace-modal .gdi-stat-icon { display:inline-grid; place-items:center; flex:none; width:28px; height:28px; background:color-mix(in srgb,var(--gdi-stat-tone,var(--gdi-primary)) 14%,var(--gdi-surface)); border-radius:8px; font-size:14px; }
+      .gdi-workspace-modal .gdi-stat-value { font-variant-numeric:tabular-nums; letter-spacing:-.025em; }
+      .gdi-workspace-modal .gdi-ui-data-table { font-variant-numeric:tabular-nums; border-radius:10px !important; }
+      .gdi-workspace-modal .gdi-ui-data-table thead tr { background:color-mix(in srgb,var(--gdi-primary) 8%,var(--gdi-surface-secondary)) !important; }
+      .gdi-workspace-modal .gdi-ui-data-table tbody tr:nth-child(even) { background:color-mix(in srgb,var(--gdi-surface-secondary) 65%,var(--gdi-surface)) !important; }
+      .gdi-workspace-modal .gdi-ui-data-table tbody tr:hover { background:color-mix(in srgb,var(--gdi-primary) 9%,var(--gdi-surface)) !important; }
+      .gdi-workspace-modal .gdi-upload-zone { border-color:color-mix(in srgb,var(--gdi-tool-tone) 55%,var(--gdi-border)) !important; background:radial-gradient(ellipse at 50% 15%,color-mix(in srgb,var(--gdi-tool-tone) 12%,var(--gdi-surface)),var(--gdi-surface-secondary) 78%) !important; border-radius:14px !important; }
+      .gdi-workspace-modal .gdi-upload-zone:hover { border-color:var(--gdi-tool-tone) !important; }
+      .gdi-workspace-modal .gdi-upload-zone:focus-visible { outline:2px solid var(--gdi-primary); outline-offset:3px; }
+      @media(max-width:600px) {
+        .gdi-modal-overlay.gdi-workspace-overlay { padding:8px !important; }
+        .gdi-workspace-modal { max-width:100% !important; border-radius:10px !important; }
+        .gdi-workspace-header { padding:12px 14px !important; }
+        .gdi-workspace-header h2 { font-size:17px !important; }
+        .gdi-workspace-icon { width:38px !important; height:38px !important; }
+        .gdi-workspace-scroll { padding:12px !important; }
+        .gdi-workspace-modal .gdi-ui-section { padding:12px !important; }
+        .gdi-workspace-modal .gdi-ui-workspace-content { overflow:auto !important; }
+        .gdi-workspace-modal .gdi-ui-button { min-height:36px; }
+      }
+      @media(prefers-reduced-motion:reduce) { .gdi-workspace-modal,.gdi-workspace-overlay { transition:none !important; } }
+    `;
+  })();
+
   // ==================== UTILITY FUNCTIONS ====================
 
   function createElement(tag, options = {}) {
@@ -449,7 +522,7 @@
   // ==================== NOTIFICATION SYSTEM ====================
 
   const notificationState = { 
-    queue: [], 
+    queue: [], dismissers:new WeakMap(), 
     maxVisible: 3, 
     idCounter: 0,
     positions: {
@@ -462,32 +535,63 @@
     }
   };
 
-  function showNotification(message, type = 'info', duration = 3500, options = {}) {
+  const workspaceDefaults={notifDuration:3500,notificationPosition:'bottom-right',uiFont:'sans',uiDensity:'comfortable',uiBlur:12,uiOpacity:100,uiAnimations:'standard',darkMode:false,themePrimary:'#2563EB',themeAccent:'#F59E0B'};
+  let workspacePreferences = {...workspaceDefaults};
+  function applyWorkspacePreferences(prefs) {
+    for(const k of Object.keys(workspaceDefaults))if(Object.hasOwn(prefs,k))workspacePreferences[k]=prefs[k]??workspaceDefaults[k];
+    const p=workspacePreferences;
+    if(['darkMode','themePrimary','themeAccent'].some(k=>Object.hasOwn(prefs,k))){
+      ThemeEngine.set(p.darkMode?'dark':'light',false);
+      const hex=(v,d)=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v:d;
+      ThemeEngine.applyCustomColors(hex(p.themePrimary,workspaceDefaults.themePrimary),hex(p.themeAccent,workspaceDefaults.themeAccent));
+    }
+    const fonts={sans:'system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif',mono:'ui-monospace,monospace',serif:'Georgia,serif',rounded:'ui-rounded,system-ui,sans-serif'};
+    const density=['compact','comfortable','spacious'].includes(p.uiDensity)?p.uiDensity:'comfortable';
+    const blur=Math.max(0,Math.min(24,Number.isFinite(Number(p.uiBlur))?Number(p.uiBlur):12));
+    const opacity=Math.max(30,Math.min(100,Number(p.uiOpacity)||100));
+    const root=ShadowEngine.root;
+    let style=root.getElementById('gdi-workspace-preferences');
+    if(!style){style=document.createElement('style');style.id='gdi-workspace-preferences';root.append(style);}
+    style.textContent=`.gdi-workspace-modal,.gdi-workspace-modal :where(button,input,select,textarea) {font-family:${fonts[p.uiFont]||fonts.sans} !important;}
+      .gdi-workspace-overlay{backdrop-filter:blur(${blur}px) !important;}
+      .gdi-workspace-modal,.gdi-workspace-body{background:color-mix(in srgb,var(--gdi-surface) ${opacity}%,transparent) !important;}
+      ${density==='compact'?'.gdi-workspace-scroll:not(:has(.gdi-ui-workspace-content)){padding:12px !important;}.gdi-ui-field{margin-bottom:10px !important;}':density==='spacious'?'.gdi-workspace-scroll:not(:has(.gdi-ui-workspace-content)){padding:26px !important;}.gdi-ui-field{margin-bottom:20px !important;}':''}
+      ${p.uiAnimations==='none'?'.gdi-workspace-overlay,.gdi-workspace-modal,.gdi-workspace-modal *{animation-duration:0.01ms !important;transition-duration:0.01ms !important;}':p.uiAnimations==='fast'?'.gdi-workspace-overlay,.gdi-workspace-modal{transition-duration:90ms !important;}':''}`;
+  }
+  try {
+    if(typeof chrome!=='undefined'&&chrome.storage?.sync){
+      const keys=Object.keys(workspaceDefaults), seen=new Set();
+      chrome.storage.onChanged.addListener((changes,area)=>{if(area==='sync'&&keys.some(k=>changes[k])){const next={};for(const k of keys)if(changes[k]){seen.add(k);next[k]=changes[k].newValue;}applyWorkspacePreferences(next);}});
+      chrome.storage.sync.get(workspaceDefaults,p=>{if(!chrome.runtime.lastError)applyWorkspacePreferences(Object.fromEntries(keys.filter(k=>!seen.has(k)).map(k=>[k,p?.[k]??workspaceDefaults[k]])));});
+    }
+  }catch(_){}
+  function showNotification(message, type = 'info', duration = Math.max(1000,Math.min(10000,Number(workspacePreferences.notifDuration)||3500)), options = {}) {
     if (!message) return null;
     
-    const position = options.position || 'bottom-right';
+    const requestedPosition=options.position||workspacePreferences.notificationPosition;
+    const position=Object.hasOwn(notificationState.positions,requestedPosition)?requestedPosition:'bottom-right';
     const posStyles = notificationState.positions[position] || notificationState.positions['bottom-right'];
     
     let container = ShadowEngine.root.querySelector(`[data-gdi-notif-container="${position}"]`);
     if (!container) {
       container = createElement('div', {
         attrs: { 'data-gdi-notif-container': position, 'aria-live': 'polite', 'aria-atomic': 'true' },
-        styles: { position: 'fixed', zIndex: '100000', pointerEvents: 'none', ...posStyles }
+        styles: { position: 'fixed', zIndex: '2000000000', pointerEvents: 'none', ...posStyles }
       });
       ShadowEngine.root.appendChild(container);
     }
     
     if (notificationState.queue.length >= notificationState.maxVisible) {
-      dismissNotification(notificationState.queue[0]);
+      notificationState.dismissers.get(notificationState.queue[0])?.();
     }
     
     const id = ++notificationState.idCounter;
     
     const gradientMap = {
-      success: 'var(--gdi-success-gradient)',
-      error: 'var(--gdi-error-gradient)',
-      warning: 'var(--gdi-warning-gradient)',
-      info: 'var(--gdi-info-gradient)'
+      success: '#047857',
+      error: '#b91c1c',
+      warning: '#92400e',
+      info: '#1d4ed8'
     };
     const iconMap = { success: '✓', error: '✕', warning: '⚠', info: 'ℹ' };
     
@@ -503,7 +607,7 @@
         color: '#FFFFFF', background: gradientMap[type] || gradientMap.info,
         boxShadow: ThemeEngine.isDark() ? DESIGN_TOKENS.shadows.dark.xl : DESIGN_TOKENS.shadows.xl,
         display: 'flex', alignItems: 'center', gap: '10px',
-        minWidth: '200px', maxWidth: '400px', cursor: 'pointer',
+        minWidth: '200px', maxWidth: 'min(400px, calc(100vw - 48px))', cursor: 'pointer',
         opacity: '0', transform: position.includes('right') ? 'translateX(100px)' : position.includes('left') ? 'translateX(-100px)' : 'translateY(20px)',
         transition: DESIGN_TOKENS.transitions.spring, pointerEvents: 'auto',
         border: '1px solid rgba(255, 255, 255, 0.2)', position: 'relative', overflow: 'hidden'
@@ -545,6 +649,7 @@
     
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
+        if(dismissed) return;
         notif.style.opacity = '1';
         notif.style.transform = 'translateX(0) translateY(0)';
         progress.style.width = '0%';
@@ -552,19 +657,21 @@
     });
     
     notif.addEventListener('click', () => dismissNotification(notif));
+    let dismissed=false;
     const timer = setTimeout(() => dismissNotification(notif), duration);
-    
+    notificationState.dismissers.set(notif,()=>dismissNotification(notif));
     function dismissNotification(el) {
-      if (!el?.parentNode) return;
-      clearTimeout(timer);
+      if (dismissed || !el?.parentNode) return;
+      dismissed=true; clearTimeout(timer);
+      const idx=notificationState.queue.indexOf(el);
+      if(idx>-1)notificationState.queue.splice(idx,1);
+      notificationState.dismissers.delete(el);
       el.style.opacity = '0';
       el.style.transform = position.includes('right') ? 'translateX(100px)' : position.includes('left') ? 'translateX(-100px)' : 'translateY(-20px)';
       
       setTimeout(() => {
         if (el.parentNode) el.parentNode.removeChild(el);
-        const idx = notificationState.queue.indexOf(el);
-        if (idx > -1) notificationState.queue.splice(idx, 1);
-        if (notificationState.queue.length === 0 && container.parentNode) {
+        if (!container.childElementCount && container.parentNode) {
           container.parentNode.removeChild(container);
         }
       }, 300);
@@ -575,204 +682,112 @@
 
   // ==================== MODAL SYSTEM ====================
 
-  const modalState = { instances: new Map(), idCounter: 0 };
+  // One dialog stack, even when the extension re-injects utils.js.
+  const modalState = window.__gdiWorkspaceModalState || (window.__gdiWorkspaceModalState = { instances:new Map(), idCounter:0 });
+  function deepActiveElement() {
+    let el = document.activeElement;
+    while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+    return el;
+  }
+  function topModal() {
+    return Array.from(modalState.instances.values()).filter(x => x.overlay.isConnected && !x.closing).at(-1);
+  }
+  function syncModalStack() {
+    const top = topModal();
+    for (const instance of modalState.instances.values()) {
+      const inactive = instance !== top;
+      instance.overlay.inert = inactive;
+      if (inactive) instance.overlay.setAttribute('aria-hidden','true');
+      else instance.overlay.removeAttribute('aria-hidden');
+    }
+  }
+  function toolVisual(title) {
+    const t=String(title).toLowerCase();
+    if(/image|webp|exif|crop|watermark|canvas|favicon|screenshot|photo|design|color picker/.test(t)) return ['media','Media studio','<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 6-6 4 4 3-3 5 5"/>'];
+    if(/email|outreach|contact|guest post|prospect|negotiat|follow.up|payment|whatsapp|article request|cancellation/.test(t)) return ['outreach','Prospecting & outreach','<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>'];
+    if(/report|tracker|tracking|rank|monitor|dashboard/.test(t)) return ['report','Reports & tracking','<path d="M3 3v18h18M7 15l4-5 4 3 5-7"/><path d="M17 6h3v3"/>'];
+    if(/keyword|audit|analy|extract|seo|serp|schema|heading|hreflang|robots|sitemap|index|redirect|link|meta|canonical/.test(t)) return ['analysis','SEO intelligence','<path d="M4 19V5m0 14h16M8 15v-4m4 4V7m4 8V9"/><circle cx="18" cy="5" r="2"/>'];
+    if(/title|content|article|text|writing|grammar|ai |prompt/.test(t)) return ['content','Content studio','<path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6"/>'];
+    return ['utility','SEO utilities','<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'];
+  }
 
   function createModal(title, content, options = {}) {
-    const { 
-      onClose = null, closeOnOverlay = true, closeOnEscape = true,
-      width = '560px', maxWidth = '95vw', maxHeight = '85vh',
-      showCloseButton = true, className = '',
-      renderTo = null               
-    } = options;
-    
+    const { onClose = null, closeOnOverlay = true, closeOnEscape = true,
+      width = '600px', maxWidth = '96vw', showCloseButton = true, className = '', renderTo = null } = options;
     const id = ++modalState.idCounter;
-    const zIndex = 99990 + id;
-    const previousFocus = document.activeElement;
-    
+    const [toolKind, toolLabel, toolIcon] = toolVisual(title);
+    const previousFocus = deepActiveElement();
+    const workspace = content instanceof HTMLElement && /^(?:[0-9.]+)(?:d?vh)$/.test(content.style.height);
+    const maxHeight = options.maxHeight || (workspace ? '94dvh' : '90dvh');
     const overlay = createElement('div', {
-      attrs: { role: 'dialog', ariaModal: 'true', ariaLabelledBy: `gdi-modal-title-${id}`, className: `gdi-modal-overlay ${className}` },
-      styles: {
-        position: 'fixed', inset: '0', zIndex: zIndex.toString(),
-        background: 'var(--gdi-overlay)',
-        backdropFilter: 'blur(8px)', display: 'flex',
-        alignItems: 'center', justifyContent: 'center',
-        padding: '20px', opacity: '0',
-        transition: `opacity ${DESIGN_TOKENS.transitions.slow}`,
-        fontFamily: DESIGN_TOKENS.typography.fontFamily
-      },
+      attrs: { className: `gdi-modal-overlay gdi-workspace-overlay ${className}` },
+      styles: { position:'fixed', inset:'0', zIndex:String(99990+id), background:'var(--gdi-overlay)',
+        backdropFilter:'blur(3px)', display:'flex', alignItems:'center', justifyContent:'center', padding:'16px',
+        opacity:'0', transition:'opacity 150ms ease', fontFamily:DESIGN_TOKENS.typography.fontFamily }
     });
-    
     const modal = createElement('div', {
-      styles: {
-        background: 'var(--gdi-surface)',
-        borderRadius: DESIGN_TOKENS.radii['2xl'],
-        width: width, maxWidth: maxWidth, maxHeight: maxHeight,
-        display: 'flex', flexDirection: 'column', overflow: 'hidden',
-        boxShadow: ThemeEngine.isDark() ? DESIGN_TOKENS.shadows.dark['2xl'] : DESIGN_TOKENS.shadows['2xl'],
-        border: `1px solid var(--gdi-border)`,
-        transform: 'translateY(20px) scale(0.96)', opacity: '0',
-        transition: `all ${DESIGN_TOKENS.transitions.spring}`
-      }
+      attrs: { className:'gdi-workspace-modal', 'data-tool-kind':toolKind, role:'dialog', 'aria-modal':'true', 'aria-labelledby':`gdi-modal-title-${id}`, tabindex:'-1' },
+      styles: { background:'var(--gdi-surface)', borderRadius:'14px', width, maxWidth, maxHeight:`min(${maxHeight}, calc(100dvh - 32px))`,
+        display:'flex', flexDirection:'column', overflow:'hidden', boxShadow:'0 20px 65px rgba(0,0,0,.25)',
+        border:'1px solid var(--gdi-border)', transform:'translateY(6px)', opacity:'0', transition:'opacity 150ms ease, transform 150ms ease' }
     });
-    
-    const header = createElement('div', {
-      styles: {
-        padding: '18px 24px',
-        borderBottom: `1px solid var(--gdi-border)`,
-        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-        background: `linear-gradient(135deg, var(--gdi-surface-secondary), var(--gdi-surface-tertiary))`,
-        flexShrink: '0'
-      }
-    });
-    
-    const titleContainer = createElement('div', { styles: { display: 'flex', alignItems: 'center', gap: '12px' } });
-    const iconBox = createElement('div', {
-      styles: {
-        width: '40px', height: '40px', borderRadius: DESIGN_TOKENS.radii.lg,
-        background: 'var(--gdi-primary-gradient)',
-        color: '#FFFFFF', display: 'flex', alignItems: 'center',
-        justifyContent: 'center', fontSize: '20px',
-        boxShadow: `0 4px 12px color-mix(in srgb, var(--gdi-primary) 30%, transparent)`
-      },
-      text: options.icon || '🛠️'
-    });
-    
-    const titleText = createElement('div');
-    const titleH2 = createElement('h2', {
-      attrs: { id: `gdi-modal-title-${id}` },
-      styles: {
-        margin: '0', fontSize: DESIGN_TOKENS.typography.sizes.xl,
-        fontWeight: DESIGN_TOKENS.typography.weights.extrabold,
-        color: 'var(--gdi-text-primary)',
-        letterSpacing: '-0.3px'
-      },
-      text: title
-    });
-    const subtitle = createElement('div', {
-      styles: {
-        fontSize: DESIGN_TOKENS.typography.sizes.sm,
-        color: 'var(--gdi-text-secondary)',
-        fontWeight: DESIGN_TOKENS.typography.weights.medium,
-        marginTop: '2px'
-      },
-      text: options.subtitle || 'SEO Tools Pro'
-    });
-    
-    titleText.appendChild(titleH2); titleText.appendChild(subtitle);
-    titleContainer.appendChild(iconBox); titleContainer.appendChild(titleText);
-    
+    const header = createElement('div', {attrs:{className:'gdi-workspace-header'}, styles:{padding:'16px 20px', borderBottom:'1px solid var(--gdi-border)',
+      display:'flex',justifyContent:'space-between',alignItems:'center',background:'var(--gdi-surface)',flexShrink:'0'}});
+    const titleContainer=createElement('div',{styles:{display:'flex',alignItems:'center',gap:'11px',minWidth:'0',flex:'1'}});
+    const iconBox=createElement('div',{attrs:{'aria-hidden':'true',className:'gdi-workspace-icon'},styles:{width:'46px',height:'46px',borderRadius:'12px',flexShrink:'0',
+      background:'var(--gdi-primary-light)',color:'var(--gdi-primary)',display:'grid',placeItems:'center',fontSize:'17px'},text:options.icon||''});
+    if(!options.icon)iconBox.innerHTML=`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${toolIcon}</svg>`;
+    const titleText=createElement('div',{styles:{minWidth:'0'}});
+    const titleH2=createElement('h2',{attrs:{id:`gdi-modal-title-${id}`},styles:{margin:'0',fontSize:'17px',fontWeight:'700',lineHeight:'1.35',color:'var(--gdi-text-primary)'},text:title});
+    const subtitle=createElement('div',{attrs:{className:'gdi-workspace-kicker'},styles:{fontSize:'11px',marginTop:'3px'},text:options.subtitle||`SEO Tools Pro · ${toolLabel}`});
+    titleText.append(titleH2,subtitle); titleContainer.append(iconBox,titleText); header.append(titleContainer);
     let closeBtn;
-    if (showCloseButton) {
-      closeBtn = createElement('button', {
-        attrs: { ariaLabel: 'Close modal', type: 'button' },
-        styles: {
-          width: '34px', height: '34px', borderRadius: DESIGN_TOKENS.radii.lg,
-          border: 'none', background: 'var(--gdi-error-light)',
-          color: 'var(--gdi-error)', fontSize: '18px',
-          cursor: 'pointer', display: 'flex', alignItems: 'center',
-          justifyContent: 'center', transition: `all ${DESIGN_TOKENS.transitions.fast}`,
-          flexShrink: '0'
-        },
-        text: '×',
-      });
-      closeBtn.addEventListener('mouseenter', () => {
-        closeBtn.style.background = 'var(--gdi-error)';
-        closeBtn.style.color = '#FFFFFF';
-      });
-      closeBtn.addEventListener('mouseleave', () => {
-        closeBtn.style.background = 'var(--gdi-error-light)';
-        closeBtn.style.color = 'var(--gdi-error)';
-      });
+    if(showCloseButton){
+      closeBtn=createElement('button',{attrs:{className:'gdi-workspace-close',ariaLabel:'Close tool',type:'button'},styles:{width:'38px',height:'38px',borderRadius:'8px',border:'1px solid var(--gdi-border)',background:'transparent',color:'var(--gdi-text-secondary)',fontSize:'22px',lineHeight:'1',cursor:'pointer',flexShrink:'0'},text:'×'});
+      header.append(closeBtn);
     }
-    
-    header.appendChild(titleContainer);
-    if (closeBtn) header.appendChild(closeBtn);
-    
-    const body = createElement('div', {
-      styles: {
-        flex: '1', overflow: 'hidden', display: 'flex',
-        flexDirection: 'column', background: 'var(--gdi-surface)'
-      }
-    });
-    const contentWrapper = createElement('div', {
-      styles: { flex: '1', overflowY: 'auto', padding: '24px' },
-      children: [content]
-    });
-    body.appendChild(contentWrapper);
-    modal.appendChild(header);
-    modal.appendChild(body);
-    overlay.appendChild(modal);
-    
-    if (renderTo) {
-      renderTo.appendChild(overlay);
-    } else {
-      ShadowEngine.root.appendChild(overlay);
+    const body=createElement('div',{attrs:{className:'gdi-workspace-body'},styles:{flex:'1',overflow:'hidden',display:'flex',flexDirection:'column',background:'var(--gdi-surface)'}});
+    const contentWrapper=createElement('div',{attrs:{className:'gdi-workspace-scroll gdi-scrollbar'},styles:{flex:'1',overflow:'auto',padding:workspace?'12px':'20px'},children:[content]});
+    // Large editors own their internal scroll regions. Give them the available body height, not another full viewport.
+    if(workspace){
+      modal.style.height=`min(${maxHeight}, calc(100dvh - 32px))`;
+      contentWrapper.style.display='flex'; contentWrapper.style.flexDirection='column';
+      content.classList.add('gdi-ui-workspace-content'); content.style.height='auto'; content.style.flex='1 1 auto'; content.style.minHeight='0';
+      content.style.minWidth='0';
     }
-    
-    function getFocusable() {
-      return Array.from(modal.querySelectorAll(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-      )).filter(el => !el.disabled && el.offsetParent !== null);
+    // Keep the original intro DOM and description (some tools update it), but suppress a repeated title.
+    const intro=content?.querySelector?.('.gdi-tool-intro');
+    const canonical=t=>String(t||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\bpro$/,'').trim();
+    const sameTitleAliases = {'domain extractor':'external domain extractor','contact form filler':'smart outreach auto filler','link prospect finder':'advanced link prospect finder','link building checklist':'sop link building process','extraction results':'deep google extraction'};
+    const introTitle=canonical(intro?.querySelector('h3')?.textContent);
+    if(intro && (introTitle===canonical(title)||sameTitleAliases[canonical(title)]===introTitle)) {
+      if(introTitle!==canonical(title))titleH2.textContent=intro.querySelector('h3').textContent.replace(/^[^\p{L}\p{N}]+/u,'').trim();
+      intro.setAttribute('data-gdi-redundant-title','');
     }
-    
-    function handleKeydown(e) {
-      if (closeOnEscape && e.key === 'Escape') {
-        e.preventDefault();
-        close();
-        return;
-      }
-      if (e.key === 'Tab') {
-        const focusable = getFocusable();
-        if (focusable.length === 0) return;
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault(); last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault(); first.focus();
-        }
-      }
+    body.append(contentWrapper); modal.append(header,body); overlay.append(modal);
+    (renderTo||ShadowEngine.root).append(overlay);
+    const instance={overlay,modal,closing:false}; modalState.instances.set(id,instance); syncModalStack();
+    function getFocusable(){return [...modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]')].filter(el=>!el.disabled&&el.tabIndex>=0&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden'&&!el.closest('[inert],[hidden]'));}
+    function handleKeydown(e){
+      if(topModal()!==instance||e.defaultPrevented)return;
+      if(closeOnEscape&&e.key==='Escape'){e.preventDefault();e.stopPropagation();close();return;}
+      if(e.key!=='Tab')return;
+      const focusable=getFocusable(), current=deepActiveElement();
+      if(!focusable.length){e.preventDefault();modal.focus();return;}
+      if(!focusable.includes(current)||(e.shiftKey&&current===focusable[0])||(!e.shiftKey&&current===focusable.at(-1))){e.preventDefault();(e.shiftKey?focusable.at(-1):focusable[0]).focus();}
     }
-    
-    function handleOverlayClick(e) {
-      if (closeOnOverlay && e.target === overlay) close();
+    function handleOverlayClick(e){if(closeOnOverlay&&e.target===overlay&&topModal()===instance)close();}
+    document.addEventListener('keydown',handleKeydown);overlay.addEventListener('click',handleOverlayClick);closeBtn?.addEventListener('click',close);
+    requestAnimationFrame(()=>{if(instance.closing)return;overlay.style.opacity='1';modal.style.opacity='1';modal.style.transform='none';if(!modal.contains(deepActiveElement())) (closeBtn||modal).focus({preventScroll:true});});
+    function close(){
+      if(instance.closing||!modalState.instances.has(id))return;
+      const wasTop=topModal()===instance;instance.closing=true;
+      document.removeEventListener('keydown',handleKeydown);overlay.removeEventListener('click',handleOverlayClick);
+      overlay.remove();modalState.instances.delete(id);syncModalStack();
+      if(wasTop){if(previousFocus?.isConnected&&!previousFocus.closest?.('[inert]'))previousFocus.focus({preventScroll:true});else topModal()?.modal.focus({preventScroll:true});}
+      if(typeof onClose==='function')onClose();
     }
-    
-    document.addEventListener('keydown', handleKeydown);
-    overlay.addEventListener('click', handleOverlayClick);
-    if (closeBtn) closeBtn.addEventListener('click', close);
-    
-    modalState.instances.set(id, { overlay, cleanup: handleKeydown });
-    
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        overlay.style.opacity = '1';
-        modal.style.transform = 'translateY(0) scale(1)';
-        modal.style.opacity = '1';
-      });
-    });
-    
-    setTimeout(() => { if (closeBtn) closeBtn.focus(); }, 100);
-    
-    function close() {
-      const instance = modalState.instances.get(id);
-      if (!instance) return;
-      document.removeEventListener('keydown', instance.cleanup);
-      overlay.removeEventListener('click', handleOverlayClick);
-      
-      overlay.style.opacity = '0';
-      modal.style.transform = 'translateY(20px) scale(0.96)';
-      modal.style.opacity = '0';
-      
-      setTimeout(() => {
-        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-        modalState.instances.delete(id);
-        if (previousFocus?.focus) previousFocus.focus();
-        if (typeof onClose === 'function') onClose();
-      }, 400);
-    }
-    
-    return { overlay, modal, body: contentWrapper, close, id };
+    return {overlay,modal,body:contentWrapper,close,id};
   }
 
   // ==================== FORM ELEMENTS ====================
@@ -780,7 +795,7 @@
   function createInputField(config = {}) {
     const { label, id = generateId('input'), placeholder = '', required = false, type = 'text', defaultValue = '', min, max, pattern, validationMessage, autocomplete = 'off' } = config;
     
-    const wrapper = createElement('div', { styles: { marginBottom: '16px' }, attrs: { className: 'gdi-form-field' } });
+    const wrapper = createElement('div', { styles: { marginBottom: '16px' }, attrs: { className: 'gdi-form-field gdi-ui-field' } });
     const labelEl = createElement('label', {
       attrs: { for: id },
       styles: {
@@ -793,10 +808,10 @@
     
     const inputContainer = createElement('div', { styles: { position: 'relative' } });
     const input = createElement('input', {
-      attrs: { type, id, name: id, placeholder, value: defaultValue, autocomplete },
+      attrs: { className:'gdi-ui-control', type, id, name: id, placeholder, value: defaultValue, autocomplete },
       styles: {
-        width: '100%', padding: '12px 16px',
-        border: '1.5px solid var(--gdi-border)',
+        width: '100%', padding: '10px 12px',
+        border: '1px solid var(--gdi-border)',
         borderRadius: DESIGN_TOKENS.radii.lg,
         fontSize: DESIGN_TOKENS.typography.sizes.md,
         fontFamily: DESIGN_TOKENS.typography.fontFamily,
@@ -863,7 +878,7 @@
   function createTextarea(config = {}) {
     const { label, id = generateId('textarea'), placeholder = '', required = false, defaultValue = '', rows = 4, maxLength } = config;
     
-    const wrapper = createElement('div', { styles: { marginBottom: '16px' }, attrs: { className: 'gdi-form-field' } });
+    const wrapper = createElement('div', { styles: { marginBottom: '16px' }, attrs: { className: 'gdi-form-field gdi-ui-field' } });
     const labelEl = createElement('label', {
       attrs: { for: id },
       styles: {
@@ -875,10 +890,10 @@
     });
     
     const textarea = createElement('textarea', {
-      attrs: { id, name: id, placeholder, rows: rows.toString(), maxlength: maxLength },
+      attrs: { className:'gdi-ui-control', id, name: id, placeholder, rows: rows.toString(), maxlength: maxLength },
       styles: {
-        width: '100%', padding: '12px 16px',
-        border: '1.5px solid var(--gdi-border)',
+        width: '100%', padding: '10px 12px',
+        border: '1px solid var(--gdi-border)',
         borderRadius: DESIGN_TOKENS.radii.lg,
         fontSize: DESIGN_TOKENS.typography.sizes.md,
         fontFamily: DESIGN_TOKENS.typography.fontFamily,
@@ -937,7 +952,7 @@
   function createSelect(config = {}) {
     const { label, id = generateId('select'), options = [], required = false, defaultValue = '' } = config;
     
-    const wrapper = createElement('div', { styles: { marginBottom: '16px' } });
+    const wrapper = createElement('div', { attrs:{className:'gdi-ui-field'}, styles: { marginBottom: '16px' } });
     const labelEl = createElement('label', {
       attrs: { for: id },
       styles: {
@@ -949,10 +964,10 @@
     });
     
     const select = createElement('select', {
-      attrs: { id, name: id, required },
+      attrs: { className:'gdi-ui-control', id, name: id, required },
       styles: {
-        width: '100%', padding: '12px 16px',
-        border: '1.5px solid var(--gdi-border)',
+        width: '100%', padding: '10px 12px',
+        border: '1px solid var(--gdi-border)',
         borderRadius: DESIGN_TOKENS.radii.lg,
         fontSize: DESIGN_TOKENS.typography.sizes.md,
         fontFamily: DESIGN_TOKENS.typography.fontFamily,
@@ -991,31 +1006,31 @@
     const { variant = 'primary', fullWidth = true, size = 'md', disabled = false, loading = false } = options;
 
     const variantStyles = {
-      primary: { background: 'var(--gdi-primary-gradient)', color: '#FFFFFF', boxShadow: `0 4px 12px color-mix(in srgb, var(--gdi-primary) 30%, transparent)` },
-      secondary: { background: 'var(--gdi-surface-tertiary)', color: 'var(--gdi-text-primary)', border: `1px solid var(--gdi-border)` },
-      danger: { background: 'var(--gdi-error-gradient)', color: '#FFFFFF', boxShadow: `0 4px 12px color-mix(in srgb, var(--gdi-error) 30%, transparent)` },
-      success: { background: 'var(--gdi-success-gradient)', color: '#FFFFFF', boxShadow: `0 4px 12px color-mix(in srgb, var(--gdi-success) 30%, transparent)` },
+      primary: { background: 'var(--gdi-primary)', color: 'var(--gdi-primary-ink,#FFFFFF)' },
+      secondary: { background: 'var(--gdi-surface)', color: 'var(--gdi-text-primary)', border: `1px solid var(--gdi-border)` },
+      danger: { background: '#b91c1c', color: '#FFFFFF' },
+      success: { background: '#047857', color: '#FFFFFF' },
       ghost: { background: 'transparent', color: 'var(--gdi-text-secondary)', border: 'none' }
     };
 
     const sizeStyles = {
-      sm: { padding: '8px 14px', fontSize: DESIGN_TOKENS.typography.sizes.sm },
-      md: { padding: '12px 20px', fontSize: DESIGN_TOKENS.typography.sizes.base },
-      lg: { padding: '14px 24px', fontSize: DESIGN_TOKENS.typography.sizes.md }
+      sm: { padding: '7px 11px', fontSize: DESIGN_TOKENS.typography.sizes.sm },
+      md: { padding: '11px 15px', fontSize: DESIGN_TOKENS.typography.sizes.md },
+      lg: { padding: '13px 18px', fontSize: DESIGN_TOKENS.typography.sizes.lg }
     };
 
     const btn = createElement('button', {
-      attrs: { type: 'button', disabled: disabled || loading, 'aria-busy': loading },
+      attrs: { className:'gdi-ui-button', 'data-variant':variant, type: 'button', disabled: disabled || loading, 'aria-busy': loading },
       styles: {
         ...variantStyles[variant] || variantStyles.primary,
         ...sizeStyles[size] || sizeStyles.md,
         width: fullWidth ? '100%' : 'auto', border: variantStyles[variant]?.border || 'none',
         borderRadius: DESIGN_TOKENS.radii.lg,
         cursor: (disabled || loading) ? 'not-allowed' : 'pointer',
-        fontWeight: DESIGN_TOKENS.typography.weights.bold,
+        fontWeight: DESIGN_TOKENS.typography.weights.semibold,
         fontFamily: DESIGN_TOKENS.typography.fontFamily,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        gap: '8px', transition: `all ${DESIGN_TOKENS.transitions.fast}`,
+        gap: '8px', transition: 'filter 150ms ease, background-color 150ms ease',
         position: 'relative', overflow: 'hidden', opacity: (disabled || loading) ? '0.6' : '1'
       },
     });
@@ -1043,7 +1058,7 @@
       const inactive = isInactive();
       btn.style.cursor = inactive ? 'not-allowed' : 'pointer';
       btn.style.opacity = inactive ? '0.6' : '1';
-      if (inactive) btn.style.transform = 'translateY(0)';
+      
     };
 
     syncInteractiveState();
@@ -1057,50 +1072,9 @@
       });
     }
 
-    btn.addEventListener('mouseenter', () => {
-      if (isInactive()) return;
-      btn.style.transform = 'translateY(-2px)';
-      btn.style.boxShadow = ThemeEngine.isDark() ? DESIGN_TOKENS.shadows.dark.lg : DESIGN_TOKENS.shadows.lg;
-    });
-
-    btn.addEventListener('mouseleave', () => {
-      btn.style.transform = 'translateY(0)';
-      btn.style.boxShadow = variantStyles[variant]?.boxShadow || 'none';
-    });
-
-    btn.addEventListener('mousedown', () => {
-      if (isInactive()) return;
-      btn.style.transform = 'translateY(0) scale(0.98)';
-    });
-
-    btn.addEventListener('mouseup', () => {
-      if (isInactive()) return;
-      btn.style.transform = 'translateY(-2px) scale(1)';
-    });
-
-    btn.addEventListener('click', (e) => {
-      if (isInactive()) return;
-
-      const rect = btn.getBoundingClientRect();
-      const rippleSize = Math.max(rect.width, rect.height) * 2;
-      const x = e.clientX - rect.left - rippleSize / 2;
-      const y = e.clientY - rect.top - rippleSize / 2;
-
-      const ripple = createElement('span', {
-        styles: {
-          position: 'absolute', width: `${rippleSize}px`, height: `${rippleSize}px`,
-          left: `${x}px`, top: `${y}px`,
-          background: 'rgba(255,255,255,0.3)', borderRadius: '50%',
-          transform: 'scale(0)', animation: 'gdi-ripple 0.6s ease-out',
-          pointerEvents: 'none'
-        }
-      });
-
-      btn.appendChild(ripple);
-      setTimeout(() => ripple.remove(), 600);
-
-      if (typeof onClick === 'function') onClick(e);
-    });
+    btn.addEventListener('mouseenter', () => { if (!isInactive()) btn.style.filter = 'brightness(.96)'; });
+    btn.addEventListener('mouseleave', () => { btn.style.filter = ''; });
+    btn.addEventListener('click', e => { if (!isInactive() && typeof onClick === 'function') onClick(e); });
 
     return btn;
   }
@@ -1235,34 +1209,26 @@
   function createStatCard(config = {}) {
     const { label, value, icon = '📊', color = 'var(--gdi-primary)', trend = null } = config;
     
-    const card = createElement('div', {
+    const card = createElement('div', { attrs:{className:'gdi-ui-stat'},
       styles: {
         background: 'var(--gdi-surface)',
         border: `1px solid var(--gdi-border)`,
         borderRadius: DESIGN_TOKENS.radii.xl, padding: '16px',
-        boxShadow: ThemeEngine.isDark() ? DESIGN_TOKENS.shadows.dark.xs : DESIGN_TOKENS.shadows.xs,
+        boxShadow: 'none',
         transition: `all ${DESIGN_TOKENS.transitions.fast}`
       }
     });
     
-    card.addEventListener('mouseenter', () => {
-      card.style.transform = 'translateY(-2px)';
-      card.style.boxShadow = ThemeEngine.isDark() ? DESIGN_TOKENS.shadows.dark.md : DESIGN_TOKENS.shadows.md;
-    });
-    card.addEventListener('mouseleave', () => {
-      card.style.transform = 'translateY(0)';
-      card.style.boxShadow = ThemeEngine.isDark() ? DESIGN_TOKENS.shadows.dark.xs : DESIGN_TOKENS.shadows.xs;
-    });
-    
+    card.style.setProperty('--gdi-stat-tone',color===DESIGN_TOKENS.colors.primary?'var(--gdi-primary)':color);
     const header = createElement('div', {
       styles: {
-        fontSize: DESIGN_TOKENS.typography.sizes.xs,
+        fontSize: DESIGN_TOKENS.typography.sizes.sm,
         fontWeight: DESIGN_TOKENS.typography.weights.bold,
         color: 'var(--gdi-text-secondary)',
-        textTransform: 'uppercase', letterSpacing: '0.5px',
+        textTransform: 'none', letterSpacing: '0',
         marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px'
       },
-      html: `${icon} ${escapeHtml(label)}`
+      children:[createElement('span',{attrs:{className:'gdi-stat-icon','aria-hidden':'true'},text:String(icon)}),createElement('span',{text:String(label)})]
     });
     
     const valueRow = createElement('div', {
@@ -1270,10 +1236,10 @@
     });
     
     const valueEl = createElement('div', {
-      styles: {
-        fontSize: DESIGN_TOKENS.typography.sizes['2xl'],
+      attrs:{className:'gdi-stat-value'},styles: {
+        fontSize: DESIGN_TOKENS.typography.sizes['3xl'],
         fontWeight: DESIGN_TOKENS.typography.weights.extrabold,
-        color: color
+        color: 'color-mix(in srgb, var(--gdi-stat-tone) 38%, var(--gdi-text-primary))'
       },
       text: String(value)
     });
@@ -1304,12 +1270,12 @@
     
     const container = createElement('div', {
       styles: {
-        maxHeight: `${maxHeight}px`, overflowY: 'auto',
+        maxHeight: `${maxHeight}px`, overflow: 'auto',
         border: `1px solid var(--gdi-border)`,
         borderRadius: DESIGN_TOKENS.radii.lg,
         position: 'relative'
       },
-      attrs: { className: 'gdi-scrollbar' }
+      attrs: { className: 'gdi-scrollbar gdi-ui-data-table' }
     });
     
     const table = createElement('table', {
@@ -1615,62 +1581,18 @@
   // ==================== LAYOUT COMPONENTS ====================
 
   function createToolHeader(title, subtitle, gradient = null) {
-    const bg = gradient || 'var(--gdi-primary-gradient)';
-    return createElement('div', {
-      styles: {
-        background: bg,
-        color: '#FFFFFF',
-        padding: '24px',
-        borderRadius: DESIGN_TOKENS.radii.xl,
-        marginBottom: '24px',
-        boxShadow: `0 8px 24px color-mix(in srgb, var(--gdi-primary) 30%, transparent)`,
-      },
-      children: [
-        createElement('h3', {
-          styles: { margin: '0 0 8px', fontSize: DESIGN_TOKENS.typography.sizes.xl, fontWeight: DESIGN_TOKENS.typography.weights.bold },
-          text: title,
-        }),
-        createElement('p', {
-          styles: { margin: '0', opacity: '0.9', fontSize: DESIGN_TOKENS.typography.sizes.base },
-          text: subtitle,
-        }),
-      ],
-    });
+    return createElement('div', {attrs:{className:'gdi-tool-intro'},styles:{
+      background:'var(--gdi-surface-secondary)',color:'var(--gdi-text-primary)',padding:'12px 14px',borderRadius:'9px',
+      border:'1px solid var(--gdi-border)',marginBottom:'12px',flexShrink:'0'},children:[
+      createElement('h3',{styles:{margin:'0 0 4px',fontSize:'15px',fontWeight:'700',lineHeight:'1.4'},text:title}),
+      createElement('p',{styles:{margin:'0',color:'var(--gdi-text-secondary)',fontSize:'13px',lineHeight:'1.5'},text:subtitle})
+    ]});
   }
-
   function createSection(title, content, options = {}) {
-    const { padding = '20px', marginBottom = '16px' } = options;
-    
-    const section = createElement('div', {
-      styles: {
-        background: 'var(--gdi-surface)',
-        border: `1px solid var(--gdi-border)`,
-        borderRadius: DESIGN_TOKENS.radii.xl,
-        padding: padding,
-        marginBottom: marginBottom,
-        boxShadow: DESIGN_TOKENS.shadows.xs,
-      },
-    });
-    
-    if (title) {
-      const heading = createElement('h4', {
-        styles: {
-          margin: '0 0 14px',
-          fontSize: DESIGN_TOKENS.typography.sizes.md,
-          fontWeight: DESIGN_TOKENS.typography.weights.bold,
-          color: 'var(--gdi-text-primary)',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-        },
-        text: title,
-      });
-      section.appendChild(heading);
-    }
-    
-    const contentArray = Array.isArray(content) ? content : [content];
-    contentArray.forEach(child => section.appendChild(child));
-    
+    const {padding='16px',marginBottom='12px'}=options;
+    const section=createElement('div',{attrs:{className:'gdi-ui-section'},styles:{background:'var(--gdi-surface)',border:'1px solid var(--gdi-border)',borderRadius:'10px',padding,marginBottom,minWidth:'0'}});
+    if(title)section.append(createElement('h4',{attrs:{className:'gdi-section-title'},styles:{margin:'0 0 14px',fontSize:'15px',fontWeight:'700',color:'var(--gdi-text-primary)',display:'flex',alignItems:'center',gap:'9px'},children:[createElement('span',{attrs:{className:'gdi-section-mark','aria-hidden':'true'}}),createElement('span',{text:title})]}));
+    (Array.isArray(content)?content:[content]).forEach(child=>{if(child instanceof Node)section.append(child);});
     return section;
   }
 

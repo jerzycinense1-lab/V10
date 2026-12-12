@@ -1,4 +1,4 @@
-/* SEO Tools Pro - Core Tool Functions v4.0 | Clean compact build | Dependency: utils.js */
+/* SEO Tools Pro - Core Studio v6.8 | Dependency: utils.js */
 if(typeof window.SEOTools==='undefined'){
   (function(){
     'use strict';window.GDI=window.GDI||{};window.$GDI={$(selector,scope=document){
@@ -28,20 +28,7 @@ if(typeof window.SEOTools==='undefined'){
         return null;
       }
     }
-    };window.SEOTools={};const DT=window.DESIGN_TOKENS||{};GDI.createToolHeader=function(title,subtitle,gradient=window.DESIGN_TOKENS.colors.primaryGradient){
-      return GDI.createElement('div',{styles:{background:gradient,color:'#FFFFFF',padding:'24px',borderRadius:window.DESIGN_TOKENS.radii.xl,marginBottom:'24px',boxShadow:`0 8px 24px ${window.DESIGN_TOKENS.colors.primary}30`,
-      },children:[GDI.createElement('h3',{styles:{margin:'0 0 8px',fontSize:DT.typography.sizes.xl,fontWeight:DT.typography.weights.bold},text:title,}),GDI.createElement('p',{styles:{margin:'0',
-      opacity:'0.9',fontSize:DT.typography.sizes.base},text:subtitle,}),],});
-    }
-    ;GDI.createSection=function(title,content,options={}){
-      const{padding='20px',marginBottom='16px'}=options;const section=GDI.createElement('div',{styles:{background:'var(--gdi-surface)',border:`1px solid ${'var(--gdi-border)'}`,borderRadius:window.DESIGN_TOKENS.radii.xl,
-      padding:padding,marginBottom:marginBottom,boxShadow:DT.shadows.xs,},});if(title){
-        const heading=GDI.createElement('h4',{styles:{margin:'0 0 14px',fontSize:DT.typography.sizes.md,fontWeight:DT.typography.weights.bold,color:'var(--gdi-text-primary)',display:'flex',
-        alignItems:'center',gap:'8px',},text:title,});section.appendChild(heading);
-      }
-      const contentArray=Array.isArray(content)?content:[content];contentArray.forEach(child=>section.appendChild(child));return section;
-    }
-    ;function createStatGrid(stats=[]){
+    };window.SEOTools={};const DT=window.DESIGN_TOKENS||{};function createStatGrid(stats=[]){
       return GDI.createElement('div',{styles:{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(120px, 1fr))',gap:'12px',marginBottom:'20px',},children:stats.map(stat=>GDI.createStatCard({label:stat.label,
       value:stat.value,icon:stat.icon||'📊',color:stat.color||window.DESIGN_TOKENS.colors.primary,})),});
     }
@@ -59,48 +46,76 @@ if(typeof window.SEOTools==='undefined'){
       const scrollHeight=Math.max(document.body.scrollHeight,document.documentElement.scrollHeight,document.body.offsetHeight,document.documentElement.offsetHeight,document.documentElement.clientHeight);window.scrollTo({top:scrollHeight,
       left:0,behavior:'smooth'});GDI.showNotification('⬇️ Scrolled to bottom','success');
     }
-    function toolUrlSlugGenerator(){
-      const content=GDI.createElement('div',{styles:{padding:'0'}});content.appendChild(GDI.createToolHeader('🔗 URL Slug Generator','Convert text into a clean, SEO-friendly URL slug with live preview'));const{wrapper:inputWrapper,
-      input:slugInput}=GDI.createInputField({label:'📝 Enter Text',id:'slug-input',placeholder:'Enter your blog post title or text here... ✍️',required:false,type:'text',defaultValue:document.title||'',
-      });const charCount=GDI.createElement('div',{styles:{fontSize:DT.typography.sizes.xs,color:'var(--gdi-text-muted)',textAlign:'right',marginTop:'4px',},text:'0 / 200 characters',});inputWrapper.appendChild(charCount);const optionsGrid=GDI.createElement('div',
-      {styles:{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(150px, 1fr))',gap:'12px',marginBottom:'20px',},});const options=[{id:'remove-stopwords',label:'Remove stop words',
-      checked:true},{id:'allow-numbers',label:'Allow numbers',checked:false},{id:'limit-length',label:'Limit to 60 chars',checked:true},];const optionStates={};options.forEach(opt=>{
-        const label=GDI.createElement('label',{styles:{display:'flex',alignItems:'center',gap:'8px',fontSize:DT.typography.sizes.base,fontWeight:DT.typography.weights.medium,color:'var(--gdi-text-secondary)',
-        cursor:'pointer',},});const checkbox=GDI.createElement('input',{attrs:{type:'checkbox',id:opt.id},});checkbox.checked=opt.checked;optionStates[opt.id]=opt.checked;checkbox.addEventListener('change',
-        ()=>{
-          optionStates[opt.id]=checkbox.checked;updateSlug();
-        });const text=GDI.createElement('span',{text:opt.label});label.appendChild(checkbox);label.appendChild(text);optionsGrid.appendChild(label);
-      });const{wrapper:outputWrapper,input:slugOutput}=GDI.createInputField({label:'🎯 Generated Slug',id:'slug-output',placeholder:'your-slug-will-appear-here',type:'text',});const previewBox=GDI.createElement('div',
-      {styles:{background:'var(--gdi-surface-secondary)',border:`1px dashed ${'var(--gdi-border)'}`,borderRadius:window.DESIGN_TOKENS.radii.lg,padding:'14px',marginBottom:'16px',fontFamily:DT.typography.fontMono,
-      fontSize:DT.typography.sizes.base,},});const previewPrefix=GDI.createElement('span',{styles:{color:'var(--gdi-text-muted)'},text:'https://example.com/blog/',});const previewSlug=GDI.createElement('span',
-      {styles:{color:window.DESIGN_TOKENS.colors.primary,fontWeight:DT.typography.weights.bold},text:'',});previewBox.appendChild(previewPrefix);previewBox.appendChild(previewSlug);const buttonRow=GDI.createElement('div',
-      {styles:{display:'flex',gap:'10px',marginTop:'16px'},});const copyBtn=GDI.createButton('📋 Copy Slug',()=>{
-        const slug=slugOutput.value;if(!slug){
-          GDI.showNotification('Nothing to copy! Generate a slug first.','warning');return;
-        }
-        GDI.copyToClipboard(slug).then(()=>GDI.showNotification('✅ Slug copied!','success'));
-      },{variant:'success',fullWidth:true});buttonRow.appendChild(copyBtn);const stopWords=new Set(['a','an','the','and','or','but','in','on','at','to','for','of','with','by','from','up',
-      'about','into','through','during','before','after','above','below','between','out','off','over','under','again','further','then','once','here','there','when','where','why','how','all',
-      'both','each','few','more','most','other','some','such','no','nor','not','only','own','same','so','than','too','very','is','am','are','was','were','be','been','being','have','has','had',
-      'do','does','did','will','would','shall','should','may','might','must','can','could']);function generateSlug(text){
-        let slug=text.trim().toLowerCase();slug=slug.replace(/[^a-z0-9\s-]/g,'');let words=slug.split(/\s+/);if(optionStates['remove-stopwords']){
-          words=words.filter(word=>!stopWords.has(word)&&word.length>0);
-        }
-        if(!optionStates['allow-numbers']){
-          words=words.filter(word=>!/\d/.test(word));
-        }
-        slug=words.join('-');slug=slug.replace(/-+/g,'-').replace(/^-|-$/g,'');if(optionStates['limit-length']){
-          slug=slug.substring(0,60).replace(/-$/,'');
-        }
-        return slug;
-      }
-      function updateSlug(){
-        const text=slugInput.value;const slug=generateSlug(text);slugOutput.value=slug;previewSlug.textContent=slug||'your-slug-here';charCount.textContent=`${text.length} / 200 characters`;if(text.length>180)charCount.style.color=window.DESIGN_TOKENS.colors.warning;if(text.length>=200)
-        charCount.style.color=window.DESIGN_TOKENS.colors.error;if(text.length<=180)charCount.style.color='var(--gdi-text-muted)';
-      }
-      slugInput.addEventListener('input',updateSlug);const section=GDI.createSection('',[inputWrapper,optionsGrid,outputWrapper,previewBox,buttonRow,]);content.appendChild(section);updateSlug();const{close}=GDI.createModal('URL Slug Generator',
-      content,{width:'580px'});setTimeout(()=>slugInput.focus(),150);
+    // Core Studio v6.8 — scoped components, no changes to website CSS.
+    function coreEl(tag, text, cls, attrs={}) {
+      const el=document.createElement(tag); if(text!==null&&text!==undefined)el.textContent=String(text); if(cls)el.className=cls;
+      for(const [key,value] of Object.entries(attrs))el.setAttribute(key,String(value));return el;
     }
+    function coreButton(label, action, primary=false){return GDI.createButton(label,action,{variant:primary?'primary':'secondary',fullWidth:false});}
+    function coreField(label,el){const wrap=coreEl('label',null,'cs-field');wrap.append(coreEl('span',label),el);return wrap;}
+    function coreInput(value='',placeholder=''){const e=coreEl('input',null,'cs-input',{type:'text',placeholder});e.value=value;return e;}
+    function coreSelect(options){const e=coreEl('select',null,'cs-input');for(const [v,l] of options)e.append(coreEl('option',l,'',{value:v}));return e;}
+    function coreCheck(label,checked=false){const e=coreEl('input',null,'',{type:'checkbox'});e.checked=checked;const w=coreEl('label',null,'cs-check');w.append(e,coreEl('span',label));return {el:e,wrap:w};}
+    function coreRow(...nodes){const row=coreEl('div',null,'cs-row');row.append(...nodes);return row;}
+    function coreNote(text){return coreEl('p',text,'cs-note');}
+    function coreCard(title, ...nodes){const e=coreEl('section',null,'cs-card');if(title)e.append(coreEl('h3',title));e.append(...nodes);return e;}
+    function coreStats(items){const e=coreEl('div',null,'cs-stats');for(const [label,value,tone] of items){const card=coreEl('div',null,'cs-stat',{'data-tone':tone||'blue'});card.append(coreEl('span',label),coreEl('strong',value));e.append(card);}return e;}
+    async function coreCopy(text){if(!text){GDI.showNotification('No results to copy.','warning');return;}try{const ok=await GDI.copyToClipboard(text);if(ok===false)throw Error('Clipboard rejected');GDI.showNotification('Copied to clipboard.','success');}catch{GDI.showNotification('Clipboard access failed.','error');}}
+    function coreCsv(rows){return rows.map(row=>row.map(v=>{let s=String(v??'');if(/^[\s\u0000-\u001f]*[=+\-@]/.test(s)||/^[\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}).join(',')).join('\r\n');}
+    function coreDownload(name,text,type='text/csv'){const u=URL.createObjectURL(new Blob([type==='text/csv'?'\ufeff':'',text],{type:type+';charset=utf-8'}));const a=coreEl('a',null,'',{href:u,download:name});a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);}
+    function coreHttp(raw,base){try{const u=new URL(raw,base);return /^https?:$/.test(u.protocol)&&!u.username&&!u.password?u:null;}catch{return null;}}
+    function coreModal(title,content,options={}){
+      // Only this tool's content receives the polish; no global stylesheet or settings mutation.
+      content.classList.add('gdi-core-polish');
+      const style=coreEl('style',` .gdi-core-polish{min-width:0} .gdi-core-polish .gdi-ui-section{border-radius:13px!important;box-shadow:0 2px 10px #00000008} .gdi-core-polish .gdi-section-title{font-size:16px!important} .gdi-core-polish .gdi-ui-field label{font-size:14px!important} .gdi-core-polish .gdi-ui-button{min-height:34px} .gdi-core-polish .gdi-ui-button:focus-visible,.gdi-core-polish a:focus-visible,.gdi-core-polish input:focus-visible,.gdi-core-polish select:focus-visible,.gdi-core-polish textarea:focus-visible{outline:2px solid var(--gdi-primary);outline-offset:2px} .gdi-core-polish .gdi-ui-stat{border-radius:13px!important} .gdi-core-polish .gdi-ui-section th{font-weight:700} .gdi-core-polish .gdi-ui-section :is(td,th){overflow-wrap:anywhere}
+      .gdi-core-studio{font-size:14px;color:var(--gdi-text-primary);display:grid;gap:14px;min-width:0}.gdi-core-studio *{box-sizing:border-box}.gdi-core-studio .cs-note{color:var(--gdi-text-secondary);font-size:13px;line-height:1.55;margin:0}.gdi-core-studio .cs-row{display:flex;flex-wrap:wrap;align-items:center;gap:9px}.gdi-core-studio .cs-row .cs-field{flex:1 1 160px}.gdi-core-studio .cs-row>.cs-input{width:auto;flex:1 1 155px}.gdi-core-studio .cs-row>input.cs-input{flex:3 1 240px}.gdi-core-studio .cs-pill{display:inline-block;padding:4px 8px;margin:2px;border-radius:6px;font-size:12px;font-weight:650;background:color-mix(in srgb,var(--gdi-primary) 12%,var(--gdi-surface));color:var(--gdi-text-primary);border:1px solid color-mix(in srgb,var(--gdi-primary) 28%,var(--gdi-border))}.gdi-core-studio .cs-pill[data-tone=green]{border-color:#05966980;background:#05966916}.gdi-core-studio .cs-pill[data-tone=amber]{border-color:#d9770680;background:#d9770616}.gdi-core-studio .cs-pill[data-tone=purple]{border-color:#8b5cf680;background:#8b5cf616}.gdi-core-studio .cs-card{border:1px solid var(--gdi-border);background:var(--gdi-surface);border-radius:14px;padding:16px;display:grid;gap:12px;min-width:0}.gdi-core-studio h3{font-size:16px;margin:0;font-weight:750}.gdi-core-studio .cs-field{display:grid;gap:6px;font-weight:600;min-width:0}.gdi-core-studio .cs-input{width:100%;min-width:0;border:1px solid var(--gdi-border);background:var(--gdi-surface-secondary);color:var(--gdi-text-primary);padding:11px 12px;border-radius:9px;font:inherit}.gdi-core-studio .cs-check{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}.gdi-core-studio .cs-check input{accent-color:var(--gdi-primary)}.gdi-core-studio .cs-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}.gdi-core-studio .cs-stat{--tone:var(--gdi-primary);display:grid;gap:8px;padding:15px;border:1px solid var(--gdi-border);border-top:3px solid var(--tone);border-radius:12px;background:linear-gradient(145deg,color-mix(in srgb,var(--tone) 10%,var(--gdi-surface)),var(--gdi-surface));min-width:0}.gdi-core-studio .cs-stat[data-tone=green]{--tone:#059669}.gdi-core-studio .cs-stat[data-tone=purple]{--tone:#8b5cf6}.gdi-core-studio .cs-stat[data-tone=amber]{--tone:#d97706}.gdi-core-studio .cs-stat span{font-size:12px;color:var(--gdi-text-secondary)}.gdi-core-studio .cs-stat strong{font-size:25px;line-height:1.1;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.gdi-core-studio .cs-tabs{display:flex;flex-wrap:wrap;gap:6px;background:var(--gdi-surface-secondary);border:1px solid var(--gdi-border);border-radius:12px;padding:5px}.gdi-core-studio .cs-tab{border:0;background:transparent;color:var(--gdi-text-secondary);padding:10px 14px;border-radius:8px;font:inherit;font-weight:650;cursor:pointer}.gdi-core-studio .cs-tab[aria-pressed=true]{background:var(--gdi-primary);color:var(--gdi-primary-ink,#fff)}.gdi-core-studio .cs-tablewrap{overflow:auto;border:1px solid var(--gdi-border);border-radius:10px;max-height:440px}.gdi-core-studio table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}.gdi-core-studio th{background:var(--gdi-surface-secondary);color:var(--gdi-text-secondary);position:sticky;top:0;z-index:1}.gdi-core-studio :is(th,td){padding:11px;border-bottom:1px solid var(--gdi-border);vertical-align:top;overflow-wrap:anywhere}.gdi-core-studio tr:nth-child(even){background:var(--gdi-surface-secondary)}.gdi-core-studio a{color:var(--gdi-primary);overflow-wrap:anywhere}.gdi-core-studio .cs-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.gdi-core-studio .cs-output{padding:15px;background:var(--gdi-surface-secondary);border-radius:10px;overflow-wrap:anywhere;font-family:ui-monospace,monospace;line-height:1.6}.gdi-core-studio .cs-finding{padding:10px 12px;border-left:3px solid #059669;background:var(--gdi-surface-secondary);border-radius:5px;line-height:1.5}.gdi-core-studio .cs-finding[data-review=true]{border-color:#d97706}.gdi-core-studio [hidden]{display:none!important}@media(max-width:700px){.gdi-core-studio .cs-split{grid-template-columns:minmax(0,1fr)}.gdi-core-studio .cs-card{padding:12px}.gdi-core-studio .cs-tab{padding:8px}.gdi-core-studio .cs-tablewrap{max-height:350px}}`);
+      content.append(style);return GDI.createModal(title,content,options);
+    }
+    const coreSocialPlatforms={'facebook.com':'Facebook','twitter.com':'Twitter / X','x.com':'Twitter / X','instagram.com':'Instagram','linkedin.com':'LinkedIn','youtube.com':'YouTube','youtu.be':'YouTube','tiktok.com':'TikTok','github.com':'GitHub','discord.com':'Discord','discord.gg':'Discord','whatsapp.com':'WhatsApp','wa.me':'WhatsApp','t.me':'Telegram','twitch.tv':'Twitch','pinterest.com':'Pinterest','reddit.com':'Reddit','medium.com':'Medium'};
+    function coreInventory(){
+      const here=coreHttp(location.href)||coreHttp(document.baseURI);const host=(here?.hostname||'').replace(/^www\./,'').toLowerCase();const links=[],social=new Map(),domains=new Map(),emails=new Map();
+      const normalized=h=>h.replace(/^www\./,'').toLowerCase();const matches=(h,d)=>h===d||h.endsWith('.'+d);
+      const emailRe=/[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\.[a-zA-Z]{2,}/g;
+      const addEmail=(s,source)=>{for(const e of String(s||'').match(emailRe)||[]){const k=e.toLowerCase();if(k.length>=254)continue;if(!emails.has(k))emails.set(k,{email:k,sources:new Set()});emails.get(k).sources.add(source);}};
+      addEmail(document.body?.innerText,'Page text');
+      for(const a of document.querySelectorAll('a[href]')){
+        const raw=a.getAttribute('href')?.trim();if(!raw)continue;
+        if(/^mailto:/i.test(raw)){let addr=raw.slice(7).split('?')[0];try{addr=decodeURIComponent(addr);}catch{continue;}addEmail(addr,'Mailto');continue;}
+        if(raw.startsWith('#')||a.hasAttribute('download'))continue;
+        const u=coreHttp(raw,document.baseURI);if(!u)continue;
+        if(u.hash&&here&&u.origin===here.origin&&u.pathname===here.pathname&&u.search===here.search)continue;
+        const d=normalized(u.hostname),external=d!==host,rel=(a.getAttribute('rel')||'').toLowerCase().split(/\s+/).filter(Boolean);const flags=['nofollow','sponsored','ugc'].filter(x=>rel.includes(x));
+        const anchor=(a.textContent||'').trim().replace(/\s+/g,' ')||[...a.querySelectorAll('img[alt]')].map(i=>i.getAttribute('alt')).join(' ').trim()||a.getAttribute('aria-label')||'[No anchor text]';
+        const l={url:u.href,domain:d,anchor,external,flags,rel:rel.join(' '),newTab:a.target==='_blank'};links.push(l);
+        const platform=Object.entries(coreSocialPlatforms).find(([h])=>matches(d,h));if(platform&&!social.has(u.href))social.set(u.href,{platform:platform[1],url:u.href,anchor});
+        if(external){if(!domains.has(d))domains.set(d,{domain:d,count:0,firstUrl:u.href,anchor,common:!!platform||['google.com','amazon.com','wikipedia.org'].some(h=>matches(d,h))||/(^|\.)(cdn|static|analytics|tracking|pixel)(\.|$)/.test(d)});domains.get(d).count++;}
+      }
+      // Do not read entered form values or placeholders: only publicly rendered text and mailto links.
+      return {links,domains:[...domains.values()].sort((a,b)=>b.count-a.count||a.domain.localeCompare(b.domain)),social:[...social.values()],emails:[...emails.values()].sort((a,b)=>a.email.localeCompare(b.email)).map(e=>({email:e.email,sources:[...e.sources].join(', ')}))};
+    }
+    function toolPageInventory(initial='links'){
+      let data=coreInventory(),tab=initial,page=1;const root=coreEl('div',null,'gdi-core-studio');const stats=coreEl('div'),tabs=coreEl('div',null,'cs-tabs');const search=coreInput('','Search URL, anchor, domain or contact');search.setAttribute('aria-label','Search inventory');const scope=coreSelect([['all','All links'],['internal','Internal'],['external','External']]);const rel=coreSelect([['all','All attributes'],['follow','Dofollow'],['nofollow','Nofollow'],['sponsored','Sponsored'],['ugc','UGC']]);scope.setAttribute('aria-label','Link scope');rel.setAttribute('aria-label','Link attributes');const common=coreCheck('Exclude common platforms and infrastructure',initial==='domains');const size=coreSelect([['25','25 per page'],['50','50 per page'],['100','100 per page']]);size.setAttribute('aria-label','Rows per page');const results=coreEl('div',null,'cs-tablewrap');const status=coreEl('span','','cs-note',{'aria-live':'polite'});const summary=coreEl('div','','cs-note');const prev=coreButton('Previous',()=>{page--;draw();}),next=coreButton('Next',()=>{page++;draw();});const tabNames={links:'Links',domains:'External domains',emails:'Email contacts',social:'Social links'};
+      const tabButtons={};for(const [id,name] of Object.entries(tabNames)){const b=coreEl('button',name,'cs-tab',{type:'button','aria-pressed':id===tab});b.onclick=()=>{tab=id;page=1;search.value='';draw();};tabs.append(b);tabButtons[id]=b;}
+      function filtered(){const q=search.value.trim().toLowerCase();return data[tab].filter(r=>{if(tab==='links'&&((scope.value==='internal'&&r.external)||(scope.value==='external'&&!r.external)||(rel.value!=='all'&&(rel.value==='follow'?r.flags.length!==0:!r.flags.includes(rel.value)))))return false;if(tab==='domains'&&common.el.checked&&r.common)return false;return Object.values(r).join(' ').toLowerCase().includes(q);});}
+      function cells(r){if(tab==='links')return [r.anchor,r.url,r.external?'External':'Internal',r.flags.join(', ')||'Dofollow',r.newTab?'Yes':'No'];if(tab==='domains')return [r.domain,r.count,r.firstUrl,r.anchor];if(tab==='emails')return [r.email,r.sources];return [r.platform,r.url,r.anchor];}
+      function headers(){return ({links:['Anchor','URL','Scope','Rel classification','New tab'],domains:['Domain','References','First URL','Anchor'],emails:['Email','Source'],social:['Platform','URL','Anchor']})[tab];}
+      function draw(){for(const [id,b] of Object.entries(tabButtons))b.setAttribute('aria-pressed',String(id===tab));scope.hidden=rel.hidden=tab!=='links';common.wrap.hidden=tab!=='domains';stats.replaceChildren(coreStats([['Links',data.links.length,'blue'],['External domains',data.domains.length,'purple'],['Email contacts',data.emails.length,'green'],['Social links',data.social.length,'amber']]));summary.textContent=tab==='links'?`${data.links.filter(x=>!x.external).length} internal · ${data.links.filter(x=>x.external).length} external · ${data.links.filter(x=>!x.flags.length).length} dofollow · ${data.links.filter(x=>x.flags.includes('nofollow')).length} nofollow · ${data.links.filter(x=>x.flags.includes('sponsored')).length} sponsored · ${data.links.filter(x=>x.flags.includes('ugc')).length} UGC (attributes may overlap)`:'Results are based on the current rendered page.';const list=filtered(),n=Number(size.value),pages=Math.max(1,Math.ceil(list.length/n));page=Math.max(1,Math.min(page,pages));const table=coreEl('table'),head=coreEl('thead'),hr=coreEl('tr');for(const h of [...headers(),'Action'])hr.append(coreEl('th',h));head.append(hr);table.append(head);const body=coreEl('tbody');for(const r of list.slice((page-1)*n,page*n)){const tr=coreEl('tr');for(const [i,v] of cells(r).entries()){const td=coreEl('td');if(tab==='links'&&(i===2||i===3)){for(const f of String(v).split(', '))td.append(coreEl('span',f,'cs-pill',{'data-tone':f==='Dofollow'||f==='Internal'?'green':f==='nofollow'?'amber':f==='sponsored'||f==='ugc'?'purple':'blue'}));}else if(typeof v==='string'&&/^https?:\/\//.test(v)&&coreHttp(v))td.append(coreEl('a',v,'',{href:v,target:'_blank',rel:'noopener noreferrer'}));else td.textContent=String(v);tr.append(td);}const td=coreEl('td');td.append(coreButton('Copy',()=>coreCopy(tab==='emails'?r.email:tab==='domains'?r.domain:r.url)));tr.append(td);body.append(tr);}table.append(body);results.replaceChildren(table);if(!list.length)results.append(coreEl('div','No matching records.','cs-note'));status.textContent=`${list.length?((page-1)*n+1):0}–${Math.min(page*n,list.length)} of ${list.length} · Page ${page}/${pages}`;prev.disabled=page===1;next.disabled=page===pages;}
+      for(const e of [search,scope,rel,common.el,size])e.addEventListener(e===search?'input':'change',()=>{page=1;draw();});
+      root.append(coreNote('One inventory of the current rendered page. Emails are not verified; social links may be sharing links rather than official profiles. Dofollow means no nofollow, sponsored or UGC token.'),stats,tabs,coreCard('Search & filter',coreRow(search,scope,rel,common.wrap),coreRow(coreButton('Rescan page',()=>{data=coreInventory();page=1;draw();}),coreButton('Copy matching',()=>coreCopy(filtered().map(r=>tab==='emails'?r.email:tab==='domains'?r.domain:r.url).join('\n'))),coreButton('Export matching CSV',()=>coreDownload(`page-${tab}.csv`,coreCsv([headers(),...filtered().map(cells)])),true))),summary,results,coreRow(status,size,prev,next));coreModal('Page Discovery Studio',root,{width:'1160px',maxWidth:'96vw',subtitle:'SEO Tools Pro · Link & contact intelligence'});draw();
+    }
+    function coreSlug(text,stop,numbers,limit){const words=String(text).normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().match(/[\p{L}\p{N}]+/gu)||[];const stops=new Set('a an the and or but in on at to for of with by from is are was were be been being it this that these those as'.split(' '));let s=words.filter(w=>(!stop||!stops.has(w))&&(numbers||!/^\p{N}+$/u.test(w))).join('-');if(limit&&Array.from(s).length>60){const cut=Array.from(s).slice(0,60).join('');s=(cut.lastIndexOf('-')>0?cut.slice(0,cut.lastIndexOf('-')):cut).replace(/-+$/,'');}return s;}
+    function toolUrlStudio(initial='slug'){
+      const root=coreEl('div',null,'gdi-core-studio'),tabs=coreEl('div',null,'cs-tabs');const title=coreInput(document.title||'','Enter a page title');const url=coreInput(/^https?:/.test(location.href)?location.href:'https://example.com/','https://example.com/page');const keyword=coreInput('','Optional target keyword');const stop=coreCheck('Remove common English stop words',true),numbers=coreCheck('Keep numeric words',true),limit=coreCheck('Limit generated slug to 60 characters',true),drop=coreCheck('Remove query and fragment from suggestion',false);const output=coreEl('div','','cs-output'),checks=coreEl('div',null,'cs-card');const slugPanel=coreCard('Slug generator',coreField('Title or text',title),stop.wrap,numbers.wrap,limit.wrap);const urlPanel=coreCard('URL optimizer',coreField('URL to review',url),coreField('Target keyword',keyword),drop.wrap,coreNote('Path changes may break existing links or change server routing. Suggestions are drafts; set redirects and review before publishing.'));let mode=initial,suggestion='';const buttons={};for(const [id,label] of [['slug','Slug generator'],['url','URL optimizer']]){const b=coreEl('button',label,'cs-tab',{type:'button','aria-pressed':id===mode});b.onclick=()=>{mode=id;update();};tabs.append(b);buttons[id]=b;}
+      function update(){for(const [id,b] of Object.entries(buttons))b.setAttribute('aria-pressed',String(id===mode));slugPanel.hidden=mode!=='slug';urlPanel.hidden=mode!=='url';checks.replaceChildren(coreEl('h3',mode==='slug'?'Slug details':'URL observations'));const add=(s,review=false)=>checks.append(coreEl('div',s,'cs-finding',{'data-review':review}));if(mode==='slug'){suggestion=coreSlug(title.value,stop.el.checked,numbers.el.checked,limit.el.checked);add(`${Array.from(suggestion).length} characters · ${suggestion?suggestion.split('-').length:0} words`);add('Unicode letters and numbers are supported.');}else{const raw=url.value.trim();const u=coreHttp(/^[a-z][a-z0-9+.-]*:/i.test(raw)?raw:'https://'+raw);suggestion='';if(!u||!url.value.trim()){add('Enter a valid HTTP or HTTPS URL.',true);}else{const path=u.pathname;add(`${u.href.length} URL characters · ${path.split('/').filter(Boolean).length} path segments`);add(path===path.toLowerCase()?'Lowercase path':'Uppercase path; changing case may affect routing.',path!==path.toLowerCase());add(path.includes('_')?'Underscores in path':'No underscores in path',path.includes('_'));add(u.search?'Query parameters present; they may be required.':'No query parameters',!!u.search);const k=coreSlug(keyword.value,false,true,false);let readable;try{readable=decodeURIComponent(path).toLowerCase();}catch{readable=path.toLowerCase();}if(k)add(readable.includes(k)?'Target keyword found in path':'Target keyword not found in path',!readable.includes(k));const out=new URL(u);out.pathname=path.split('/').map(segment=>{try{const decoded=decodeURIComponent(segment);if(/[\/\\]/.test(decoded)||/\.[a-z0-9]{1,8}$/i.test(decoded))return segment;return coreSlug(decoded,false,true,false)||segment;}catch{return segment;}}).join('/');if(drop.el.checked){out.search='';out.hash='';}suggestion=out.href;}}output.textContent=suggestion||'No suggestion available';}
+      for(const e of [title,url,keyword])e.addEventListener('input',update);for(const e of [stop.el,numbers.el,limit.el,drop.el])e.addEventListener('change',update);root.append(coreNote('Create readable slugs and review existing URLs in one workspace. No webpage URLs are modified.'),tabs,coreRow(coreButton('Use page title',()=>{title.value=document.title||'';mode='slug';update();}),coreButton('Use current URL',()=>{url.value=location.href;mode='url';update();})),slugPanel,urlPanel,coreCard('Suggested output',output,coreRow(coreButton('Copy suggestion',()=>coreCopy(suggestion),true))),checks);coreModal('URL Studio',root,{width:'820px',subtitle:'SEO Tools Pro · URL generator & optimizer'});update();
+    }
+    function toolUrlSlugGenerator(){return toolUrlStudio('slug');}
+    function toolOptimizeUrl(){return toolUrlStudio('url');}
+    function toolEmailExtractor(){return toolPageInventory('emails');}
+    function toolExtractLinks(){return toolPageInventory('links');}
+    function toolExtractDomains(){return toolPageInventory('domains');}
+    function toolExtractSocial(){return toolPageInventory('social');}
+
     function toolWhatsappLinkGenerator(){
       const content=GDI.createElement('div');content.appendChild(GDI.createToolHeader('💬 WhatsApp Link Generator','Create a direct chat link for any phone number',window.DESIGN_TOKENS.colors.primaryGradient));const selection=window.getSelection()
       ?.toString().trim()||'';const cleanNumber=selection.replace(/\D/g,'');const{wrapper:phoneWrapper,input:phoneInput}=GDI.createInputField({label:'📱 Phone Number (with country code)',
@@ -130,287 +145,106 @@ if(typeof window.SEOTools==='undefined'){
           previewBox.style.display='none';
         }
       }
-      phoneInput.addEventListener('input',updatePreview);updatePreview();const section=GDI.createSection('',[phoneWrapper,previewBox,buttonRow]);content.appendChild(section);const{close}=GDI.createModal('WhatsApp Link Generator',
+      phoneInput.addEventListener('input',updatePreview);updatePreview();const section=GDI.createSection('',[phoneWrapper,previewBox,buttonRow]);content.appendChild(section);const{close}=coreModal('WhatsApp Link Generator',
       content,{width:'520px'});setTimeout(()=>phoneInput.focus(),150);
     }
-    function toolEmailExtractor(){
-      const content=GDI.createElement('div');const emailRegex=/[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\.[a-zA-Z]{2,}/g;const pageText=document.body.innerText||'';const emails=new Set()
-      ;(pageText.match(emailRegex)||[]).forEach(e=>emails.add(e.toLowerCase()));$GDI.$$('a[href^="mailto:"]').forEach(a=>{
-        const email=decodeURIComponent(a.getAttribute('href')).replace(/^mailto:/i,'').split('?')[0].trim().toLowerCase();if(emailRegex.test(email))emails.add(email);
-      });$GDI.$$('input[type="email"], input[name*="email"]').forEach(input=>{
-        const value=input.value||input.placeholder||'';(value.match(emailRegex)||[]).forEach(e=>emails.add(e.toLowerCase()));
-      });const invalidDomains=new Set(['example.com','test.com','domain.com']);const filteredEmails=[...emails].filter(email=>{
-        const domain=email.split('@')[1];return!invalidDomains.has(domain)&&email.length<254;
-      }).sort();content.appendChild(GDI.createToolHeader('📧 Email Extractor',`Found ${filteredEmails.length} unique email address ${filteredEmails.length!==1?'es':''}`,window.DESIGN_TOKENS.colors.primaryGradient));content.appendChild(createStatGrid([{label:'Total Found',
-      value:filteredEmails.length,icon:'📊',color:window.DESIGN_TOKENS.colors.info},{label:'From Text',value:(pageText.match(emailRegex)||[]).length,icon:'📝'},{label:'From mailto:',value:$GDI.$$('a[href^="mailto:"]').length,
-      icon:'🔗'},]));if(filteredEmails.length===0){
-        content.appendChild(GDI.createSection('',[GDI.createElement('div',{styles:{textAlign:'center',padding:'40px',color:'var(--gdi-text-muted)',fontSize:DT.typography.sizes.md,},text:'No emails found on this page.',
-        }),]));
-      }else{
-        const emailList=GDI.createElement('div',{styles:{display:'flex',flexDirection:'column',gap:'8px',maxHeight:'350px',overflowY:'auto',},});filteredEmails.forEach((email,index)=>{
-          const row=GDI.createElement('div',{styles:{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'12px 16px',background:index%2===0?'var(--gdi-surface)':'var(--gdi-surface-secondary)',
-          border:`1px solid ${'var(--gdi-border)'}`,borderRadius:window.DESIGN_TOKENS.radii.md,transition:`all ${DT.transitions.fast}`,},});row.addEventListener('mouseenter',()=>{
-            row.style.borderColor=window.DESIGN_TOKENS.colors.primary;row.style.transform='translateX(4px)';
-          });row.addEventListener('mouseleave',()=>{
-            row.style.borderColor='var(--gdi-border)';row.style.transform='translateX(0)';
-          });const emailInfo=GDI.createElement('div',{styles:{display:'flex',alignItems:'center',gap:'12px',flex:'1'},});const indexBadge=GDI.createElement('span',{styles:{width:'28px',height:'28px',
-          borderRadius:window.DESIGN_TOKENS.radii.full,background:window.DESIGN_TOKENS.colors.primary,color:'#FFFFFF',display:'flex',alignItems:'center',justifyContent:'center',fontSize:DT.typography.sizes.sm,
-          fontWeight:DT.typography.weights.bold,flexShrink:'0',},text:String(index+1),});const emailText=GDI.createElement('span',{styles:{fontFamily:DT.typography.fontMono,fontSize:DT.typography.sizes.base,
-          fontWeight:DT.typography.weights.medium,wordBreak:'break-all',},text:email,});emailInfo.appendChild(indexBadge);emailInfo.appendChild(emailText);const copyBtn=GDI.createButton('Copy',
-          ()=>{
-            GDI.copyToClipboard(email).then(()=>GDI.showNotification('✅ Email copied!','success'));
-          },{variant:'secondary',fullWidth:false,size:'sm'});row.appendChild(emailInfo);row.appendChild(copyBtn);row.addEventListener('click',(e)=>{
-            if(e.target.closest('button'))return;GDI.copyToClipboard(email).then(()=>GDI.showNotification('✅ Email copied!','success'));
-          });emailList.appendChild(row);
-        });content.appendChild(GDI.createSection('📋 Extracted Emails',[emailList]));const buttonRow=GDI.createElement('div',{styles:{display:'flex',gap:'10px',marginTop:'16px'},});buttonRow.appendChild(GDI.createButton('📋 Copy All Emails',
-        ()=>{
-          GDI.copyToClipboard(filteredEmails.join('\n')).then(()=>GDI.showNotification(`✅ ${filteredEmails.length} emails copied!`,'success'));
-        },{variant:'primary'}));buttonRow.appendChild(GDI.createButton('📊 Export CSV',()=>{
-          const csv='Email\n'+filteredEmails.map(e=>`"${e}"`).join('\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=GDI.createElement('a');a.href=url;a.download=`emails-${new Date()
-          .toISOString().slice(0,10)}.csv`;a.click();URL.revokeObjectURL(url);GDI.showNotification('✅ CSV exported!','success');
-        },{variant:'secondary'}));content.appendChild(buttonRow);
+    // Link Highlighter v2 — all state stays in this page's content-script context.
+    const linkHighlighter = (() => {
+      const MARK = 'data-gdi-link-audit-v2';
+      const HOST = 'gdi-link-audit-panel-v2';
+      const STYLE = 'gdi-link-audit-style-v2';
+      const types = [
+        {id:'follow',label:'Dofollow',color:'#16a34a',pattern:'solid'},
+        {id:'nofollow',label:'Nofollow',color:'#dc2626',pattern:'dashed'},
+        {id:'sponsored',label:'Sponsored',color:'#b45309',pattern:'double'},
+        {id:'ugc',label:'UGC',color:'#7c3aed',pattern:'dotted'}
+      ];
+      let active = false, observer, timer, host, style, summary, scopeSelect, buttons, collapseButton, body, themeObserver;
+      let scope = 'all', enabled = new Set(types.map(t=>t.id)), marked = new Set();
+      const normalizeHost = h => h.toLowerCase().replace(/^www\./,'');
+      function classify(a) {
+        const raw = (a.getAttribute('href')||'').trim();
+        if (!raw || raw.startsWith('#') || a.hasAttribute('download')) return null;
+        if (a.closest('[id="gdi-seo-tools-host"], [id="gdi-link-audit-panel-v2"]')) return null;
+        let u;
+        try { u = new URL(raw, document.baseURI); } catch (_) { return null; }
+        if (!['http:','https:'].includes(u.protocol)) return null;
+        if (u.hash && u.origin===location.origin && u.pathname===location.pathname && u.search===location.search) return null;
+        const rel = new Set((a.getAttribute('rel')||'').toLowerCase().split(/\s+/).filter(Boolean));
+        // Exclusive categories: qualified links never appear as ordinary follow links.
+        const type = rel.has('sponsored') ? 'sponsored' : rel.has('ugc') ? 'ugc' : rel.has('nofollow') ? 'nofollow' : 'follow';
+        return {type,external:normalizeHost(u.hostname)!==normalizeHost(location.hostname)};
       }
-      const{close}=GDI.createModal('Email Extractor',content,{width:'650px'});
-    }
-    function toolHighlightDoFollow(){
-      const existing=$GDI.$$('.gdi-dofollow-highlight, .gdi-nofollow-highlight');if(existing.length>0){
-        toolRemoveHighlights();return;
-      }
-      if(!GDI.$('#gdi-highlight-styles')){
-        const style=GDI.createElement('style',{attrs:{id:'gdi-highlight-styles'}});style.textContent=`
-      .gdi-dofollow-highlight {
-        background: #DCFCE7 !important;
-        border: 2px solid #22C55E !important;
-        border-radius: 6px !important;
-        padding: 2px 6px !important;
-        transition: all 0.2s !important;
-      }
-      .gdi-dofollow-highlight:hover {
-        background: #BBF7D0 !important;
-        transform: scale(1.02) !important;
-      }
-      .gdi-nofollow-highlight {
-        background: #FEE2E2 !important;
-        border: 2px solid #EF4444 !important;
-        border-radius: 6px !important;
-        padding: 2px 6px !important;
-        transition: all 0.2s !important;
-      }
-      .gdi-nofollow-highlight:hover {
-        background: #FECACA !important;
-      }
-    `;document.head.appendChild(style)
-        ;
-      }
-      const links=$GDI.$$('a[href]');let doFollowCount=0;let noFollowCount=0;links.forEach(link=>{
-        const rel=(link.getAttribute('rel')||'').toLowerCase();const isNofollow=rel.includes('nofollow');if(isNofollow){
-          link.classList.add('gdi-nofollow-highlight');noFollowCount++;
-        }else{
-          link.classList.add('gdi-dofollow-highlight');doFollowCount++;
+      function scan() {
+        if (!active) return;
+        const counts = Object.fromEntries(types.map(t=>[t.id,0]));
+        const next = new Set(); let total=0, shown=0, skipped=0;
+        for (const a of document.querySelectorAll('a[href]')) {
+          const info=classify(a);
+          if (!info) { skipped++; continue; }
+          if ((scope==='external'&&!info.external)||(scope==='internal'&&info.external)) continue;
+          counts[info.type]++; total++;
+          if (!enabled.has(info.type)) continue;
+          next.add(a); shown++;
+          if(a.getAttribute(MARK)!==info.type) a.setAttribute(MARK,info.type);
         }
-        if(!link.dataset.gdiOriginalStyles){
-          link.dataset.gdiOriginalStyles=JSON.stringify({background:link.style.background,border:link.style.border,borderRadius:link.style.borderRadius,padding:link.style.padding,});
+        for(const a of marked) if(!next.has(a)) a.removeAttribute(MARK);
+        marked=next;
+        for(const t of types) {
+          const b=buttons.get(t.id); b.querySelector('.count').textContent=counts[t.id].toLocaleString();
+          b.setAttribute('aria-pressed',String(enabled.has(t.id)));
         }
-      });GDI.showNotification(`✅ Highlighted ${doFollowCount} do-follow & ${noFollowCount} no-follow links`,'success');
-    }
-    function toolRemoveHighlights(){
-      const highlighted=$GDI.$$('.gdi-dofollow-highlight, .gdi-nofollow-highlight');highlighted.forEach(link=>{
-        link.classList.remove('gdi-dofollow-highlight','gdi-nofollow-highlight');if(link.dataset.gdiOriginalStyles){
-          try{
-            const original=JSON.parse(link.dataset.gdiOriginalStyles);Object.entries(original).forEach(([key,value])=>{
-              link.style[key]=value;
-            });delete link.dataset.gdiOriginalStyles;
-          }catch(e){
-          }
-        }
-      });const styleEl=GDI.$('#gdi-highlight-styles');if(styleEl)styleEl.remove();GDI.showNotification('✅ All highlights removed','success');
-    }
-    function toolExtractLinks(){
-      const content=GDI.createElement('div');const currentDomain=window.location.hostname;const links=$GDI.$$('a[href]');const linkData=[];let internalCount=0,externalCount=0,nofollowCount=0,
-      dofollowCount=0;links.forEach((anchor,index)=>{
-        const href=anchor.getAttribute('href');if(!href||href.startsWith('javascript:')||href==='#'||href.startsWith('mailto:')||href.startsWith('tel:'))return;const text=GDI.cleanText(anchor.textContent).substring(0,
-        150)||'[No Anchor Text]';const rel=(anchor.getAttribute('rel')||'').toLowerCase();const isNofollow=rel.includes('nofollow');const isSponsored=rel.includes('sponsored');const opensInNewTab=anchor.getAttribute('target')==='_blank';let fullUrl,
-        isExternal=false;try{
-          fullUrl=new URL(href,window.location.origin).href;isExternal=new URL(fullUrl).hostname!==currentDomain;
-        }catch(e){
-          fullUrl=href;
-        }
-        if(isExternal)externalCount++;else internalCount++;if(isNofollow)nofollowCount++;else dofollowCount++;linkData.push({index:index+1,url:fullUrl,text:text,isExternal,isNofollow,isSponsored,
-        opensInNewTab,domain:isExternal?new URL(fullUrl).hostname.replace(/^www\./,''):currentDomain,});
-      });const domainCounts={};linkData.filter(l=>l.isExternal).forEach(link=>{
-        domainCounts[link.domain]=(domainCounts[link.domain]||0)+1;
-      });const topDomains=Object.entries(domainCounts).sort((a,b)=>b[1]-a[1]).slice(0,10);content.appendChild(GDI.createToolHeader('🔗 Link Extractor & Analyzer',`${linkData.length} links found • ${internalCount} internal • ${externalCount} external`)
-      );content.appendChild(createStatGrid([{label:'Total Links',value:linkData.length,icon:'🔗',color:window.DESIGN_TOKENS.colors.primary},{label:'Internal',value:internalCount,icon:'🏠',
-      color:window.DESIGN_TOKENS.colors.success},{label:'External',value:externalCount,icon:'🌐',color:window.DESIGN_TOKENS.colors.info},{label:'DoFollow',value:dofollowCount,icon:'✅',color:window.DESIGN_TOKENS.colors.success},
-      {label:'NoFollow',value:nofollowCount,icon:'🚫',color:window.DESIGN_TOKENS.colors.warning},{label:'Sponsored',value:linkData.filter(l=>l.isSponsored).length,icon:'💰',color:window.DESIGN_TOKENS.colors.error},
-      ]));const filterBar=GDI.createElement('div',{styles:{display:'flex',gap:'8px',marginBottom:'16px',flexWrap:'wrap',},});const filterBtns=[{label:'All Links',filter:'all',active:true},
-      {label:'Internal',filter:'internal'},{label:'External',filter:'external'},{label:'DoFollow',filter:'dofollow'},{label:'NoFollow',filter:'nofollow'},];let activeFilter='all';filterBtns.forEach(btn=>{
-        const filterBtn=GDI.createElement('button',{styles:{padding:'6px 14px',border:`1px solid ${btn.active?window.DESIGN_TOKENS.colors.primary:'var(--gdi-border)'}`,borderRadius:window.DESIGN_TOKENS.radii.full,
-        background:btn.active?window.DESIGN_TOKENS.colors.primary:'var(--gdi-surface)',color:btn.active?'#FFFFFF':'var(--gdi-text-secondary)',fontSize:DT.typography.sizes.sm,fontWeight:DT.typography.weights.semibold,
-        cursor:'pointer',transition:`all ${DT.transitions.fast}`,},text:btn.label,});filterBtn.addEventListener('click',()=>{
-          activeFilter=btn.filter;filterBar.querySelectorAll('button').forEach(b=>{
-            b.style.background='var(--gdi-surface)';b.style.color='var(--gdi-text-secondary)';b.style.borderColor='var(--gdi-border)';
-          });filterBtn.style.background=window.DESIGN_TOKENS.colors.primary;filterBtn.style.color='#FFFFFF';filterBtn.style.borderColor=window.DESIGN_TOKENS.colors.primary;filterLinks();
-        });filterBar.appendChild(filterBtn);
-      });content.appendChild(filterBar);const linkList=GDI.createElement('div',{styles:{maxHeight:'400px',overflowY:'auto',border:`1px solid ${'var(--gdi-border)'}`,borderRadius:window.DESIGN_TOKENS.radii.lg,
-      },});function renderLinks(filteredLinks){
-        linkList.innerHTML='';filteredLinks.forEach((link,idx)=>{
-          const row=GDI.createElement('div',{styles:{padding:'12px 16px',borderBottom:`1px solid ${'var(--gdi-border-light)'}`,display:'flex',alignItems:'flex-start',gap:'12px',transition:`background ${DT.transitions.fast}`,
-          },});row.addEventListener('mouseenter',()=>{
-            row.style.background='var(--gdi-surface-secondary)';
-          });row.addEventListener('mouseleave',()=>{
-            row.style.background='';
-          });const typeBadge=GDI.createBadge(link.isExternal?'External':'Internal',link.isExternal?'info':'success');const followBadge=GDI.createBadge(link.isNofollow?'NoFollow':'DoFollow',link.isNofollow?'warning':'success');const badges=GDI.createElement('div',
-          {styles:{display:'flex',flexDirection:'column',gap:'4px',minWidth:'80px',flexShrink:'0',},});badges.appendChild(typeBadge);badges.appendChild(followBadge);if(link.isSponsored){
-            badges.appendChild(GDI.createBadge('Sponsored','warning'));
-          }
-          const info=GDI.createElement('div',{styles:{flex:'1',minWidth:'0'},});const anchorText=GDI.createElement('div',{styles:{fontSize:DT.typography.sizes.base,fontWeight:DT.typography.weights.semibold,
-          color:'var(--gdi-text-primary)',marginBottom:'4px',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',},text:link.text,});const urlText=GDI.createElement('div',{styles:{fontSize:DT.typography.sizes.sm,
-          color:window.DESIGN_TOKENS.colors.primary,fontFamily:DT.typography.fontMono,wordBreak:'break-all',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',},text:link.url.length>70?link.url.substring(0,
-          67)+'...':link.url,});info.appendChild(anchorText);info.appendChild(urlText);const copyBtn=GDI.createButton('Copy',()=>{
-            GDI.copyToClipboard(link.url).then(()=>GDI.showNotification('✅ URL copied!','success'));
-          },{variant:'secondary',fullWidth:false,size:'sm'});row.appendChild(badges);row.appendChild(info);row.appendChild(copyBtn);row.addEventListener('click',(e)=>{
-            if(e.target.closest('button'))return;window.open(link.url,'_blank');
-          });row.style.cursor='pointer';linkList.appendChild(row);
-        });
+        summary.textContent=`${shown.toLocaleString()} highlighted / ${total.toLocaleString()} in scope · ${skipped.toLocaleString()} skipped`;
       }
-      function filterLinks(){
-        let filtered=linkData;switch(activeFilter){case'internal':filtered=linkData.filter(l=>!l.isExternal);break;case'external':filtered=linkData.filter(l=>l.isExternal);break;case'dofollow':filtered=linkData.filter(l=>!l.isNofollow);break;case'nofollow':filtered=linkData.filter(l=>l.isNofollow)
-        ;break;}renderLinks(filtered);
-      }
-      filterLinks();content.appendChild(linkList);if(topDomains.length>0){
-        const domainSection=GDI.createSection('🌐 Top External Domains',[GDI.createElement('div',{styles:{display:'flex',flexDirection:'column',gap:'8px'},children:topDomains.map(([domain,count],
-        i)=>{
-          const maxCount=topDomains[0][1];const barWidth=(count/maxCount)*100;return GDI.createElement('div',{styles:{display:'flex',alignItems:'center',gap:'10px',padding:'8px 12px',background:'var(--gdi-surface-secondary)',
-          borderRadius:window.DESIGN_TOKENS.radii.md,},children:[GDI.createElement('span',{styles:{width:'24px',height:'24px',borderRadius:window.DESIGN_TOKENS.radii.full,background:window.DESIGN_TOKENS.colors.primary,
-          color:'#FFFFFF',display:'flex',alignItems:'center',justifyContent:'center',fontSize:DT.typography.sizes.xs,fontWeight:DT.typography.weights.bold,flexShrink:'0',},text:String(i+1),}),
-          GDI.createElement('span',{styles:{flex:'1',fontSize:DT.typography.sizes.base,fontWeight:DT.typography.weights.medium,color:'var(--gdi-text-primary)',overflow:'hidden',textOverflow:'ellipsis',
-          whiteSpace:'nowrap',},text:domain,}),GDI.createElement('div',{styles:{flex:'1',maxWidth:'150px'},children:[GDI.createElement('div',{styles:{height:'6px',background:'var(--gdi-surface-tertiary)',
-          borderRadius:window.DESIGN_TOKENS.radii.full,overflow:'hidden',},children:[GDI.createElement('div',{styles:{width:`${barWidth}%`,height:'100%',background:window.DESIGN_TOKENS.colors.primaryGradient,
-          borderRadius:window.DESIGN_TOKENS.radii.full,transition:'width 0.5s ease',},}),],}),],}),GDI.createElement('span',{styles:{fontSize:DT.typography.sizes.sm,fontWeight:DT.typography.weights.bold,
-          color:window.DESIGN_TOKENS.colors.primary,minWidth:'40px',textAlign:'right',},text:`${count}x`,}),],});
-        }),}),]);content.appendChild(domainSection);
-      }
-      const exportBtn=GDI.createButton('📊 Export as CSV',()=>{
-        let csv='Index,Type,Follow,Anchor Text,URL\n';linkData.forEach(l=>{
-          csv+=`"${l.index}","${l.isExternal?'External':'Internal'}","${l.isNofollow?'NoFollow':'DoFollow'}","${l.text.replace(/"/g,'""')}","${l.url}"\n`;
-        });const blob=new Blob(['\ufeff'+csv],{type:'text/csv'});const url=URL.createObjectURL(blob);const a=GDI.createElement('a');a.href=url;a.download=`links-${currentDomain.replace(/\./g,
-        '-')}-${new Date().toISOString().slice(0,10)}.csv`;a.click();URL.revokeObjectURL(url);GDI.showNotification('✅ CSV exported!','success');
-      },{variant:'secondary'});content.appendChild(GDI.createElement('div',{styles:{marginTop:'16px'},children:[exportBtn],}));const{close}=GDI.createModal('Link Extractor & Analyzer',content,
-      {width:'800px'});
-    }
-    function toolExtractDomains(){
-      const content=GDI.createElement('div');const currentDomain=window.location.hostname.replace(/^www\./,'');const excludedDomains=new Set(['google.com','facebook.com','twitter.com','instagram.com',
-      'linkedin.com','youtube.com','pinterest.com','reddit.com','amazon.com','wikipedia.org','github.com']);const excludedPatterns=['cdn','static','analytics','tracking','pixel'];const domainMap=new Map();$GDI.$$('a[href]').forEach(anchor=>{
-        try{
-          const url=new URL(anchor.href);const domain=url.hostname.replace(/^www\./,'').toLowerCase();if(domain===currentDomain)return;if(excludedDomains.has(domain))return;if(excludedPatterns.some(p=>domain.includes(p)))return;if(!domainMap.has(domain)
-          ){
-            domainMap.set(domain,{domain,count:0,firstUrl:anchor.href,texts:new Set(),});
-          }
-          const entry=domainMap.get(domain);entry.count++;entry.texts.add(GDI.cleanText(anchor.textContent).substring(0,80));
-        }catch(e){
+      function schedule() { if(active && timer==null) timer=setTimeout(()=>{timer=null;scan();},120); }
+      function relevant(n) { return n.nodeType===1 && (n.matches('a,base') || !!n.querySelector('a,base')); }
+      function mountPanel() {
+        host=document.createElement('div');host.id=HOST;
+        host.style.cssText='all:initial!important;position:fixed!important;top:16px!important;right:16px!important;z-index:2147483647!important;width:min(310px,calc(100vw - 32px))!important;max-height:calc(100vh - 32px)!important;pointer-events:auto!important;';
+        const root=host.attachShadow({mode:'open'});
+        const css=document.createElement('style');css.textContent=`
+          :host{color-scheme:light;--panel-accent:#2563eb} :host([data-gdi-theme="dark"]){color-scheme:dark} *{box-sizing:border-box} .panel{font:13px/1.45 system-ui,sans-serif;color:#172033;background:#fff;border:1px solid #dbe2ec;border-radius:14px;box-shadow:0 8px 32px #0f172a30;overflow:auto;max-height:calc(100vh - 32px)}
+          header{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #e5eaf0} header strong{font-size:14px;flex:1} button,select{font:inherit;color:inherit;background:transparent;border:1px solid #cbd5e1;border-radius:7px;cursor:pointer} button:focus-visible,select:focus-visible{outline:2px solid #2563eb;outline-offset:2px} .icon{width:29px;height:29px;font-size:18px;line-height:1} .content{padding:12px 14px} .scope{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px} select{padding:5px 8px;max-width:170px;background:#fff} .legend{display:grid;grid-template-columns:1fr 1fr;gap:7px} .type{padding:8px;text-align:left;display:grid;grid-template-columns:12px 1fr;align-items:center;gap:4px 6px;min-width:0} .type[aria-pressed=false]{opacity:.48;border-style:dashed} .swatch{width:11px;height:11px;border:2px var(--pattern) var(--color);border-radius:2px} .count{grid-column:2;font-size:19px;font-weight:700;font-variant-numeric:tabular-nums} .actions{display:flex;gap:6px;margin-top:12px} .actions button{flex:1;padding:6px 4px} .summary{font-size:12px;color:#475569;margin-top:12px} .note{font-size:11px;color:#64748b;margin:6px 0 0} [hidden]{display:none!important}
+          :host([data-gdi-theme="dark"]) .panel{background:#0f172a;color:#f1f5f9;border-color:#334155} :host([data-gdi-theme="dark"]) header{border-color:#334155} :host([data-gdi-theme="dark"]) button,:host([data-gdi-theme="dark"]) select{border-color:#475569} :host([data-gdi-theme="dark"]) select{background:#0f172a} :host([data-gdi-theme="dark"]) .summary,:host([data-gdi-theme="dark"]) .note{color:#cbd5e1} .type[aria-pressed=true]{background:color-mix(in srgb,var(--color) 8%,transparent);border-color:var(--color)} .actions button:hover{background:color-mix(in srgb,var(--panel-accent) 8%,transparent)}
+        `;root.append(css);
+        const panel=document.createElement('section');panel.className='panel';panel.setAttribute('role','region');panel.setAttribute('aria-label','Link highlighter');
+        panel.innerHTML=`<header><strong>Link Highlighter</strong><button type="button" class="icon collapse" aria-label="Collapse link highlighter" aria-expanded="true">−</button><button type="button" class="icon close" aria-label="Remove link highlights">×</button></header><div class="content"><label class="scope">Link scope <select aria-label="Link scope"><option value="all">All links</option><option value="external">External only</option><option value="internal">Internal only</option></select></label><div class="legend" aria-label="Link types"></div><div class="actions"><button type="button" class="only">Dofollow only</button><button type="button" class="all">Show all types</button></div><div class="summary" aria-live="polite"></div><p class="note">Counts include DOM links, even hidden ones. Sponsored overrides UGC, then nofollow. Dofollow means no qualifying rel token; not a ranking guarantee.</p></div>`;
+        root.append(panel);body=panel.querySelector('.content');summary=panel.querySelector('.summary');scopeSelect=panel.querySelector('select');buttons=new Map();
+        for(const t of types){const b=document.createElement('button');b.type='button';b.className='type';b.setAttribute('aria-label',`Toggle ${t.label} highlights`);b.style.setProperty('--color',t.color);b.style.setProperty('--pattern',t.pattern);b.innerHTML=`<span class="swatch" aria-hidden="true"></span><span>${t.label}</span><span class="count">0</span>`;b.addEventListener('click',()=>{if(enabled.has(t.id))enabled.delete(t.id);else enabled.add(t.id);scan();});panel.querySelector('.legend').append(b);buttons.set(t.id,b);}
+        scopeSelect.addEventListener('change',()=>{scope=scopeSelect.value;scan();});
+        panel.querySelector('.only').addEventListener('click',()=>{enabled=new Set(['follow']);scan();});
+        panel.querySelector('.all').addEventListener('click',()=>{enabled=new Set(types.map(t=>t.id));scan();});
+        collapseButton=panel.querySelector('.collapse');collapseButton.addEventListener('click',()=>{body.hidden=!body.hidden;collapseButton.textContent=body.hidden?'+':'−';collapseButton.setAttribute('aria-expanded',String(!body.hidden));collapseButton.setAttribute('aria-label',body.hidden?'Expand link highlighter':'Collapse link highlighter');});
+        panel.querySelector('.close').addEventListener('click',()=>stop());
+        panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();stop();}});
+        document.documentElement.append(host);
+        const applyTheme=mode=>{if(host)host.setAttribute('data-gdi-theme',mode==='dark'?'dark':'light');};
+        applyTheme(GDI.ThemeEngine?.get?.()||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+        const themeHost=GDI.ShadowRoot?.host;
+        if(themeHost){
+          applyTheme(themeHost.getAttribute('data-gdi-theme')||GDI.ThemeEngine?.get?.());
+          themeObserver=new MutationObserver(()=>applyTheme(themeHost.getAttribute('data-gdi-theme')));
+          themeObserver.observe(themeHost,{attributes:true,attributeFilter:['data-gdi-theme']});
         }
-      });const sortedDomains=[...domainMap.values()].sort((a,b)=>b.count-a.count);content.appendChild(GDI.createToolHeader('🌐 External Domain Extractor',`${sortedDomains.length} unique domains found • ${sortedDomains.reduce((s,
-      d)=>s+d.count,0)} total references`,window.DESIGN_TOKENS.colors.primaryGradient));content.appendChild(createStatGrid([{label:'Unique Domains',value:sortedDomains.length,icon:'🌐',color:window.DESIGN_TOKENS.colors.primary},
-      {label:'Total Refs',value:sortedDomains.reduce((s,d)=>s+d.count,0),icon:'🔗'},{label:'Avg Refs/Domain',value:(sortedDomains.reduce((s,d)=>s+d.count,0)/sortedDomains.length||1).toFixed(1),
-      icon:'📊'},{label:'Top Domain',value:sortedDomains[0]?.count||0,icon:'🏆'},]));if(sortedDomains.length===0){
-        content.appendChild(GDI.createSection('',[GDI.createElement('div',{styles:{textAlign:'center',padding:'40px',color:'var(--gdi-text-muted)'},text:'No external domains found on this page.',
-        }),]));
-      }else{
-        const{wrapper:searchWrapper,input:searchInput}=GDI.createInputField({label:'🔍 Filter Domains',id:'domain-filter',placeholder:'Filter by domain name...',type:'text',});searchWrapper.style.marginBottom='16px';const domainList=GDI.createElement('div',
-        {styles:{maxHeight:'400px',overflowY:'auto',border:`1px solid ${'var(--gdi-border)'}`,borderRadius:window.DESIGN_TOKENS.radii.lg,},});function renderDomains(filter){
-          const filtered=filter?sortedDomains.filter(d=>d.domain.includes(filter.toLowerCase())):sortedDomains;domainList.innerHTML='';filtered.forEach((item,i)=>{
-            const row=GDI.createElement('div',{styles:{padding:'12px 16px',borderBottom:`1px solid ${'var(--gdi-border-light)'}`,display:'flex',alignItems:'center',gap:'12px',transition:`all ${DT.transitions.fast}`,
-            },});row.addEventListener('mouseenter',()=>{
-              row.style.background='var(--gdi-surface-secondary)';
-            });row.addEventListener('mouseleave',()=>{
-              row.style.background='';
-            });row.appendChild(GDI.createElement('span',{styles:{width:'28px',height:'28px',borderRadius:window.DESIGN_TOKENS.radii.full,background:i<3?window.DESIGN_TOKENS.colors.primary:'var(--gdi-surface-tertiary)',
-            color:i<3?'#FFFFFF':'var(--gdi-text-secondary)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:DT.typography.sizes.sm,fontWeight:DT.typography.weights.bold,flexShrink:'0',
-            },text:String(i+1),}));const info=GDI.createElement('div',{styles:{flex:'1',minWidth:'0'}});info.appendChild(GDI.createElement('div',{styles:{fontSize:DT.typography.sizes.md,fontWeight:DT.typography.weights.bold,
-            fontFamily:DT.typography.fontMono,color:'var(--gdi-text-primary)',marginBottom:'4px',},text:item.domain,}));if(item.texts.size>0){
-              info.appendChild(GDI.createElement('div',{styles:{fontSize:DT.typography.sizes.xs,color:'var(--gdi-text-muted)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',},text:`From: ${[...item.texts].slice(0,
-              2).join(' • ')}`,}));
-            }
-            const countBadge=GDI.createElement('span',{styles:{padding:'4px 12px',borderRadius:window.DESIGN_TOKENS.radii.full,background:'var(--gdi-primary-light)',color:window.DESIGN_TOKENS.colors.primary,
-            fontSize:DT.typography.sizes.sm,fontWeight:DT.typography.weights.bold,flexShrink:'0',},text:`${item.count}x`,});const copyBtn=GDI.createButton('Copy',()=>{
-              GDI.copyToClipboard(item.domain).then(()=>GDI.showNotification('✅ Domain copied!','success'));
-            },{variant:'secondary',fullWidth:false,size:'sm'});row.appendChild(info);row.appendChild(countBadge);row.appendChild(copyBtn);domainList.appendChild(row);
-          });
-        }
-        renderDomains();searchInput.addEventListener('input',GDI.debounce(()=>{
-          renderDomains(searchInput.value);
-        },200));content.appendChild(searchWrapper);content.appendChild(domainList);const buttonRow=GDI.createElement('div',{styles:{display:'flex',gap:'10px',marginTop:'16px'},});buttonRow.appendChild(GDI.createButton('📋 Copy All Domains',
-        ()=>{
-          GDI.copyToClipboard(sortedDomains.map(d=>d.domain).join('\n')).then(()=>GDI.showNotification(`✅ ${sortedDomains.length} domains copied!`,'success'));
-        },{variant:'primary'}));buttonRow.appendChild(GDI.createButton('📊 Export CSV',()=>{
-          let csv='Rank,Domain,References,First URL\n';sortedDomains.forEach((d,i)=>{
-            csv+=`"${i+1}","${d.domain}","${d.count}","${d.firstUrl}"\n`;
-          });const blob=new Blob(['\ufeff'+csv],{type:'text/csv'});const url=URL.createObjectURL(blob);const a=GDI.createElement('a');a.href=url;a.download=`domains-${currentDomain}-${new Date().toISOString().slice(0,
-          10)}.csv`;a.click();URL.revokeObjectURL(url);GDI.showNotification('✅ CSV exported!','success');
-        },{variant:'secondary'}));content.appendChild(buttonRow);
       }
-      const{close}=GDI.createModal('Domain Extractor',content,{width:'750px'});
-    }
-    function toolExtractSocial(){
-      const content=GDI.createElement('div');const socialPlatforms={'facebook.com':{name:'Facebook',icon:'📘',color:'#1877F2',category:'Social'},'twitter.com':{name:'Twitter / X',icon:'🐦',
-      color:'#000000',category:'Social'},'x.com':{name:'Twitter / X',icon:'🐦',color:'#000000',category:'Social'},'instagram.com':{name:'Instagram',icon:'📸',color:'#E4405F',category:'Social'},
-      'linkedin.com':{name:'LinkedIn',icon:'💼',color:'#0A66C2',category:'Professional'},'youtube.com':{name:'YouTube',icon:'▶️',color:'#FF0000',category:'Video'},'tiktok.com':{name:'TikTok',
-      icon:'🎵',color:'#000000',category:'Video'},'github.com':{name:'GitHub',icon:'🐙',color:'#333333',category:'Dev'},'discord.com':{name:'Discord',icon:'💬',color:'#5865F2',category:'Chat'},
-      'discord.gg':{name:'Discord',icon:'💬',color:'#5865F2',category:'Chat'},'whatsapp.com':{name:'WhatsApp',icon:'💚',color:'#25D366',category:'Chat'},'t.me':{name:'Telegram',icon:'✈️',
-      color:'#26A5E4',category:'Chat'},'twitch.tv':{name:'Twitch',icon:'🎮',color:'#9146FF',category:'Streaming'},'pinterest.com':{name:'Pinterest',icon:'📌',color:'#BD081C',category:'Social'},
-      'reddit.com':{name:'Reddit',icon:'🤖',color:'#FF4500',category:'Community'},'medium.com':{name:'Medium',icon:'✍️',color:'#000000',category:'Blog'},};const socialLinks=new Map();$GDI.$$('a[href]').forEach(anchor=>{
-        try{
-          const url=new URL(anchor.href);const domain=url.hostname.replace(/^www\./,'').toLowerCase();for(const[platformDomain,platform]of Object.entries(socialPlatforms)){
-            if(domain===platformDomain||domain.endsWith('.'+platformDomain)){
-              if(!socialLinks.has(anchor.href)){
-                socialLinks.set(anchor.href,{...platform,url:anchor.href,text:GDI.cleanText(anchor.textContent)||platform.name,});
-              }
-            }
-          }
-        }catch(e){
-        }
-      });const socialIconPatterns=['facebook','twitter','instagram','linkedin','youtube','tiktok','github'];$GDI.$$('a[href]').forEach(anchor=>{
-        const classes=(typeof anchor.className==='string'?anchor.className:'').toLowerCase();const parentClasses=(typeof anchor.parentElement?.className==='string'?anchor.parentElement.className:'').toLowerCase();const allClasses=classes+' '+parentClasses;socialIconPatterns.forEach(pattern=>{
-          if(allClasses.includes(pattern)&&!socialLinks.has(anchor.href)){
-            try{
-              const url=new URL(anchor.href);if(url.protocol.startsWith('http')){
-                const matchingPlatform=Object.entries(socialPlatforms).find(([domain])=>url.hostname.includes(domain));if(matchingPlatform){
-                  socialLinks.set(anchor.href,{...matchingPlatform[1],url:anchor.href,text:GDI.cleanText(anchor.textContent)||matchingPlatform[1].name,});
-                }
-              }
-            }catch(e){
-            }
-          }
-        });
-      });const uniqueLinks=[...socialLinks.values()];const byCategory={};uniqueLinks.forEach(link=>{
-        if(!byCategory[link.category])byCategory[link.category]=[];byCategory[link.category].push(link);
-      });content.appendChild(GDI.createToolHeader('📱 Social Media Extractor',`${uniqueLinks.length} social profiles found across ${Object.keys(byCategory).length} categories`,window.DESIGN_TOKENS.colors.primaryGradient));content.appendChild(createStatGrid([{label:'Total Links',
-      value:uniqueLinks.length,icon:'🔗',color:window.DESIGN_TOKENS.colors.primary},{label:'Categories',value:Object.keys(byCategory).length,icon:'📂'},{label:'Platforms',value:new Set(uniqueLinks.map(l=>l.name)).size,
-      icon:'🏢'},]));if(uniqueLinks.length===0){
-        content.appendChild(GDI.createSection('',[GDI.createElement('div',{styles:{textAlign:'center',padding:'40px',color:'var(--gdi-text-muted)'},text:'No social media links found on this page.',
-        }),]));
-      }else{
-        Object.entries(byCategory).sort(([a],[b])=>a.localeCompare(b)).forEach(([category,links])=>{
-          const categorySection=GDI.createSection(`📁 ${category} (${links.length})`,[GDI.createElement('div',{styles:{display:'grid',gap:'10px'},children:links.map(link=>{
-            const card=GDI.createElement('div',{styles:{display:'flex',alignItems:'center',gap:'12px',padding:'14px',background:'var(--gdi-surface)',border:`1px solid ${'var(--gdi-border)'}`,borderRadius:window.DESIGN_TOKENS.radii.lg,
-            cursor:'pointer',transition:`all ${DT.transitions.fast}`,},children:[GDI.createElement('div',{styles:{width:'44px',height:'44px',borderRadius:window.DESIGN_TOKENS.radii.lg,background:link.color,
-            color:'#FFFFFF',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'22px',flexShrink:'0',},text:link.icon,}),GDI.createElement('div',{styles:{flex:'1',minWidth:'0'},
-            children:[GDI.createElement('div',{styles:{fontSize:DT.typography.sizes.md,fontWeight:DT.typography.weights.bold,color:'var(--gdi-text-primary)',marginBottom:'2px',},text:link.name,
-            }),GDI.createElement('div',{styles:{fontSize:DT.typography.sizes.sm,color:window.DESIGN_TOKENS.colors.primary,fontFamily:DT.typography.fontMono,overflow:'hidden',textOverflow:'ellipsis',
-            whiteSpace:'nowrap',},text:link.url.length>50?link.url.substring(0,47)+'...':link.url,}),],}),GDI.createButton('Copy',(e)=>{
-              e.stopPropagation();GDI.copyToClipboard(link.url).then(()=>GDI.showNotification('✅ Link copied!','success'));
-            },{variant:'secondary',fullWidth:false,size:'sm'}),],});card.addEventListener('click',()=>{
-              window.open(link.url,'_blank');
-            });return card;
-          }),}),]);content.appendChild(categorySection);
-        });
-        content.appendChild(GDI.createButton('📋 Copy All Social Links',()=>{
-          const text=uniqueLinks.map(l=>`${l.name}: ${l.url}`).join('\n');GDI.copyToClipboard(text).then(()=>GDI.showNotification('✅ All links copied!','success'));
-        },{variant:'primary'}));
+      function clearLegacy(){for(const a of document.querySelectorAll('.gdi-dofollow-highlight,.gdi-nofollow-highlight')){a.classList.remove('gdi-dofollow-highlight','gdi-nofollow-highlight');delete a.dataset.gdiOriginalStyles;}document.getElementById('gdi-highlight-styles')?.remove();}
+      function start(){
+        if(active)return;
+        clearLegacy(); scope='all';enabled=new Set(types.map(t=>t.id));
+        document.getElementById(HOST)?.remove();document.getElementById(STYLE)?.remove();
+        document.querySelectorAll(`[${MARK}]`).forEach(a=>a.removeAttribute(MARK));
+        style=document.createElement('style');style.id=STYLE;
+        style.textContent=types.map(t=>`a[${MARK}="${t.id}"]{outline:2px ${t.pattern} ${t.color}!important;outline-offset:1px!important;background-color:${t.color}24!important;}`).join('\n')+'\n'+`a[${MARK}]:focus-visible{outline:3px solid #2563eb!important;outline-offset:3px!important;}`;
+        (document.head||document.documentElement).append(style);mountPanel();active=true;scan();
+        observer=new MutationObserver(records=>{if(records.some(r=>r.type==='attributes'||[...r.addedNodes,...r.removedNodes].some(relevant)))schedule();});
+        observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['href','rel','download']});
+        window.addEventListener('popstate',schedule);window.addEventListener('hashchange',schedule);
       }
-      const{close}=GDI.createModal('Social Media Extractor',content,{width:'700px'});
-    }
+      function stop(notify=true){themeObserver?.disconnect();themeObserver=null;active=false;observer?.disconnect();observer=null;clearTimeout(timer);timer=null;window.removeEventListener('popstate',schedule);window.removeEventListener('hashchange',schedule);for(const a of marked)a.removeAttribute(MARK);marked.clear();document.querySelectorAll(`[${MARK}]`).forEach(a=>a.removeAttribute(MARK));host?.remove();style?.remove();host=style=null;clearLegacy();if(notify)GDI.showNotification('All link highlights removed','success');}
+      return {toggle(){if(active){stop();return false;}start();return true;},stop};
+    })();
+    function toolHighlightDoFollow(){return linkHighlighter.toggle();}
+    function toolRemoveHighlights(){linkHighlighter.stop();}
     function toolFindBlog(){
       const content=GDI.createElement('div',{styles:{display:'flex',flexDirection:'column',height:'80vh',overflow:'hidden'}});
       const baseUrl=window.location.origin;
@@ -426,7 +260,7 @@ if(typeof window.SEOTools==='undefined'){
       content.appendChild(loadingSection);
       const resultsContainer=GDI.createElement('div',{styles:{display:'none',flex:'1',overflowY:'auto',paddingRight:'4px',flexDirection:'column',gap:'16px'},attrs:{className:'gdi-scrollbar'}});
       content.appendChild(resultsContainer);
-      const{close}=GDI.createModal('Blog Page Finder',content,{width:'650px',maxWidth:'95vw'});
+      const{close}=coreModal('Blog Page Finder',content,{width:'650px',maxWidth:'95vw'});
       function scanForFeeds(){
         const feeds=[];
         document.querySelectorAll('link[type="application/rss+xml"], link[type="application/atom+xml"]').forEach(link=>{
@@ -544,7 +378,7 @@ if(typeof window.SEOTools==='undefined'){
       const resultsList=GDI.createElement('div',{styles:{display:'grid',gap:'12px'},});
       resultsContainer.appendChild(GDI.createSection('📋 Opportunities Found',[resultsList]));
       content.appendChild(resultsContainer);
-      const{close}=GDI.createModal('Guest Post Finder',content,{width:'750px'});
+      const{close}=coreModal('Guest Post Finder',content,{width:'750px'});
       async function checkUrl(url,timeout=4000){
         const controller=new AbortController();
         const timeoutId=setTimeout(()=>controller.abort(),timeout);
@@ -764,7 +598,7 @@ if(typeof window.SEOTools==='undefined'){
         });GDI.showNotification('🧹 Form cleared','info');
       },{variant:'danger'}));
       content.appendChild(btnRow);
-      const{close}=GDI.createModal('Contact Form Filler',content,{width:'700px',maxWidth:'95vw'});
+      const{close}=coreModal('Contact Form Filler',content,{width:'700px',maxWidth:'95vw'});
     }
     function toolSearchOperators(){
       const content=GDI.createElement('div',{styles:{display:'flex',flexDirection:'column',gap:'16px'}});
@@ -856,7 +690,7 @@ if(typeof window.SEOTools==='undefined'){
       renderQueries();
       domainInput.addEventListener('input',GDI.debounce(renderQueries,300));
       kwInput.addEventListener('input',GDI.debounce(renderQueries,300));
-      GDI.createModal('Advanced Search Operators',content,{width:'800px',maxWidth:'95vw'});
+      coreModal('Advanced Search Operators',content,{width:'800px',maxWidth:'95vw'});
     }
     function toolPaymentForm(type,settings={}){
       const content=GDI.createElement('div');
@@ -972,7 +806,7 @@ ${getVal('yourName')}`;
         });updatePreview();GDI.showNotification('Fields reset!','info');
       },{variant:'secondary'}));
       content.appendChild(buttonRow);
-      const{close}=GDI.createModal(titles[type]||'Payment Request',content,{width:'600px'});
+      const{close}=coreModal(titles[type]||'Payment Request',content,{width:'600px'});
     }
     function toolArticleForm(type,settings={}){
       const content=GDI.createElement('div');
@@ -1055,7 +889,7 @@ ${getVal('yourName')
         GDI.copyToClipboard(generateEmail()).then(()=>GDI.showNotification('✅ Email copied!','success'));
       },{variant:'primary'}));
       content.appendChild(buttonRow);
-      const{close}=GDI.createModal(title,content,{width:'600px'});
+      const{close}=coreModal(title,content,{width:'600px'});
     }
     function toolFollowupForm(type,settings={}){
       const content=GDI.createElement('div');
@@ -1096,7 +930,7 @@ Please let me know your decision ASAP.`,
         const website=input.value.trim()||'[Website]';const message=templates[type].replace('{{website}}',website);GDI.copyToClipboard(message).then(()=>GDI.showNotification('✅ Message copied!',
         'success'));
       },{variant:'primary'}));
-      const{close}=GDI.createModal(titles[type]||'Follow-up',content,{width:'550px'});
+      const{close}=coreModal(titles[type]||'Follow-up',content,{width:'550px'});
     }
     function toolOutreachTemplates(){
       const content=GDI.createElement('div');
@@ -1158,7 +992,7 @@ I appreciate your consideration either way!`,
         },{variant:'secondary',fullWidth:false,size:'sm'}),],});const body=GDI.createElement('div',{styles:{padding:'14px 16px',whiteSpace:'pre-wrap',lineHeight:'1.6',fontSize:DT.typography.sizes.base,
         color:'var(--gdi-text-secondary)',background:'var(--gdi-surface-secondary)',},text:tmpl.template,});card.appendChild(header);card.appendChild(body);return card;
       }),}),]));
-      const{close}=GDI.createModal('Outreach & Negotiation Templates',content,{width:'700px'});
+      const{close}=coreModal('Outreach & Negotiation Templates',content,{width:'700px'});
     }
     function toolCancelForm(settings={}){
       const content=GDI.createElement('div');
@@ -1194,7 +1028,7 @@ Best regards,`;
       content.appendChild(GDI.createButton('📋 Copy Cancellation Email',()=>{
         GDI.copyToClipboard(generateEmail()).then(()=>GDI.showNotification('✅ Email copied!','success'));
       },{variant:'danger'}));
-      const{close}=GDI.createModal('Cancellation Notice',content,{width:'550px'});
+      const{close}=coreModal('Cancellation Notice',content,{width:'550px'});
     }
     function toolNextPage(){
       const nextSelectors=['a[aria-label="Next page"]','a[aria-label="Next"]','a#pnnext','a.next','a[rel="next"]','a:contains("Next")','button:contains("Next")',];
@@ -1258,7 +1092,7 @@ ${yourName}`;
       content.appendChild(GDI.createButton('📋 Copy Email',()=>{
         GDI.copyToClipboard(generateEmail()).then(()=>GDI.showNotification('✅ Email copied!','success'));
       },{variant:'success'}));
-      const{close}=GDI.createModal('Send Invoice',content,{width:'550px'});
+      const{close}=coreModal('Send Invoice',content,{width:'550px'});
     }
     function toolBulkUrlOpener(){
       const content=GDI.createElement('div');
@@ -1306,7 +1140,7 @@ ${yourName}`;
           },i*200);
         });GDI.showNotification(`✅ Opening ${urls.length} URL ${urls.length!==1?'s':''}...`,'success');
       },{variant:'primary'}));
-      const{close}=GDI.createModal('Bulk URL Opener',content,{width:'600px'});
+      const{close}=coreModal('Bulk URL Opener',content,{width:'600px'});
     }
     async function toolFullPageCapture(){
       const statusDiv=GDI.createElement('div',{styles:{position:'fixed',top:'20px',right:'20px',zIndex:'100000',background:'var(--gdi-surface)',border:`1px solid var(--gdi-border)`,borderRadius:window.DESIGN_TOKENS.radii.lg,
@@ -1609,435 +1443,84 @@ ${yourName}`;
         GDI.copyToClipboard(report).then(()=>GDI.showNotification('✅ Report copied!','success'));
       },{variant:'primary'}));
       content.appendChild(buttonRow);
-      const{close}=GDI.createModal('Keyword Density Analyzer',content,{width:'850px',maxWidth:'95vw'});
+      const{close}=coreModal('Keyword Density Analyzer',content,{width:'850px',maxWidth:'95vw'});
     }
    function toolShowSerpPreview() {
   const pageUrl = location.href;
-  const titleTags = [...document.querySelectorAll('title')];
-  const descTags = [...document.querySelectorAll('meta[name="description" i]')];
-  const canonicalTags = [...document.querySelectorAll('link[rel~="canonical" i]')];
-  const robotsTags = [...document.querySelectorAll('meta[name="robots" i],meta[name="googlebot" i]')];
-
-  const text = v => String(v ?? '').replace(/\s+/g, ' ').trim();
-  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[c]));
-  const safeUrl = (v, base = pageUrl) => {
-    try {
-      const u = new URL(text(v), base);
-      return /^https?:$/.test(u.protocol) ? u.href : '';
-    } catch (_) { return ''; }
-  };
-  const copy = async (value, message) => {
-    try {
-      if (GDI.copyToClipboard) await GDI.copyToClipboard(value);
-      else await navigator.clipboard.writeText(value);
-      GDI.showNotification(message || '✅ Copied!', 'success');
-    } catch (_) {
-      GDI.showNotification('❌ Could not copy to clipboard', 'error');
-    }
-  };
-  const create = (tag, value = '', css = '') => {
-    const node = document.createElement(tag);
-    if (value !== '') node.textContent = value;
-    if (css) node.style.cssText = css;
-    return node;
-  };
-  const button = (label, handler, variant = 'secondary') =>
-    GDI.createButton(label, handler, { variant, size: 'sm', fullWidth: false });
-
-  function getWebsiteName() {
-    const og = text(document.querySelector('meta[property="og:site_name" i]')?.content);
-    if (og) return og;
-
-    for (const script of document.querySelectorAll('script[type="application/ld+json"]')) {
-      try {
-        const data = JSON.parse(script.textContent || '');
-        const stack = Array.isArray(data) ? [...data] : [data];
-        while (stack.length) {
-          const obj = stack.shift();
-          if (!obj || typeof obj !== 'object') continue;
-          const type = Array.isArray(obj['@type']) ? obj['@type'] : [obj['@type']];
-          if (type.some(t => String(t).toLowerCase() === 'website') && text(obj.name)) return text(obj.name);
-          if (Array.isArray(obj['@graph'])) stack.push(...obj['@graph']);
-        }
-      } catch (_) {}
-    }
-    return location.hostname.replace(/^www\./i, '');
-  }
-
-  function getFavicon() {
-    const link = document.querySelector(
-      'link[rel~="icon" i],link[rel="shortcut icon" i],link[rel="apple-touch-icon" i]'
-    );
-    return safeUrl(link?.href || '/favicon.ico');
-  }
-
-  function getRobots() {
-    return robotsTags.map(m => text(m.content).toLowerCase()).filter(Boolean).join(', ');
-  }
-
-  function measure(textValue, font) {
-    try {
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d');
-      ctx.font = font;
-      return Math.round(ctx.measureText(textValue || '').width);
-    } catch (_) { return 0; }
-  }
-
-  function softGuidance(type, value) {
-    const len = value.length;
-    if (!len) return { label: 'Missing', tone: 'error', note: `No ${type} is currently set.` };
-
-    if (type === 'title') {
-      if (len < 20) return { label: 'Very short', tone: 'warning', note: 'May not describe the page clearly.' };
-      if (len > 70) return { label: 'Long', tone: 'warning', note: 'May be shortened or rewritten depending on device/query.' };
-      return { label: 'Reasonable length', tone: 'success', note: 'Length is only editorial guidance, not a Google limit.' };
-    }
-
-    if (len < 70) return { label: 'Very short', tone: 'warning', note: 'May undersell the page or provide little context.' };
-    if (len > 180) return { label: 'Long', tone: 'warning', note: 'Google may truncate or choose page content instead.' };
-    return { label: 'Reasonable length', tone: 'success', note: 'Length is only editorial guidance, not a Google limit.' };
-  }
-
-  function toneColor(tone) {
-    return {
-      success: 'var(--gdi-success)',
-      warning: 'var(--gdi-warning)',
-      error: 'var(--gdi-error)',
-      info: 'var(--gdi-primary)'
-    }[tone] || 'var(--gdi-text-muted)';
-  }
-
-  const currentTitle = text(document.title);
-  const currentDesc = text(descTags[0]?.content);
-  const currentCanonical = safeUrl(canonicalTags[0]?.href) || pageUrl;
-  const currentSiteName = getWebsiteName();
-  const currentFavicon = getFavicon();
-  const h1 = text(document.querySelector('h1')?.textContent);
-  const ogTitle = text(document.querySelector('meta[property="og:title" i]')?.content);
-  const robots = getRobots();
-
-  const content = create('div');
-  content.appendChild(GDI.createToolHeader(
-    '👁️ SERP Preview & Meta Debugger Pro',
-    'Approximate Google-style preview with title/snippet source diagnostics and indexability checks.'
-  ));
-
-  content.appendChild(create(
-    'div',
-    'Preview is approximate. Google can generate title links from multiple page/web signals and can build query-dependent snippets from page content instead of the meta description.',
-    'padding:9px 11px;margin-bottom:12px;border:1px solid var(--gdi-primary);border-radius:8px;background:var(--gdi-primary-light);color:var(--gdi-primary);font-size:9px;line-height:1.45;'
-  ));
-
-  const layout = create('div', '', 'display:grid;grid-template-columns:minmax(300px,.85fr) minmax(390px,1.15fr);gap:12px;align-items:start;');
-
-  const editor = create('section', '', 'padding:12px;border:1px solid var(--gdi-border);border-radius:10px;background:var(--gdi-surface);');
-  editor.appendChild(create('strong', '✏️ Preview Inputs', 'display:block;margin-bottom:9px;color:var(--gdi-text-primary);font-size:11px;'));
-
-  const makeField = (label, node, hint = '') => {
-    const wrap = create('label', '', 'display:flex;flex-direction:column;gap:4px;margin-bottom:9px;');
-    wrap.appendChild(create('span', label, 'font-size:8px;font-weight:900;color:var(--gdi-text-secondary);'));
-    node.style.cssText += 'width:100%;box-sizing:border-box;padding:8px 9px;border:1px solid var(--gdi-border);border-radius:7px;background:var(--gdi-surface-secondary);color:var(--gdi-text-primary);font:600 10px system-ui,sans-serif;outline:none;';
-    wrap.appendChild(node);
-    if (hint) wrap.appendChild(create('span', hint, 'font-size:7px;color:var(--gdi-text-muted);line-height:1.35;'));
-    return wrap;
-  };
-
-  const titleInput = create('input');
-  titleInput.type = 'text';
-  titleInput.value = currentTitle;
-
-  const descInput = create('textarea');
-  descInput.rows = 4;
-  descInput.value = currentDesc;
-  descInput.style.resize = 'vertical';
-
-  const urlInput = create('input');
-  urlInput.type = 'url';
-  urlInput.value = currentCanonical;
-
-  const siteInput = create('input');
-  siteInput.type = 'text';
-  siteInput.value = currentSiteName;
-
-  const titleMeta = create('div', '', 'margin-top:-5px;margin-bottom:9px;font-size:8px;');
-  const descMeta = create('div', '', 'margin-top:-5px;margin-bottom:9px;font-size:8px;');
-
-  editor.appendChild(makeField('Title candidate', titleInput, 'Draft what you want the page title/title link to communicate.'));
-  editor.appendChild(titleMeta);
-  editor.appendChild(makeField('Meta description candidate', descInput, 'Google may use this, but snippets are query-dependent and may come from page content.'));
-  editor.appendChild(descMeta);
-  editor.appendChild(makeField('Display / canonical URL', urlInput, 'Used only for this preview; changing it here does not edit the page.'));
-  editor.appendChild(makeField('Site name', siteInput, 'Preview label only.'));
-
-  const sourceBox = create('div', '', 'margin-top:4px;padding:8px;border:1px solid var(--gdi-border);border-radius:8px;background:var(--gdi-surface-secondary);');
-  sourceBox.appendChild(create('div', 'Potential title-link sources on this page', 'font-size:8px;font-weight:900;color:var(--gdi-text-secondary);margin-bottom:6px;'));
-
-  const sourceValues = [
-    ['<title>', currentTitle],
-    ['H1', h1],
-    ['og:title', ogTitle]
-  ].filter(([, value]) => value);
-
-  if (!sourceValues.length) {
-    sourceBox.appendChild(create('div', 'No title-like source found.', 'font-size:8px;color:var(--gdi-warning);'));
-  } else {
-    sourceValues.forEach(([label, value]) => {
-      const row = create('div', '', 'display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:6px;align-items:center;padding:4px 0;');
-      row.appendChild(create('code', label, 'font-size:7px;color:var(--gdi-text-muted);'));
-      row.appendChild(create('div', value, 'font-size:8px;color:var(--gdi-text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'));
-      row.appendChild(button('Use', () => {
-        titleInput.value = value;
-        update();
-      }));
-      sourceBox.appendChild(row);
-    });
-  }
-  editor.appendChild(sourceBox);
-
-  const editorActions = create('div', '', 'display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;');
-  editorActions.append(
-    button('↺ Reset', () => {
-      titleInput.value = currentTitle;
-      descInput.value = currentDesc;
-      urlInput.value = currentCanonical;
-      siteInput.value = currentSiteName;
-      update();
-    }),
-    button('📋 Copy Meta HTML', () => copy(buildMetaHtml(), '✅ Meta HTML copied!'), 'primary'),
-    button('📋 Copy Audit', () => copy(buildAuditText(), '✅ SERP audit copied!'))
-  );
-  editor.appendChild(editorActions);
-
-  const right = create('div', '', 'display:flex;flex-direction:column;gap:10px;');
-  const previewPanel = create('section', '', 'padding:12px;border:1px solid var(--gdi-border);border-radius:10px;background:var(--gdi-surface);');
-  const previewHeader = create('div', '', 'display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:10px;');
-  previewHeader.appendChild(create('strong', '🔍 Google-style Preview', 'color:var(--gdi-text-primary);font-size:11px;'));
-
-  const modeWrap = create('div', '', 'display:flex;gap:4px;');
-  let mode = 'desktop';
-  const desktopBtn = button('Desktop', () => {
-    mode = 'desktop';
-    updateMode();
-  });
-  const mobileBtn = button('Mobile', () => {
-    mode = 'mobile';
-    updateMode();
-  });
-  modeWrap.append(desktopBtn, mobileBtn);
-  previewHeader.appendChild(modeWrap);
-  previewPanel.appendChild(previewHeader);
-
-  const serpCard = create('div', '', 'margin:auto;padding:14px 4px;font-family:Arial,sans-serif;transition:max-width .15s ease;');
-  const siteRow = create('div', '', 'display:flex;align-items:center;gap:9px;margin-bottom:5px;');
-  const faviconWrap = create('div', '', 'width:28px;height:28px;border:1px solid #e5e7eb;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;flex:none;');
-  const favicon = document.createElement('img');
-  favicon.alt = '';
-  favicon.style.cssText = 'width:18px;height:18px;object-fit:contain;';
-  favicon.src = currentFavicon;
-  favicon.onerror = () => {
-    favicon.remove();
-    faviconWrap.textContent = '🌐';
-    faviconWrap.style.fontSize = '13px';
-  };
-  faviconWrap.appendChild(favicon);
-
-  const siteText = create('div');
-  const siteNamePreview = create('div', '', 'font-size:14px;line-height:18px;color:#202124;');
-  const displayUrl = create('div', '', 'font-size:12px;line-height:16px;color:#4d5156;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;');
-  siteText.append(siteNamePreview, displayUrl);
-  siteRow.append(faviconWrap, siteText);
-
-  const previewTitle = create('div', '', 'font-size:20px;line-height:26px;color:#1a0dab;margin-top:5px;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;');
-  const previewDesc = create('div', '', 'font-size:14px;line-height:22px;color:#4d5156;margin-top:3px;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;');
-  serpCard.append(siteRow, previewTitle, previewDesc);
-  previewPanel.appendChild(serpCard);
-
-  const previewFoot = create('div', '', 'margin-top:8px;font-size:7px;line-height:1.4;color:var(--gdi-text-muted);');
-  previewPanel.appendChild(previewFoot);
-  right.appendChild(previewPanel);
-
-  const auditPanel = create('section', '', 'padding:12px;border:1px solid var(--gdi-border);border-radius:10px;background:var(--gdi-surface);');
-  auditPanel.appendChild(create('strong', '🩺 Metadata Diagnostics', 'display:block;margin-bottom:8px;color:var(--gdi-text-primary);font-size:11px;'));
-  const auditList = create('div', '', 'display:flex;flex-direction:column;gap:6px;');
-  auditPanel.appendChild(auditList);
-  right.appendChild(auditPanel);
-
-  layout.append(editor, right);
-  content.appendChild(layout);
-
-  function displayUrlParts(value) {
-    const u = safeUrl(value) || pageUrl;
-    try {
-      const parsed = new URL(u);
-      const host = parsed.hostname.replace(/^www\./i, '');
-      const path = decodeURIComponent(parsed.pathname)
-        .split('/')
-        .filter(Boolean)
-        .slice(0, 4)
-        .map(part => part.replace(/[-_]+/g, ' '))
-        .join(' › ');
-      return { host, display: path ? `${host} › ${path}` : host };
-    } catch (_) {
-      return { host: location.hostname, display: location.hostname };
-    }
-  }
-
-  function addAudit(tone, title, detail) {
-    const row = create('div', '', `padding:7px 8px;border-radius:7px;background:var(--gdi-surface-secondary);border-left:3px solid ${toneColor(tone)};`);
-    row.appendChild(create('div', title, `font-size:8px;font-weight:900;color:${toneColor(tone)};`));
-    row.appendChild(create('div', detail, 'margin-top:2px;font-size:7px;line-height:1.4;color:var(--gdi-text-secondary);'));
-    auditList.appendChild(row);
-  }
-
-  function normalizeComparable(value) {
-    return text(value).toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-  }
-
-  function buildAudit() {
-    const items = [];
-    const title = text(titleInput.value);
-    const desc = text(descInput.value);
-    const canonical = safeUrl(urlInput.value);
-
-    if (!title) items.push(['error', 'Missing title', 'The preview has no title candidate.']);
-    else items.push(['success', 'Title present', `${title.length} characters; Google may still generate a different title link.`]);
-
-    if (titleTags.length > 1)
-      items.push(['warning', 'Multiple <title> elements', `${titleTags.length} title elements were found. Keep one clear document title.`]);
-
-    if (descTags.length === 0)
-      items.push(['warning', 'Meta description missing', 'Google can still generate a snippet from page content, but there is no meta description candidate on this page.']);
-
-    if (descTags.length > 1)
-      items.push(['warning', 'Multiple meta descriptions', `${descTags.length} description tags were found; duplicates can create ambiguity.`]);
-
-    if (!desc)
-      items.push(['warning', 'Empty description candidate', 'Google may generate a snippet from relevant page content instead.']);
-
-    if (canonicalTags.length === 0)
-      items.push(['info', 'Canonical not declared', 'No rel="canonical" tag was found on the current page.']);
-
-    if (canonicalTags.length > 1)
-      items.push(['warning', 'Multiple canonicals', `${canonicalTags.length} canonical tags were found.`]);
-
-    if (canonical && canonical !== pageUrl)
-      items.push(['info', 'Canonical differs from current URL', canonical]);
-
-    if (/\bnoindex\b/.test(robots))
-      items.push(['error', 'noindex detected', `Robots directives: ${robots || 'noindex'}. A noindexed URL is not intended to appear in Google Search.`]);
-    else
-      items.push(['success', 'No noindex meta detected', robots ? `Robots directives: ${robots}` : 'No robots meta restrictions detected.']);
-
-    if (/\bnosnippet\b/.test(robots))
-      items.push(['warning', 'nosnippet detected', 'The page asks search engines not to show a text snippet.']);
-
-    const maxSnippet = robots.match(/max-snippet\s*:\s*(-?\d+)/i);
-    if (maxSnippet)
-      items.push(['info', 'max-snippet directive', `Configured value: ${maxSnippet[1]}. This can constrain snippet length.`]);
-
-    if (h1 && currentTitle && normalizeComparable(h1) !== normalizeComparable(currentTitle))
-      items.push(['info', 'H1 and <title> differ', 'That can be valid, but Google can consider the visible main title when generating the title link.']);
-
-    if (ogTitle && currentTitle && normalizeComparable(ogTitle) !== normalizeComparable(currentTitle))
-      items.push(['info', 'og:title differs from <title>', 'Google can consider og:title among its title-link sources.']);
-
-    return items;
-  }
-
-  function buildMetaHtml() {
-    const title = text(titleInput.value);
-    const desc = text(descInput.value);
-    const canonical = safeUrl(urlInput.value);
-
-    return [
-      title ? `<title>${esc(title)}</title>` : '',
-      desc ? `<meta name="description" content="${esc(desc)}">` : '',
-      canonical ? `<link rel="canonical" href="${esc(canonical)}">` : ''
-    ].filter(Boolean).join('\n');
-  }
-
-  function buildAuditText() {
-    const title = text(titleInput.value);
-    const desc = text(descInput.value);
-    const url = safeUrl(urlInput.value) || pageUrl;
-
-    return [
-      'SERP Preview / Metadata Audit',
-      `Page: ${pageUrl}`,
-      `Preview URL: ${url}`,
-      `Title: ${title}`,
-      `Title characters: ${title.length}`,
-      `Description: ${desc}`,
-      `Description characters: ${desc.length}`,
-      `Robots: ${robots || 'none detected'}`,
-      `Title tags found: ${titleTags.length}`,
-      `Meta descriptions found: ${descTags.length}`,
-      `Canonical tags found: ${canonicalTags.length}`,
-      '',
-      'Diagnostics:',
-      ...buildAudit().map(([tone, label, detail]) => `- [${tone.toUpperCase()}] ${label}: ${detail}`),
-      '',
-      'Note: Google title links and snippets are generated automatically and may differ by query/device.'
-    ].join('\n');
-  }
-
-  function updateMode() {
-    const mobile = mode === 'mobile';
-    serpCard.style.maxWidth = mobile ? '430px' : '650px';
-    previewTitle.style.webkitLineClamp = '2';
-    previewDesc.style.webkitLineClamp = mobile ? '3' : '2';
-    desktopBtn.style.opacity = mobile ? '.65' : '1';
-    mobileBtn.style.opacity = mobile ? '1' : '.65';
-    update();
-  }
-
-  function update() {
-    const title = text(titleInput.value);
-    const desc = text(descInput.value);
-    const site = text(siteInput.value) || currentSiteName;
-    const parts = displayUrlParts(urlInput.value);
-
-    previewTitle.textContent = title || 'Your Page Title';
-    previewDesc.textContent =
-      desc || 'Google may generate a snippet from relevant page content when a meta description is unavailable or not selected.';
-    siteNamePreview.textContent = site;
-    displayUrl.textContent = parts.display;
-
-    const tg = softGuidance('title', title);
-    const dg = softGuidance('description', desc);
-    const titlePx = measure(title, '20px Arial');
-    const descPx = measure(desc, '14px Arial');
-
-    titleMeta.innerHTML =
-      `<span style="color:${toneColor(tg.tone)};font-weight:800;">${esc(tg.label)}</span>` +
-      ` · ${title.length} chars · ~${titlePx}px single-line width<br>` +
-      `<span style="color:var(--gdi-text-muted);">${esc(tg.note)}</span>`;
-
-    descMeta.innerHTML =
-      `<span style="color:${toneColor(dg.tone)};font-weight:800;">${esc(dg.label)}</span>` +
-      ` · ${desc.length} chars · ~${descPx}px single-line width<br>` +
-      `<span style="color:var(--gdi-text-muted);">${esc(dg.note)}</span>`;
-
-    previewFoot.textContent =
-      `${mode === 'mobile' ? 'Mobile' : 'Desktop'} approximation · visual line clamping only · actual Google output varies by query, device, indexing state, and title/snippet generation.`;
-
-    auditList.innerHTML = '';
-    buildAudit().forEach(item => addAudit(...item));
-  }
-
-  [titleInput, descInput, urlInput, siteInput].forEach(input =>
-    input.addEventListener('input', update)
-  );
-
-  GDI.createModal('SERP Preview & Meta Debugger Pro', content, {
-    width: '1040px',
-    maxWidth: '96vw'
-  });
-
-  updateMode();
+  const clean = v => String(v ?? '').replace(/\s+/g, ' ').trim();
+  const escape = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const httpUrl = (v, base) => { if (!clean(v)) return ''; try { const u = base ? new URL(clean(v),base) : new URL(clean(v)); return /^https?:$/.test(u.protocol) && !u.username && !u.password ? u.href : ''; } catch (_) { return ''; } };
+  const readMeta = (key, attr='name') => [...document.querySelectorAll(`head meta[${attr}="${key}" i]`)].map(m=>clean(m.getAttribute('content')));
+  const titleTags=[...document.querySelectorAll('head title')].map(x=>clean(x.textContent));
+  const descriptions=readMeta('description');
+  const canonicals=[...document.querySelectorAll('head link[rel~="canonical" i]')].map(x=>({raw:x.getAttribute('href')||'',url:httpUrl(x.getAttribute('href'),document.baseURI)}));
+  const robots=readMeta('robots'), googlebot=readMeta('googlebot');
+  const h1s=[...document.querySelectorAll('h1')].map(x=>clean(x.textContent)).filter(Boolean);
+  const ogTitle=readMeta('og:title','property')[0]||'', ogDescription=readMeta('og:description','property')[0]||'';
+  let siteName=readMeta('og:site_name','property')[0]||'';
+  if(!siteName) for(const script of document.querySelectorAll('script[type="application/ld+json"]')) { try { const raw=JSON.parse(script.textContent); const queue=Array.isArray(raw)?raw.slice():[raw]; let remaining=500; while(queue.length&&remaining--){const obj=queue.shift(); if(!obj||typeof obj!=='object')continue; if([].concat(obj['@type']||[]).some(t=>String(t).toLowerCase()==='website')&&clean(obj.name)){siteName=clean(obj.name);break;} if(Array.isArray(obj['@graph']))queue.push(...obj['@graph'].slice(0,500));} }catch(_){} if(siteName)break; }
+  siteName ||= location.hostname.replace(/^www\./i,'') || 'Example website';
+  const observed={title:titleTags[0]||'',description:descriptions[0]||'',canonical:canonicals[0]?.url||'',url:pageUrl,site:siteName,robots,googlebot,h1:h1s,ogTitle,ogDescription,titleTags,descriptions,canonicals};
+  const root=document.createElement('div'); root.className='gdi-serp-studio';
+  const css=document.createElement('style'); css.textContent=`
+  .gdi-serp-studio{color:var(--gdi-text-primary);font-size:14px;line-height:1.5;min-width:0;--serp-blue:var(--gdi-primary);--serp-muted:var(--gdi-text-secondary)}
+  .gdi-serp-studio *{box-sizing:border-box} .gdi-serp-studio [hidden]{display:none!important}
+  .gdi-serp-studio .sp-intro{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+  .gdi-serp-studio .sp-intro h3{font-size:19px;margin:0;line-height:1.3}.gdi-serp-studio .sp-kicker{font-size:10px;text-transform:uppercase;letter-spacing:.12em;font-weight:800;color:var(--serp-blue)}
+  .gdi-serp-studio .sp-muted{font-size:12px;color:var(--serp-muted);overflow-wrap:anywhere}.gdi-serp-studio .sp-flex{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .gdi-serp-studio .sp-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr);gap:14px;align-items:start}
+  .gdi-serp-studio .sp-stack{display:grid;gap:12px;min-width:0}.gdi-serp-studio .sp-card{background:var(--gdi-surface);border:1px solid var(--gdi-border);border-radius:14px;padding:16px;min-width:0}
+  .gdi-serp-studio .sp-card h4{font-size:15px;margin:0 0 12px;font-weight:750;display:flex;align-items:center;gap:9px}.gdi-serp-studio .sp-card h4 svg{color:var(--serp-blue);flex:none}
+  .gdi-serp-studio button{font:inherit;cursor:pointer;border:1px solid var(--gdi-border);border-radius:9px;padding:8px 11px;background:var(--gdi-surface);color:var(--gdi-text-primary);font-size:12px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.4;min-height:34px}
+  .gdi-serp-studio button:hover{background:var(--gdi-surface-secondary)}.gdi-serp-studio button:focus-visible,.gdi-serp-studio input:focus-visible,.gdi-serp-studio textarea:focus-visible{outline:2px solid var(--serp-blue);outline-offset:2px}
+  .gdi-serp-studio button[aria-pressed=true]{border-color:var(--serp-blue);background:var(--gdi-primary-light);color:var(--serp-blue)}
+  .gdi-serp-studio .sp-primary{background:var(--serp-blue);color:var(--gdi-primary-ink,#fff);border-color:var(--serp-blue)}.gdi-serp-studio .sp-primary:hover{filter:brightness(.94);background:var(--serp-blue)}
+  .gdi-serp-studio label.sp-field{display:grid;gap:5px;margin:0 0 12px;font-weight:650;font-size:13px}.gdi-serp-studio .sp-field input,.gdi-serp-studio .sp-field textarea{width:100%;min-width:0;box-sizing:border-box;padding:10px 11px;background:var(--gdi-surface-secondary);color:var(--gdi-text-primary);border:1px solid var(--gdi-border);border-radius:9px;font:inherit;font-weight:400;line-height:1.5}.gdi-serp-studio textarea{resize:vertical;min-height:90px}
+  .gdi-serp-studio .sp-fieldhead{display:flex;align-items:center;justify-content:space-between;gap:8px}.gdi-serp-studio .sp-meter{height:5px;background:var(--gdi-border);border-radius:10px;overflow:hidden}.gdi-serp-studio .sp-meter span{display:block;height:100%;border-radius:10px}
+  .gdi-serp-studio .sp-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.gdi-serp-studio .sp-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:5px;background:var(--gdi-surface-secondary);border-radius:10px;margin-bottom:12px}.gdi-serp-studio .sp-tabs button{flex:1;background:transparent;border-color:transparent}.gdi-serp-studio .sp-tabs button[aria-pressed=true]{background:var(--gdi-surface);border-color:var(--gdi-border);color:var(--serp-blue)}
+  .gdi-serp-studio .sp-preview{background:#eef2f8;border:1px solid #dbe3ef;border-radius:12px;padding:16px;min-height:240px;color:#202124;font-family:Arial,sans-serif;overflow:hidden}.gdi-serp-studio .sp-preview[data-dark=true]{background:#1c1f25;border-color:#41454d;color:#e8eaed}.gdi-serp-studio .sp-device{width:100%;margin:auto;background:#fff;border:1px solid #dfe3eb;border-radius:12px;padding:17px;max-width:620px;min-width:0}.gdi-serp-studio .sp-preview[data-dark=true] .sp-device{background:#202124;border-color:#42454d}.gdi-serp-studio .sp-preview[data-mobile=true] .sp-device{max-width:360px;border-radius:20px;padding:16px 13px}.gdi-serp-studio .sp-browser{display:flex;align-items:center;gap:5px;margin-bottom:14px}.gdi-serp-studio .sp-dot{height:7px;width:7px;border-radius:50%;background:#aab5c5}.gdi-serp-studio .sp-searchline{padding:9px 12px;border:1px solid #dfe3eb;border-radius:30px;font-size:12px;color:inherit;overflow-wrap:anywhere;display:flex;gap:8px;align-items:center;margin-bottom:20px}.gdi-serp-studio .sp-preview[data-dark=true] .sp-searchline{border-color:#53565c}
+  .gdi-serp-studio .sp-site{display:flex;align-items:center;gap:9px;min-width:0}.gdi-serp-studio .sp-favicon{display:grid;place-items:center;flex:none;width:32px;height:32px;border:1px solid #dfe3eb;background:#f1f5f9;color:#52627a;border-radius:50%;font-weight:700}.gdi-serp-studio .sp-sitename{font-size:14px;overflow-wrap:anywhere}.gdi-serp-studio .sp-url{font-size:12px;opacity:.78;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.gdi-serp-studio .sp-title{font-size:20px;line-height:26px;color:#1a0dab;margin:7px 0 3px;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}.gdi-serp-studio .sp-desc{font-size:14px;line-height:22px;color:#4d5156;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.gdi-serp-studio .sp-preview[data-mobile=true] .sp-title{-webkit-line-clamp:2}.gdi-serp-studio .sp-preview[data-mobile=true] .sp-desc{-webkit-line-clamp:3}.gdi-serp-studio .sp-preview[data-dark=true] .sp-title{color:#8ab4f8}.gdi-serp-studio .sp-preview[data-dark=true] .sp-desc{color:#bdc1c6}.gdi-serp-studio .sp-preview[data-full=true] .sp-title,.gdi-serp-studio .sp-preview[data-full=true] .sp-desc{display:block;overflow:visible;-webkit-line-clamp:unset}
+  .gdi-serp-studio .sp-stat{border:1px solid var(--gdi-border);border-top:3px solid var(--serp-blue);border-radius:10px;padding:10px 12px;background:var(--gdi-surface-secondary)}.gdi-serp-studio .sp-stat strong{display:block;font-size:21px;line-height:1.3}.gdi-serp-studio .sp-check{display:grid;grid-template-columns:22px 1fr;gap:8px;padding:9px 0;border-bottom:1px solid var(--gdi-border);overflow-wrap:anywhere}.gdi-serp-studio .sp-check:last-child{border:0}.gdi-serp-studio .sp-check b{font-size:13px}.gdi-serp-studio .sp-code{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--gdi-surface-secondary);border:1px solid var(--gdi-border);border-radius:10px;padding:12px;font:12px/1.65 ui-monospace,monospace;max-height:300px;overflow:auto}.gdi-serp-studio .sp-source{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--gdi-border);overflow-wrap:anywhere}.gdi-serp-studio .sp-source:last-child{border:0}.gdi-serp-studio .sp-notice{padding:10px 12px;border-radius:9px;background:var(--gdi-surface-secondary);border:1px solid var(--gdi-border);font-size:12px;color:var(--serp-muted)}
+  @media(max-width:850px){.gdi-serp-studio .sp-grid{grid-template-columns:1fr}.gdi-serp-studio .sp-card{padding:12px}} @media(max-width:480px){.gdi-serp-studio .sp-pair{grid-template-columns:1fr}.gdi-serp-studio .sp-preview{padding:8px}.gdi-serp-studio .sp-device{padding:12px}.gdi-serp-studio .sp-tabs button{flex:1 1 40%}}
+  `; root.append(css);
+  const el=(tag,cls='',value='')=>{const n=document.createElement(tag); if(cls)n.className=cls;if(value!=='')n.textContent=value;return n;};
+  const icons={edit:'<path d="m14 5 5 5M4 20l4-1 12-12-4-4L4 15z"/>',search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',code:'<path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/>',check:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',warn:'<path d="M12 3 2 21h20L12 3zM12 9v5m0 3v.1"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 10v6m0-9v.1"/>',error:'<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',desktop:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/>',mobile:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>'};
+  const icon=(name)=>{const span=el('span');span.style.cssText='display:inline-flex;align-items:center;flex:none';span.innerHTML=`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]||icons.info}</svg>`;return span;};
+  const btn=(label,handler,cls='',ic='')=>{const b=el('button',cls);b.type='button';if(ic)b.append(icon(ic));b.append(document.createTextNode(label));b.addEventListener('click',handler);return b;};
+  const card=(title,ic)=>{const c=el('section','sp-card');const h=el('h4');h.append(icon(ic),document.createTextNode(title));c.append(h);return c;};
+  const intro=el('div','sp-intro');const introText=el('div');introText.append(el('div','sp-kicker','Search appearance studio'),el('h3','','Edit, preview & validate'),el('div','sp-muted','Draft metadata locally without changing the website.'));const introActions=el('div','sp-flex');intro.append(introText,introActions);root.append(intro);
+  const grid=el('div','sp-grid'), left=el('div','sp-stack'), right=el('div','sp-stack');grid.append(left,right);root.append(grid);
+  const editor=card('Metadata editor','edit');left.append(editor);
+  const fields={}; const field=(parent,key,label,value,multiline=false,placeholder='')=>{const wrap=el('label','sp-field');const head=el('span','sp-fieldhead',label);const count=el('span','sp-muted');head.append(count);const input=el(multiline?'textarea':'input','gdi-ui-control');if(!multiline)input.type='text';else input.rows=4;input.value=value;input.placeholder=placeholder;input.autocomplete='off';input.spellcheck=false;input.dataset.serpField=key;wrap.append(head,input);parent.append(wrap);fields[key]={input,count,wrap};return input;};
+  const title=field(editor,'title','Title tag',observed.title),desc=field(editor,'description','Meta description',observed.description,true);for(const key of ['title','description']){const m=el('div','sp-meter');m.append(el('span'));fields[key].wrap.append(m);fields[key].meter=m.firstChild;fields[key].hint=el('span','sp-muted');fields[key].wrap.append(fields[key].hint);}
+  const url=field(editor,'url','Preview URL',pageUrl,false,'https://example.com/page');const canonical=field(editor,'canonical','Canonical URL (optional)',observed.canonical,false,'Leave blank to omit');const site=field(editor,'site','Site name',siteName);const query=field(editor,'query','Target search query','',false,'Optional keyword or phrase');
+  const keywordNote=el('div','sp-notice');editor.append(keywordNote);
+  const source=card('Detected title & description sources','search');left.append(source);const sourceItems=[['Document title',observed.title,title],['H1',h1s[0],title],['Open Graph title',ogTitle,title],['Meta description',observed.description,desc],['Open Graph description',ogDescription,desc]];sourceItems.filter(x=>x[1]).forEach(([label,value,target])=>{const row=el('div','sp-source');const t=el('div');t.append(el('b','',label),el('div','sp-muted',value));row.append(t,btn('Use',()=>{target.value=value;update();}));source.append(row);});if(!sourceItems.some(x=>x[1]))source.append(el('div','sp-muted','No title or description sources detected.'));
+  const preview=card('Live search preview','search');right.append(preview);const toolbar=el('div','sp-flex');toolbar.style.marginBottom='12px';let mode='desktop',previewDark=false,full=false;const desktop=btn('Desktop',()=>{mode='desktop';update();},'','desktop'),mobile=btn('Mobile',()=>{mode='mobile';update();},'','mobile'),dark=btn('Dark preview',()=>{previewDark=!previewDark;update();}),showFull=btn('Show full text',()=>{full=!full;update();});toolbar.append(desktop,mobile,dark,showFull);preview.append(toolbar);
+  const stage=el('div','sp-preview'), device=el('div','sp-device'), browser=el('div','sp-browser');for(let i=0;i<3;i++)browser.append(el('span','sp-dot'));const searchLine=el('div','sp-searchline');searchLine.append(icon('search'));const queryText=el('span');searchLine.append(queryText);const row=el('div','sp-site'),fav=el('div','sp-favicon'),siteText=el('div');siteText.style.minWidth='0';const siteLabel=el('div','sp-sitename'),display=el('div','sp-url');siteText.append(siteLabel,display);row.append(fav,siteText);const headline=el('div','sp-title'),snippet=el('div','sp-desc');device.append(browser,searchLine,row,headline,snippet);stage.append(device);preview.append(stage);const previewHint=el('div','sp-muted');previewHint.style.marginTop='9px';preview.append(previewHint);
+  const statRow=el('div','sp-pair');const titleStat=el('div','sp-stat'),descStat=el('div','sp-stat');statRow.append(titleStat,descStat);right.append(statRow);
+  const diagnostics=card('Metadata diagnostics','check');right.append(diagnostics);const tabs=el('div','sp-tabs');let active='page';const panels={page:el('div'),draft:el('div'),code:el('div')},tabButtons={};for(const [key,label] of [['page','Page audit'],['draft','Draft checks'],['code','HTML output']]){const b=btn(label,()=>{active=key;renderTabs();});tabs.append(b);tabButtons[key]=b;}diagnostics.append(tabs,...Object.values(panels));const footer=el('div','sp-notice','Preview estimates only. Google may rewrite titles, choose query-dependent snippets, and truncate differently. This tool inspects rendered HTML metadata, not HTTP headers, robots.txt or actual indexing.');right.append(footer);
+  const tone={success:'var(--gdi-success)',warning:'var(--gdi-warning)',error:'var(--gdi-error)',info:'var(--gdi-primary)'};
+  const normalize=v=>clean(v).toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const has=(v,q)=>normalize(v).includes(normalize(q))&&!!normalize(q);
+  const auditPage=()=>{const out=[];const add=(type,label,detail)=>out.push({type,label,detail});add(observed.title?'success':'error',observed.title?'Title found':'Missing or empty title',`${titleTags.length} title tag(s) in the rendered head.`);if(titleTags.length>1)add('warning','Duplicate title tags',`${titleTags.length} tags detected.`);add(observed.description?'success':'warning',observed.description?'Description found':'Missing or empty description',`${descriptions.length} description tag(s) in the rendered head.`);if(descriptions.length>1)add('warning','Duplicate descriptions',`${descriptions.length} tags detected.`);if(!canonicals.length)add('info','Canonical not declared','No canonical link in rendered head.');else if(!observed.canonical)add('warning','Invalid canonical','The first canonical is empty or not a valid HTTP(S) URL.');else add('info','Declared canonical',observed.canonical);if(canonicals.length>1)add('warning','Multiple canonicals',`${canonicals.length} tags detected.`);if(observed.canonical&&httpUrl(pageUrl)&&observed.canonical!==httpUrl(pageUrl))add('info','Canonical differs from page URL','Check that this is intentional.');const directives=[...robots,...googlebot].join(', ').toLowerCase();add(/\b(?:noindex|none)\b/.test(directives)?'error':'info',/\b(?:noindex|none)\b/.test(directives)?'Index restriction detected':'No noindex meta detected',`robots: ${robots.join(' | ')||'not declared'}; googlebot: ${googlebot.join(' | ')||'not declared'}. HTTP directives not checked.`);if(/\bnosnippet\b/.test(directives)||/max-snippet\s*:\s*0\b/.test(directives))add('warning','Snippet restriction detected','Rendered meta contains nosnippet or max-snippet:0.');else if(/max-snippet\s*:\s*-?\d+/.test(directives))add('info','Snippet length directive',directives.match(/max-snippet\s*:\s*-?\d+/g).join(', '));if(!h1s.length)add('info','No H1 detected','No nonempty H1 in the rendered document.');else if(normalize(h1s[0])!==normalize(observed.title))add('info','H1 differs from title','A different visible heading may be a valid alternative title source.');if(ogTitle&&normalize(ogTitle)!==normalize(observed.title))add('info','Open Graph title differs','Check that the difference is intentional.');return out;};
+  const draft=()=>Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,clean(v.input.value)]));const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');const measure=(v,font)=>{if(!ctx)return 0;ctx.font=font;return Math.round(ctx.measureText(v).width);};
+  const draftAudit=d=>{const out=[];const a=(type,label,detail)=>out.push({type,label,detail});a(d.title?'success':'error',d.title?'Title candidate present':'Title candidate missing',`${d.title.length} characters. Editorial guidance only.`);if(d.title&&measure(d.title,'20px Arial')>600)a('warning','Title above reference width','May be shortened in this preview; 600px is an editorial reference, not a Google limit.');a(d.description?'success':'warning',d.description?'Description candidate present':'Description candidate missing',`${d.description.length} characters. A search engine may select page text instead.`);if(d.description&&measure(d.description,'14px Arial')>920)a('warning','Description above reference width','May be shortened depending on available lines and device.');a(httpUrl(d.url)?'success':'error',httpUrl(d.url)?'Valid preview URL':'Invalid preview URL','Enter an absolute HTTP(S) URL.');if(d.canonical)a(httpUrl(d.canonical)?'success':'error',httpUrl(d.canonical)?'Valid canonical draft':'Invalid canonical draft','Canonical export requires an absolute HTTP(S) URL.');else a('info','Canonical omitted','No canonical tag will be generated.');if(d.query){a(has(d.title,d.query)?'success':'info','Target phrase in title',has(d.title,d.query)?'Found in draft title.':'Not found as a normalized phrase; use naturally where relevant.');a(has(d.description,d.query)?'success':'info','Target phrase in description',has(d.description,d.query)?'Found in draft description.':'Not found as a normalized phrase.');}return out;};
+  const metaHtml=d=>[d.title?`<title>${escape(d.title)}</title>`:'',d.description?`<meta name="description" content="${escape(d.description)}">`:'',httpUrl(d.canonical)?`<link rel="canonical" href="${escape(httpUrl(d.canonical))}">`:''].filter(Boolean).join('\n');
+  const copy=async(value)=>{try{if(!await GDI.copyToClipboard(value))throw new Error('Copy failed');GDI.showNotification('Copied to clipboard','success');}catch(_){GDI.showNotification('Could not copy to clipboard','error');}};
+  const report=()=>({page:observed,draft:draft(),preview:{device:mode,theme:previewDark?'dark':'light'},pageDiagnostics:auditPage(),draftDiagnostics:draftAudit(draft()),metaHtml:metaHtml(draft()),note:'Rendered HTML only; visual preview is approximate.'});
+  const exportJSON=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(report(),null,2)],{type:'application/json'}));const a=el('a');a.href=u;a.download='serp-metadata-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+  introActions.append(btn('Reset draft',()=>{for(const [k,v] of Object.entries({title:observed.title,description:observed.description,url:observed.url,canonical:observed.canonical,site:observed.site,query:''}))fields[k].input.value=v;update();}),btn('Copy meta HTML',()=>{const d=draft();if(d.canonical&&!httpUrl(d.canonical)){GDI.showNotification('Correct or remove the invalid canonical URL first','warning');return;}copy(metaHtml(d));},'sp-primary','copy'),btn('Copy audit',()=>{const r=report();copy(['SERP metadata audit',r.page.url,'','OBSERVED PAGE',...r.pageDiagnostics.map(i=>`[${i.type}] ${i.label}: ${i.detail}`),'','DRAFT',r.draft.title,r.draft.description,r.draft.url,r.draft.canonical,...r.draftDiagnostics.map(i=>`[${i.type}] ${i.label}: ${i.detail}`),'',r.note].join('\n'));},'','copy'),btn('Export JSON',exportJSON,'','download'));
+  const renderChecks=(panel,items)=>{panel.replaceChildren();for(const i of items){const r=el('div','sp-check');const sym=icon(i.type==='warning'?'warn':i.type==='success'?'check':i.type);sym.style.color=tone[i.type];const body=el('div');body.append(el('b','',i.label),el('div','sp-muted',i.detail));r.append(sym,body);panel.append(r);}};
+  const renderTabs=()=>{for(const k of Object.keys(panels)){panels[k].hidden=k!==active;tabButtons[k].setAttribute('aria-pressed',String(k===active));}};
+  function update(){const d=draft();stage.dataset.mobile=String(mode==='mobile');stage.dataset.dark=String(previewDark);stage.dataset.full=String(full);for(const [b,v] of [[desktop,mode==='desktop'],[mobile,mode==='mobile'],[dark,previewDark],[showFull,full]])b.setAttribute('aria-pressed',String(v));showFull.lastChild.textContent=full?'Clamp text':'Show full text';
+    let host='',crumb='';try{const u=new URL(httpUrl(d.url));host=u.hostname.replace(/^www\./i,'');crumb=u.pathname.split('/').filter(Boolean).slice(0,4).map(p=>{try{return decodeURIComponent(p);}catch(_){return p;}}).join(' › ');}catch(_){}fav.textContent=(d.site||host||'?').slice(0,1).toUpperCase();siteLabel.textContent=d.site||host||'Website name';display.textContent=host?(host+(crumb?' › '+crumb:'')):'Enter a valid preview URL';display.title=display.textContent;queryText.textContent=d.query||'Search query (optional)';headline.textContent=d.title||'Your page title';snippet.replaceChildren();const str=d.description||'A search engine may choose relevant page content when no description is supplied.';if(d.query&&str.toLowerCase().includes(d.query.toLowerCase())){let pos=0;const lower=str.toLowerCase(),q=d.query.toLowerCase();while(pos<str.length){const i=lower.indexOf(q,pos);if(i<0){snippet.append(document.createTextNode(str.slice(pos)));break;}snippet.append(document.createTextNode(str.slice(pos,i)),el('b','',str.slice(i,i+q.length)));pos=i+q.length;}}else snippet.textContent=str;
+    for(const [key,limit,font,stat] of [['title',600,'20px Arial',titleStat],['description',920,'14px Arial',descStat]]){const v=d[key],px=measure(v,font),ratio=px/limit;const color=!v?tone.error:ratio>1?tone.warning:tone.success;fields[key].count.textContent=`${v.length} chars`;fields[key].meter.style.width=`${Math.min(100,ratio*100)}%`;fields[key].meter.style.background=color;fields[key].hint.textContent=`~${px}px unwrapped · ${!v?'Missing':ratio>1?'Above reference width':'Within reference width'}`;stat.replaceChildren(el('span','sp-muted',key==='title'?'Title width estimate':'Description width estimate'),el('strong','',`${px}px`),el('span','sp-muted',`Reference ${limit}px · not a Google limit`));stat.style.borderTopColor=color;}
+    keywordNote.textContent=d.query?`Target phrase: title ${has(d.title,d.query)?'found':'not found'} · description ${has(d.description,d.query)?'found':'not found'}. This is a text match, not a ranking signal.`:'Add a target query to highlight exact phrase matches in the snippet and check draft coverage.';
+    previewHint.textContent=`${mode==='desktop'?'Desktop · one title line / two snippet lines':'Mobile · two title lines / three snippet lines'} · ${full?'full text shown':'visual clamp enabled'}. Actual results vary. Search preview uses a local site initial, not a fetched favicon.`;
+    renderChecks(panels.page,auditPage());renderChecks(panels.draft,draftAudit(d));panels.code.replaceChildren(el('div','sp-muted','Generated from the current draft. Preview URL and site name are not exported as canonical tags.'),el('pre','sp-code',metaHtml(d)||'No tags to generate.'));if(d.canonical&&!httpUrl(d.canonical))panels.code.append(el('div','sp-notice','Invalid canonical omitted; correct it before copying.'));renderTabs();}
+  for(const f of Object.values(fields))f.input.addEventListener('input',update);
+  GDI.createModal('SERP Preview & Meta Debugger Pro',root,{width:'1180px',maxWidth:'96vw',subtitle:'SEO Tools Pro · Search Appearance Studio'});update();
 }
     async function toolCheckBrokenLinks(){
       const links=Array.from(document.querySelectorAll('a[href]')).filter(link=>{
@@ -2277,7 +1760,7 @@ ${yourName}`;
           btnDomains.style.border=mode==='domains'?'none':'1px solid var(--gdi-border)';
           resultList.value=(mode==='urls'?sortedUrls:sortedDomains).join('\n');
         }
-        GDI.createModal('Extraction Results',content,{width:'850px',maxWidth:'95vw'});
+        coreModal('Extraction Results',content,{width:'850px',maxWidth:'95vw'});
         GDI.showNotification(`✅ Extraction complete!`,'success');
       }
       extractDomainsFromHtml(document.documentElement.innerHTML,-1);
@@ -2306,7 +1789,7 @@ ${yourName}`;
           setTimeout(()=>window.open(metric.url,'_blank'),i*150);
         });GDI.showNotification('Opening all metrics tools...','success');
       },{variant:'primary'}));
-      const{close}=GDI.createModal('SEO Metrics',content,{width:'500px'});
+      const{close}=coreModal('SEO Metrics',content,{width:'500px'});
     }
     function toolCurrencyCopier(){
       const content=GDI.createElement('div');
@@ -2330,124 +1813,7 @@ ${yourName}`;
         },text:curr.name,}));return card;
       }),});
       content.appendChild(GDI.createSection('💱 Available Currencies',[grid]));
-      const{close}=GDI.createModal('Currency Symbol Copier',content,{width:'600px'});
-    }
-    function toolOptimizeUrl(){
-      const content=GDI.createElement('div');
-      content.appendChild(GDI.createToolHeader('🔗 Advanced URL Optimizer','Engineer SEO-friendly URLs with live validation',window.DESIGN_TOKENS.colors.primaryGradient));
-      const inputSection=GDI.createSection('⚙️ URL Configuration',[GDI.createElement('div',{styles:{display:'flex',flexDirection:'column',gap:'12px'}})]);
-      const{wrapper:urlWrapper,input:urlInput}=GDI.createInputField({label:'Target URL',id:'opt-url',defaultValue:window.location.href,placeholder:'https://example.com/my_bad_url?id=123'});
-      const{wrapper:kwWrapper,input:kwInput}=GDI.createInputField({label:'Target Keyword (Optional)',id:'opt-keyword',placeholder:'e.g., seo tools'});
-      inputSection.querySelector('div').appendChild(urlWrapper);
-      inputSection.querySelector('div').appendChild(kwWrapper);
-      content.appendChild(inputSection);
-      const analysisSection=GDI.createSection('📊 Live SEO Analysis',[GDI.createElement('div',{attrs:{id:'url-analysis-container'},styles:{display:'flex',flexDirection:'column',gap:'8px'}})]);
-      content.appendChild(analysisSection);
-      const stopWords=['a','an','and','the','of','in','on','at','to','for','is','by','with'];
-      function analyzeUrl(){
-        const container=content.querySelector('#url-analysis-container');
-        container.innerHTML='';
-        let rawUrl=urlInput.value.trim();
-        if(!rawUrl){
-          container.innerHTML='<div style="color:var(--gdi-text-muted); font-size:12px; text-align:center; padding:10px;">Enter a URL to analyze</div>';
-          return;
-        }
-        if(!/^https?:\/\//i.test(rawUrl))rawUrl='https://'+rawUrl;
-        let urlObj;
-        try{
-          urlObj=new URL(rawUrl);
-        }catch(e){
-          container.innerHTML='<div style="color:var(--gdi-error); font-size:12px; padding:10px;">Invalid URL format</div>';
-          return;
-        }
-        const path=urlObj.pathname;
-        const keyword=kwInput.value.trim().toLowerCase();
-        const checks=[];
-        let score=100;
-        if(rawUrl.length<=75){
-          checks.push({status:'pass',text:`Optimal length (${rawUrl.length} chars)`});
-        }else if(rawUrl.length<=100){
-          checks.push({status:'warn',text:`URL is getting long (${rawUrl.length} chars). Aim for under 75.`});
-          score-=10;
-        }else{
-          checks.push({status:'fail',text:`URL is too long (${rawUrl.length} chars). Truncation risk in SERPs.`});
-          score-=20;
-        }
-        if(path===path.toLowerCase()){
-          checks.push({status:'pass',text:'Uses only lowercase letters'});
-        }else{
-          checks.push({status:'fail',text:'Contains uppercase letters (can cause duplicate content issues)'});
-          score-=15;
-        }
-        if(path.includes('_')){
-          checks.push({status:'fail',text:'Uses underscores (_) instead of hyphens (-)'});
-          score-=15;
-        }else if(path.includes('-')){
-          checks.push({status:'pass',text:'Uses correct delimiters (hyphens)'});
-        }
-        if(urlObj.search){
-          checks.push({status:'warn',text:`Contains parameters (${urlObj.search}). Dynamic URLs hurt SEO.`});
-          score-=10;
-        }else{
-          checks.push({status:'pass',text:'Clean static URL (no parameters)'});
-        }
-        const depth=path.split('/').filter(Boolean).length;
-        if(depth<=2){
-          checks.push({status:'pass',text:`Good folder depth (${depth} levels)`});
-        }else{
-          checks.push({status:'warn',text:`Deep folder structure (${depth} levels). Try to keep it closer to the root.`});
-          score-=10;
-        }
-        const wordsInUrl=path.toLowerCase().split(/[\W_]+/);
-        const foundStopWords=wordsInUrl.filter(w=>stopWords.includes(w));
-        if(foundStopWords.length>0){
-          checks.push({status:'warn',text:`Contains stop words: ${foundStopWords.join(', ')}`});
-          score-=5;
-        }else{
-          checks.push({status:'pass',text:'No unnecessary stop words detected'});
-        }
-        if(keyword){
-          const kwFormatted=keyword.replace(/\s+/g,'-');
-          if(path.toLowerCase().includes(kwFormatted)||path.toLowerCase().includes(keyword.replace(/\s+/g,''))){
-            checks.push({status:'pass',text:`Target keyword found in URL`});
-          }else{
-            checks.push({status:'fail',text:`Target keyword is missing from the URL`});
-            score-=20;
-          }
-        }
-        score=Math.max(0,score);
-        const scoreColor=score>=90?'var(--gdi-success)':score>=70?'var(--gdi-warning)':'var(--gdi-error)';
-        const scoreBg=score>=90?'var(--gdi-success-light)':score>=70?'var(--gdi-warning-light)':'var(--gdi-error-light)';
-        container.appendChild(GDI.createElement('div',{styles:{padding:'12px',background:scoreBg,color:scoreColor,borderRadius:window.DESIGN_TOKENS.radii.md,fontWeight:'bold',fontSize:'16px',
-        display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'8px'},html:`<span>SEO URL Score:</span> <span>${score}/100</span>`}));
-        checks.forEach(c=>{
-          const color=c.status==='pass'?'var(--gdi-success)':c.status==='warn'?'var(--gdi-warning)':'var(--gdi-error)';const icon=c.status==='pass'?'✅':c.status==='warn'?'⚠️':'❌';container.appendChild(GDI.createElement('div',
-          {styles:{padding:'10px 14px',background:'var(--gdi-surface-secondary)',borderLeft:`3px solid ${color}`,borderRadius:window.DESIGN_TOKENS.radii.sm,fontSize:'12px',color:'var(--gdi-text-primary)',
-          display:'flex',alignItems:'center',gap:'8px'},html:`<span style="font-size: 14px;">${icon}</span> <span>${GDI.escapeHtml(c.text)}</span>`}));
-        });
-      }
-      urlInput.addEventListener('input',analyzeUrl);
-      kwInput.addEventListener('input',analyzeUrl);
-      const actionRow=GDI.createElement('div',{styles:{display:'flex',gap:'10px',marginTop:'20px'}});
-      actionRow.appendChild(GDI.createButton('✨ Auto-Optimize URL',()=>{
-        let rawUrl=urlInput.value.trim();if(!/^https?:\/\//i.test(rawUrl))rawUrl='https://'+rawUrl;try{
-          const urlObj=new URL(rawUrl);let path=urlObj.pathname.toLowerCase();path=path.replace(/[_ ]+/g,'-');path=path.replace(/[^a-z0-9/-]/g,'');path=path.replace(/-+/g,'-');stopWords.forEach(word=>{
-            path=path.replace(new RegExp(`-${word}-`,'g'),'-');path=path.replace(new RegExp(`/${word}-`,'g'),'/');path=path.replace(new RegExp(`-${word}/`,'g'),'/');
-          });const kw=kwInput.value.trim().toLowerCase().replace(/\s+/g,'-');if(kw&&!path.includes(kw)&&path.split('/').length<=2){
-            path=path==='/'?`/${kw}`:`${path}-${kw}`;
-          }
-          const finalUrl=urlObj.origin+path;urlInput.value=finalUrl;urlInput.style.background='var(--gdi-success-light)';setTimeout(()=>urlInput.style.background='var(--gdi-surface)',500);analyzeUrl();GDI.showNotification('URL Optimized!',
-          'success');
-        }catch(e){
-          GDI.showNotification('Cannot optimize invalid URL','error');
-        }
-      },{variant:'primary',fullWidth:true}));
-      actionRow.appendChild(GDI.createButton('📋 Copy URL',()=>{
-        GDI.copyToClipboard(urlInput.value).then(()=>GDI.showNotification('Copied to clipboard!','success'));
-      },{variant:'secondary',fullWidth:true}));
-      content.appendChild(actionRow);
-      setTimeout(analyzeUrl,100);
-      GDI.createModal('Advanced URL Optimizer',content,{width:'650px'});
+      const{close}=coreModal('Currency Symbol Copier',content,{width:'600px'});
     }
     function toolGenerateTitles(){
       const content=GDI.createElement('div',{styles:{display:'flex',flexDirection:'column',height:'80vh',overflow:'hidden'}});
@@ -2521,7 +1887,7 @@ ${yourName}`;
       renderTitles();
       kwInput.addEventListener('input',GDI.debounce(renderTitles,400));
       brandInput.addEventListener('input',GDI.debounce(renderTitles,400));
-      GDI.createModal('SEO Title Generator',content,{width:'700px',maxWidth:'95vw'});
+      coreModal('SEO Title Generator',content,{width:'700px',maxWidth:'95vw'});
     }
     function toolCheckPublicationDate(){
       const PAGE_URL=location.href.split('#')[0];
@@ -3266,77 +2632,10 @@ ${yourName}`;
       render();
     }
     function toolTestMobileUsability(){
-      const content=GDI.createElement('div');
-      const url=window.location.href;
-      const viewport=document.querySelector('meta[name="viewport"]')?.getAttribute('content')||'';
-      const fontSize=window.getComputedStyle(document.body).fontSize;
-      const buttons=document.querySelectorAll('button, a, [role="button"], .btn');
-      const images=document.querySelectorAll('img');
-      let smallTapTargets=0;
-      let closeTapTargets=0;
-      buttons.forEach(btn=>{
-        const rect=btn.getBoundingClientRect();if(rect.width<44||rect.height<44)smallTapTargets++;
-      });
-      for(let i=0;i<buttons.length-1;i++){
-        const rect1=buttons[i].getBoundingClientRect();
-        const rect2=buttons[i+1]?.getBoundingClientRect();
-        if(rect2){
-          const distance=Math.sqrt(Math.pow(rect1 .x-rect2 .x,2)+Math.pow(rect1 .y-rect2 .y,2));
-          if(distance<32)closeTapTargets++;
-        }
-      }
-      let imagesWithoutDimensions=0;
-      images.forEach(img=>{
-        if(!img.width||!img.height)imagesWithoutDimensions++;
-      });
-      const bodyFontSize=parseFloat(fontSize);
-      const isFontReadable=bodyFontSize>=16;
-      const hasViewport=viewport.length>0;
-      const isViewportCorrect=viewport.includes('width=device-width')&&viewport.includes('initial-scale=1');
-      const hasHorizontalScroll=document.documentElement.scrollWidth>window.innerWidth;
-      let score=100;
-      if(!hasViewport)score-=20;
-      if(!isViewportCorrect)score-=10;
-      if(!isFontReadable)score-=10;
-      if(smallTapTargets>0)score-=Math.min(20,smallTapTargets*2);
-      if(closeTapTargets>0)score-=10;
-      if(hasHorizontalScroll)score-=15;
-      if(imagesWithoutDimensions>0)score-=Math.min(15,imagesWithoutDimensions*3);
-      score=Math.max(0,score);
-      const getScoreGrade=(s)=>{
-        if(s>=90)return'Excellent';
-        if(s>=70)return'Good';
-        if(s>=50)return'Fair';
-        return'Poor';
-      }
-      ;
-      content.appendChild(GDI.createToolHeader('📱 Mobile Usability Test',`Score: ${score}/100 - ${getScoreGrade(score)}`));
-      const scoreRow=GDI.createElement('div',{styles:{display:'flex',justifyContent:'center',marginBottom:'20px'},});
-      scoreRow.appendChild(GDI.createScoreRing(score,100));
-      content.appendChild(scoreRow);
-      content.appendChild(createStatGrid([{label:'Viewport',value:hasViewport?'✅':'❌',icon:'📱',color:hasViewport?window.DESIGN_TOKENS.colors.success:window.DESIGN_TOKENS.colors.error},{label:'Font Size',
-      value:`${bodyFontSize}px`,icon:'🔤',color:isFontReadable?window.DESIGN_TOKENS.colors.success:window.DESIGN_TOKENS.colors.warning},{label:'Small Taps',value:smallTapTargets,icon:'👆',
-      color:smallTapTargets===0?window.DESIGN_TOKENS.colors.success:window.DESIGN_TOKENS.colors.error},{label:'H-Scroll',value:hasHorizontalScroll?'❌':'✅',icon:'↔️',color:!hasHorizontalScroll?window.DESIGN_TOKENS.colors.success:window.DESIGN_TOKENS.colors.error},
-      ]));
-      const fixes=[];
-      if(!hasViewport)fixes.push('Add viewport meta tag');
-      if(!isViewportCorrect)fixes.push('Fix viewport configuration');
-      if(!isFontReadable)fixes.push('Increase body font size to at least 16px');
-      if(smallTapTargets>0)fixes.push(`Increase size of ${smallTapTargets} tap targets to 44×44px`);
-      if(closeTapTargets>0)fixes.push('Add more spacing between tap targets');
-      if(hasHorizontalScroll)fixes.push('Fix horizontal scrolling issue');
-      if(imagesWithoutDimensions>0)fixes.push('Add width/height to images to prevent layout shift');
-      if(fixes.length>0){
-        content.appendChild(GDI.createSection('⚠️ Priority Fixes',[GDI.createElement('ul',{styles:{margin:'0',paddingLeft:'20px',fontSize:DT.typography.sizes.base,color:'var(--gdi-text-secondary)',
-        lineHeight:'1.8'},html:fixes.map(f=>`<li>${f}</li>`).join(''),}),]));
-      }else{
-        content.appendChild(GDI.createSection('',[GDI.createElement('div',{styles:{padding:'20px',background:window.DESIGN_TOKENS.colors.successLight,borderRadius:window.DESIGN_TOKENS.radii.md,
-        textAlign:'center',color:'#166534',fontWeight:DT.typography.weights.semibold},text:'✅ No mobile usability issues detected! Great job!',}),]));
-      }
-      content.appendChild(GDI.createButton('🔍 Google Mobile-Friendly Test',()=>{
-        window.open(`https://search.google.com/test/mobile-friendly?url=${encodeURIComponent(url)}`,'_blank');
-      },{variant:'primary'}));
-      const{close}=GDI.createModal('Mobile Usability Test',content,{width:'600px'});
+      const viewport=document.querySelector('meta[name="viewport"]')?.content||'';const font=parseFloat(getComputedStyle(document.body).fontSize)||0;
+      const targets=[...document.querySelectorAll('a[href],button,[role="button"],input:not([type="hidden"]),select,textarea')].filter(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none';});
+      const small=targets.filter(e=>{const r=e.getBoundingClientRect();return r.width<44||r.height<44;});const imgs=[...document.querySelectorAll('img')],missing=imgs.filter(i=>!i.hasAttribute('width')||!i.hasAttribute('height'));const overflow=document.documentElement.scrollWidth>window.innerWidth+1;
+      const root=coreEl('div',null,'gdi-core-studio');root.append(coreNote(`Local heuristic check at the current ${window.innerWidth}px viewport. This is not a Google mobile usability verdict; resize your browser and rerun for mobile-width findings.`),coreStats([['Viewport width',window.innerWidth+'px','blue'],['Body font',font+'px','purple'],['Small targets',small.length,'amber'],['Images missing size',missing.length,'green']]),coreCard('Review checklist',...[[viewport?'Viewport declaration present':'Viewport declaration missing',!viewport],[viewport.includes('width=device-width')?'Device-width directive detected':'Device-width directive not detected',!viewport.includes('width=device-width')],[font>=16?'Body font at least 16px':'Body font below 16px; review readability',font<16],[overflow?'Horizontal overflow detected':'No horizontal overflow detected',overflow],[`${small.length} of ${targets.length} rendered interactive elements below 44 × 44px (heuristic; inline links may be exceptions).`,small.length>0],[`${missing.length} of ${imgs.length} images lack explicit width or height attributes. CSS may still reserve space.`,missing.length>0]].map(([t,r])=>coreEl('div',t,'cs-finding',{'data-review':r}))),coreRow(coreButton('Copy findings',()=>coreCopy([`Viewport: ${viewport||'Missing'}`,`Current width: ${window.innerWidth}`,`Body font: ${font}px`,`Small targets: ${small.length}/${targets.length}`,`Images missing width/height: ${missing.length}/${imgs.length}`,`Horizontal overflow: ${overflow}`].join('\n'))),coreButton('Open multi-device tester',()=>toolMultiDeviceTester(),true)));coreModal('Mobile Usability Inspector',root,{width:'800px'});
     }
     function toolGenerateAIMeta(){
       const content=GDI.createElement('div',{styles:{display:'flex',flexDirection:'column',height:'80vh',overflow:'hidden'}});
@@ -3416,7 +2715,7 @@ ${yourName}`;
           suggestionsWrap.appendChild(descSection);
         }
       }
-      GDI.createModal('AI Meta Tag Generator',content,{width:'800px'});
+      coreModal('AI Meta Tag Generator',content,{width:'800px'});
     }
     function toolGenerateAltText(){
       const content=GDI.createElement('div',{styles:{display:'flex',flexDirection:'column',height:'80vh',overflow:'hidden'}});
@@ -3558,7 +2857,7 @@ ${yourName}`;
       }
       kwInput.addEventListener('input',GDI.debounce(analyzeImages,400));
       analyzeImages();
-      GDI.createModal('AI Alt Text Generator',content,{width:'750px',maxWidth:'95vw'});
+      coreModal('AI Alt Text Generator',content,{width:'750px',maxWidth:'95vw'});
     }
     function toolGenerateAITopics(){
       const content=GDI.createElement('div');
@@ -3662,7 +2961,7 @@ ${yourName}`;
         }
       },{variant:'secondary'}));
       content.appendChild(actionBar);
-      const{close}=GDI.createModal('AI Topic Generator',content,{width:'800px'});
+      const{close}=coreModal('AI Topic Generator',content,{width:'800px'});
     }
     function toolFindLinkProspects(){
       const content=GDI.createElement('div',{styles:{display:'flex',flexDirection:'column',gap:'16px'}});
@@ -3759,7 +3058,7 @@ ${yourName}`;
       renderQueries();
       kwInput.addEventListener('input',GDI.debounce(renderQueries,300));
       tldSelect.select.addEventListener('change',renderQueries);
-      GDI.createModal('Link Prospect Finder',content,{width:'1000px',maxWidth:'95vw'});
+      coreModal('Link Prospect Finder',content,{width:'1000px',maxWidth:'95vw'});
     }
     function toolFindResourcePages(){
       const CURRENT_DOMAIN=location.hostname.replace(/^www\./i,'').toLowerCase();
@@ -6366,7 +5665,7 @@ ${yourName}`;
           'success');
         },{variant:'secondary'}));content.appendChild(btnRow);
       });
-      const{close}=GDI.createModal('SEO Audit Checklist',content,{width:'700px'});
+      const{close}=coreModal('SEO Audit Checklist',content,{width:'700px'});
     }
     function toolFindLocalCitations(){
       const CURRENT_DOMAIN=location.hostname.replace(/^www\./i,'').toLowerCase();
@@ -12522,7 +11821,7 @@ ${yourName}`;
         'success'));
       },{variant:'primary'}));
       content.appendChild(btnRow);
-      GDI.createModal(template.name,content,{width:'600px'});
+      coreModal(template.name,content,{width:'600px'});
     }
     function toolReportBuilder(){
       const content=GDI.createElement('div',{styles:{display:'flex',flexDirection:'column',height:'80vh',overflow:'hidden'}});
@@ -12664,7 +11963,7 @@ ${yourName}`;
       slidesBtn.style.flex='1';
       actionRow.append(pdfBtn,slidesBtn);
       content.appendChild(actionRow);
-      const{close:closeModal}=GDI.createModal('Universal Report Builder',content,{width:'850px',maxWidth:'95vw'});
+      const{close:closeModal}=coreModal('Universal Report Builder',content,{width:'850px',maxWidth:'95vw'});
     }
     function toolExportAgencyReport(clientData,agencySettings){
       const generateDynamicTable=(tableData)=>{
@@ -12857,37 +12156,13 @@ ${yourName}`;
           'success');
         },{variant:'secondary'}));content.appendChild(btnRow);
       });
-      const{close}=GDI.createModal('Link Building Checklist',content,{width:'700px'});
+      const{close}=coreModal('Link Building Checklist',content,{width:'700px'});
     }
     function toolCoreAuditsDashboard(){
-      const content=GDI.createElement('div');
-      const url=window.location.href;
-      const encodedUrl=encodeURIComponent(url);
-      const origin=window.location.origin;
-      const auditUrls=[{name:'🚀 PageSpeed Insights',url:`https://developers.google.com/speed/pagespeed/insights/?url=${encodedUrl}`},{name:'✨ Rich Results Test',url:`https://search.google.com/test/rich-results?url=${encodedUrl}`},
-      {name:'📋 Schema Validator',url:`https://validator.schema.org/#url=${encodedUrl}`},{name:'🤖 Robots.txt',url:`${origin}/robots.txt`},{name:'🗺️ Sitemap.xml',url:`${origin}/sitemap.xml`}];
-      content.appendChild(GDI.createToolHeader('⚡ 1-Click Core Audits','Open all essential technical SEO checks at once',window.DESIGN_TOKENS.colors.primaryGradient));
-      content.appendChild(GDI.createSection('🔗 Tools to Open',[GDI.createElement('div',{styles:{display:'grid',gap:'10px'},children:auditUrls.map(tool=>{
-        const card=GDI.createElement('div',{styles:{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'16px',background:'var(--gdi-surface)',border:`1px solid var(--gdi-border)`,
-        borderRadius:window.DESIGN_TOKENS.radii.md,cursor:'pointer',transition:`all ${DT.transitions.fast}`,},});card.addEventListener('click',()=>window.open(tool.url,'_blank'));card.addEventListener('mouseenter',
-        ()=>{
-          card.style.borderColor=window.DESIGN_TOKENS.colors.primary;card.style.transform='translateX(4px)';
-        });card.addEventListener('mouseleave',()=>{
-          card.style.borderColor='var(--gdi-border)';card.style.transform='translateX(0)';
-        });card.appendChild(GDI.createElement('span',{styles:{fontSize:DT.typography.sizes.md,fontWeight:DT.typography.weights.semibold,color:'var(--gdi-text-primary)',},text:tool.name,}));card.appendChild(GDI.createElement('span',
-        {styles:{color:window.DESIGN_TOKENS.colors.primary},text:'Open →',}));return card;
-      }),}),]));
-      const btnRow=GDI.createElement('div',{styles:{display:'flex',gap:'10px',marginTop:'16px'}});
-      btnRow.appendChild(GDI.createButton('🚀 Open All at Once',()=>{
-        auditUrls.forEach((tool,i)=>{
-          setTimeout(()=>window.open(tool.url,'_blank'),i*250);
-        });GDI.showNotification('Opening core audits...','success');
-      },{variant:'primary'}));
-      btnRow.appendChild(GDI.createButton('🔍 Deep Sitemap Search',()=>{
-        toolCheckSitemap();
-      },{variant:'secondary'}));
-      content.appendChild(btnRow);
-      const{close}=GDI.createModal('1-Click Core Audits',content,{width:'500px'});
+      const here=coreHttp(location.href)||coreHttp(document.baseURI);if(!here){GDI.showNotification('Open an HTTP or HTTPS webpage first.','warning');return;}
+      const q=encodeURIComponent(here.href),items=[['PageSpeed Insights','Performance and Core Web Vitals','https://pagespeed.web.dev/?url='+q],['Rich Results Test','Google structured data eligibility','https://search.google.com/test/rich-results?url='+q],['Schema Validator','Schema markup validation','https://validator.schema.org/#url='+q],['Robots.txt','View crawling directives',here.origin+'/robots.txt'],['Sitemap.xml','Open conventional sitemap path',here.origin+'/sitemap.xml']];
+      const root=coreEl('div',null,'gdi-core-studio'),rows=items.map(([name,desc,url])=>{const c=coreCheck(name,true);const link=coreEl('a','Open in new tab','',{href:url,target:'_blank',rel:'noopener noreferrer'});return {c,url,row:coreCard('',coreRow(c.wrap,link),coreNote(desc))};});
+      root.append(coreNote('Select the external checks you need. These tools receive the current page URL; no checks run until you open them.'),coreEl('div',here.href,'cs-output'),...rows.map(r=>r.row),coreRow(coreButton('Open selected checks',()=>{let opened=0;for(const r of rows.filter(r=>r.c.el.checked)){const w=window.open(r.url,'_blank');if(w){try{w.opener=null;}catch{}opened++;}}GDI.showNotification(opened?`Opened ${opened} tabs. Browser may block additional tabs.`:'No tabs opened. Select checks or allow popups.',opened?'info':'warning');},true),coreButton('Deep sitemap search',()=>toolCheckSitemap())));coreModal('Core Audit Center',root,{width:'860px'});
     }
     function toolDatabaseImporter(){
       window.open(chrome.runtime.getURL('database.html'),'_blank');

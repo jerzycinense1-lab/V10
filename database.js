@@ -152,32 +152,12 @@
 
   // ==================== STORAGE BACKUP ====================
   const StorageBackup = {
-    createSnapshot(reason = 'auto') {
-      chrome.storage.local.get(['linktoolDB', 'approvedSites', 'outreachedSites', 'closedDeals', 'pbnBlacklist'], (res) => {
-        const snapshot = {
-          timestamp: new Date().toISOString(),
-          reason: reason,
-          data: res
-        };
-        chrome.storage.local.set({ gdi_last_backup: snapshot }, () => {
-          console.log(`🛡️ Database Auto-Snapshot created (${reason})`);
-        });
-      });
-    },
-
-    restoreLastSnapshot() {
-      chrome.storage.local.get(['gdi_last_backup'], (res) => {
-        if (!res.gdi_last_backup) {
-          Toast.show('No backup snapshot found.', 'warning');
-          return;
-        }
-        if (confirm(`Restore database backup from ${new Date(res.gdi_last_backup.timestamp).toLocaleString()}?`)) {
-          chrome.storage.local.set(res.gdi_last_backup.data, () => {
-            DataLoader.loadAll();
-            Toast.show('✅ Database restored from backup!', 'success');
-          });
-        }
-      });
+    async createSnapshot(reason = 'auto') {
+      try {
+        const snapshot = await window.CRMEngine.snapshot(reason);
+        await chrome.storage.local.set({ gdi_last_backup: {timestamp:snapshot.date,reason,data:snapshot.legacy} });
+        return true;
+      } catch (e) { Toast.show('Backup failed. Operation cancelled.', 'error'); return false; }
     }
   };
 
@@ -203,9 +183,11 @@
         const res = await fetch(`https://dns.google/resolve?name=${domain}&type=MX`);
         const data = await res.json();
         
-        if (!data.Answer || data.Answer.length === 0) {
-          return `❌ ${cleanEmail}`; // Dead Domain / No Mail Server
-        }
+        if (!res.ok || ![0,3].includes(data.Status)) return `❓ ${cleanEmail}`;
+        if (data.Status===3) return `❌ ${cleanEmail}`;
+        const mx=(data.Answer||[]).filter(x=>x.type===15);
+        if (!mx.length) return `❓ ${cleanEmail}`;
+        if (mx.every(x=>/^0\s+\.$/.test(x.data))) return `❌ ${cleanEmail}`;
         
         // Categorize Valid Emails
         if (this.freeDomains.includes(domain)) {
@@ -226,22 +208,15 @@
     if (typeof text !== 'string') return '';
     const div = document.createElement('div');
     div.textContent = text;
-    return div.innerHTML;
+    return div.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
 
-  function cleanDomain(raw) {
-    return raw.trim().toLowerCase()
-      .replace(/"/g, '')
-      .replace(/^https?:\/\//, '')
-      .replace(/^www\./, '')
-      .split('/')[0]
-      .split('?')[0];
-  }
+  function cleanDomain(raw) { return window.CRMEngine.domain(raw); }
 
   function formatDisplayPrice(price) {
     if (!price || price === '-') return '-';
-    const num = parseFloat(String(price).replace(/[^0-9.]/g, ''));
-    return isNaN(num) ? price : '$' + price;
+    const raw=String(price).trim();
+    return /^\d+(?:\.\d+)?$/.test(raw) ? '$'+raw : raw;
   }
 
   function matchesAdvancedQuery(entry, query, tab) {
@@ -393,62 +368,9 @@
   // ==================== DATA LOADING & SANITIZATION ====================
   const DataLoader = {
     sanitizeDatabase(callback) {
-      chrome.storage.local.get(['approvedSites', 'outreachedSites', 'closedDeals', 'pbnBlacklist'], (res) => {
-        let changed = false;
-        
-        const pbnSet = new Set();
-        const pbnClean = [];
-        (res.pbnBlacklist || []).forEach(item => {
-            const obj = typeof item === 'string' ? { domain: item, date: 'Legacy' } : item;
-            const d = cleanDomain(obj.domain);
-            if(d && !pbnSet.has(d)) { pbnSet.add(d); obj.domain = d; pbnClean.push(obj); }
-            else changed = true;
-        });
-
-        const closedSet = new Set();
-        const closedClean = [];
-        (res.closedDeals || []).forEach(item => {
-            const d = cleanDomain(item.domain || '');
-            if(d && !closedSet.has(d)) { closedSet.add(d); item.domain = d; closedClean.push(item); }
-            else changed = true;
-        });
-
-        const outreachedSet = new Set();
-        const outreachedClean = [];
-        (res.outreachedSites || []).forEach(item => {
-            const d = cleanDomain(item.domain);
-            if(d && !outreachedSet.has(d)) {
-                outreachedSet.add(d);
-                item.domain = d;
-                outreachedClean.push(item);
-            } else changed = true;
-        });
-
-        const approvedSet = new Set();
-        const approvedClean = [];
-        (res.approvedSites || []).forEach(item => {
-            const d = cleanDomain(item.domain);
-            if(d && !pbnSet.has(d) && !closedSet.has(d) && !outreachedSet.has(d) && !approvedSet.has(d)) {
-                approvedSet.add(d);
-                item.domain = d;
-                approvedClean.push(item);
-            } else changed = true;
-        });
-
-        if (changed) {
-            console.log('🧹 Sanitize Engine ran. Legacy duplicates scrubbed.');
-            chrome.storage.local.set({
-                pbnBlacklist: pbnClean,
-                closedDeals: closedClean,
-                outreachedSites: outreachedClean,
-                approvedSites: approvedClean
-            }, () => {
-                if(callback) callback();
-            });
-        } else {
-            if(callback) callback();
-        }
-      });
+      // Never silently delete historical or overlapping records. The workspace index
+      // groups normalized domains without changing original data.
+      if (callback) callback();
     },
 
     loadAll() {
@@ -538,6 +460,8 @@
     },
 
     renderView(tab) {
+      if (document.getElementById('crmWorkspace') && !document.getElementById('crmWorkspace').hidden) return;
+      if (State.activeTab !== tab) State.selectedRows.clear();
       State.activeTab = tab;
       const viewId = VIEW_MAP[tab];
       if (!viewId) return;
@@ -579,7 +503,7 @@
       const isSorted = config.field === field;
       const cellClass = isSorted ? `sorted sorted-${config.direction}` : '';
       
-      return `<th class="${cellClass}" data-sort-tab="${tab}" data-sort-field="${field}">
+      return `<th class="${cellClass}" data-sort-tab="${tab}" data-sort-field="${field}" tabindex="0" scope="col" aria-sort="${isSorted ? (config.direction === 'asc' ? 'ascending' : 'descending') : 'none'}" title="Sort by ${label}">
         ${label} ${this.getSortIcon(tab, field)}
       </th>`;
     },
@@ -784,6 +708,7 @@
           <th style="width: 40px;"><input type="checkbox" id="selectAllApproved" class="custom-checkbox"></th>
           ${this.createSortableHeader('Domain', 'domain', 'approved')}
           ${this.createSortableHeader('Emails Found', 'emails', 'approved')}
+          ${this.createSortableHeader('Date added', 'date', 'approved')}
           ${this.createSortableHeader('Status', 'status', 'approved')}
           <th style="width: 10%;">Actions</th>
         `;
@@ -802,7 +727,7 @@
       }
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:40px;color:var(--text-muted);">
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-muted);">
           <div class="empty-state-icon">✅</div>
           <h2>No approved targets</h2>
           <p>Add domains to start tracking outreach targets.</p>
@@ -845,11 +770,7 @@
           domainLink.rel = 'noopener';
           domainLink.className = 'domain-link';
           domainLink.textContent = entry.domain;
-          const domainMeta = document.createElement('div');
-          domainMeta.className = 'domain-meta';
-          domainMeta.innerHTML = `<span>📅 ${escapeHtml(entry.date || 'Unknown')}</span>`;
           domainCell.appendChild(domainLink);
-          domainCell.appendChild(domainMeta);
           tdDomain.appendChild(domainCell);
           tr.appendChild(tdDomain);
           
@@ -873,6 +794,7 @@
           tdEmails.appendChild(emailsEditable);
           tr.appendChild(tdEmails);
           
+          const tdDate=document.createElement('td');tdDate.textContent=entry.date||'—';tr.appendChild(tdDate);
           // Status
           const tdStatus = document.createElement('td');
           const statusSpan = document.createElement('span');
@@ -919,7 +841,7 @@
         filtered = filtered.filter(e => matchesAdvancedQuery(e, search, 'outreached'));
       }
 
-      filtered = this.sortApproved(filtered);
+      filtered = this.sortApproved(filtered, 'outreached');
 
       const totalPages = Math.ceil(filtered.length / State.rowsPerPage) || 1;
       let page = State.currentPages.outreached;
@@ -1040,8 +962,8 @@
           const tdDate = document.createElement('td');
           tdDate.style.cssText = 'font-size:12px;color:var(--text-secondary);';
           tdDate.innerHTML = isStale 
-            ? `<span style="color:var(--error); font-weight:bold;">⚠️ ${entry.date} (${daysSinceSent}d ago)</span>` 
-            : entry.date || '-';
+            ? `<span style="color:var(--error); font-weight:bold;">⚠️ ${escapeHtml(String(entry.date))} (${daysSinceSent}d ago)</span>` 
+            : escapeHtml(String(entry.date || '-'));
           tr.appendChild(tdDate);
           
           // Status
@@ -1298,7 +1220,7 @@
       if (thead) {
         thead.innerHTML = `
           <th style="width: 40px;"><input type="checkbox" id="selectAllPBN" class="custom-checkbox"></th>
-          ${this.createSortableHeader('Toxic Domain', 'domain', 'pbn')}
+          ${this.createSortableHeader('Blocked Domain', 'domain', 'pbn')}
           ${this.createSortableHeader('Date Flagged', 'date', 'pbn')}
           <th style="width: 10%;">Actions</th>
         `;
@@ -1320,7 +1242,7 @@
         tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:40px;color:var(--text-muted);">
           <div class="empty-state-icon">🛡️</div>
           <h2>Blacklist is clean</h2>
-          <p>No toxic PBN sites flagged yet.</p>
+          <p>No blocked domains or PBN sites flagged yet.</p>
         </td></tr>`;
       } else {
         tbody.innerHTML = '';
@@ -1360,6 +1282,13 @@
           domainLink.className = 'domain-link';
           domainLink.textContent = entry.domain;
           domainCell.appendChild(domainLink);
+          if (entry.source === 'spreadsheet-pass') {
+            const reason = document.createElement('small');
+            reason.style.cssText = 'display:block;color:var(--text-secondary);font-size:11px;';
+            reason.textContent = 'Imported Pass';
+            reason.title = entry.reason || 'Imported Status: Pass';
+            domainCell.appendChild(reason);
+          }
           tdDomain.appendChild(domainCell);
           tr.appendChild(tdDomain);
           
@@ -1410,8 +1339,8 @@
       });
     },
 
-    sortApproved(data) {
-      const { field, direction } = State.sortConfig.approved;
+    sortApproved(data, tab = 'approved') {
+      const { field, direction } = State.sortConfig[tab];
       return [...data].sort((a, b) => {
         let valA, valB;
         switch (field) {
@@ -1589,7 +1518,7 @@
 
       const items = this.getMenuItems(State.activeTab, domain, index);
       menu.innerHTML = items.map(item => `
-        <div class="action-menu-item ${item.danger ? 'danger' : ''}" data-action="${item.action}" data-domain="${item.domain || ''}" data-index="${item.index || ''}">
+        <div class="action-menu-item ${item.danger ? 'danger' : ''}" data-action="${item.action}" data-domain="${escapeHtml(item.domain || '')}" data-index="${item.index ?? ''}">
           ${item.icon} ${item.label}
         </div>
       `).join('');
@@ -1855,7 +1784,7 @@
           templateWrapper.style.cssText = 'flex:1; min-width:150px;';
           templateWrapper.innerHTML = `<label style="display:block; font-size:12px; font-weight:bold; color:var(--text-secondary); margin-bottom:6px;">📄 Outreach Template</label>
             <select id="gm-template" style="${selectStyle}">
-                ${Object.entries(allTemplates).map(([id, t]) => `<option value="${id}">${escapeHtml(t.name)}</option>`).join('')}
+                ${Object.entries(allTemplates).map(([id, t]) => `<option value="${escapeHtml(id)}">${escapeHtml(t.name)}</option>`).join('')}
             </select>`;
           
           settingsRow.append(personaWrapper, templateWrapper);
@@ -2023,7 +1952,7 @@
               });
             });
 
-            if (!hasWarnings) Toast.show(`✅ Verification complete!`, 'success');
+            if (!hasWarnings) Toast.show(`✅ Domain DNS check complete (mailbox not verified)!`, 'success');
             else Toast.show(`Verification complete (with warnings)`, 'warning');
           });
         }
@@ -2050,7 +1979,7 @@
       const origText = btn.innerHTML;
       btn.disabled = true;
 
-      StorageBackup.createSnapshot('Pre-BulkVerify');
+      if (!await StorageBackup.createSnapshot('Pre-BulkVerify')) { btn.disabled=false; return; }
 
       let completed = 0;
       const CONCURRENCY_LIMIT = 5; // Verifies 5 domains simultaneously
@@ -2162,7 +2091,7 @@
           <div>
             <label style="display:block; font-size:12px; font-weight:bold; color:var(--text-secondary); margin-bottom:6px;">📄 Outreach Template</label>
             <select id="bgm-template" style="${selectStyle}">
-                ${Object.entries(allTemplates).map(([id, t]) => `<option value="${id}">${escapeHtml(t.name)}</option>`).join('')}
+                ${Object.entries(allTemplates).map(([id, t]) => `<option value="${escapeHtml(id)}">${escapeHtml(t.name)}</option>`).join('')}
             </select>
           </div>
           ${isApproved ? `
@@ -2271,9 +2200,10 @@
       });
     },
 
-    bulkTransferOutreach() {
+    async bulkTransferOutreach() {
       if (State.selectedRows.size === 0) return;
       if (!confirm(`Move ${State.selectedRows.size} selected sites to Outreached?`)) return;
+      if (!await StorageBackup.createSnapshot('Pre-BulkTransfer')) return;
 
       chrome.storage.local.get(['approvedSites', 'outreachedSites'], (res) => {
         let approved = res.approvedSites || [];
@@ -2301,7 +2231,7 @@
         });
 
         if (movedCount > 0) {
-          StorageBackup.createSnapshot('Pre-BulkTransfer');
+
           chrome.storage.local.set({ approvedSites: approved, outreachedSites: outreached }, () => {
             State.selectedRows.clear();
             DataLoader.loadApproved();
@@ -2351,11 +2281,11 @@
       });
     },
 
-    bulkDelete() {
+    async bulkDelete() {
       if (State.selectedRows.size === 0) return;
       if (!confirm(`Delete ${State.selectedRows.size} selected items? This cannot be undone.`)) return;
 
-      StorageBackup.createSnapshot('Pre-BulkDelete');
+      if (!await StorageBackup.createSnapshot('Pre-BulkDelete')) return;
 
       const tab = State.activeTab;
       const selected = Array.from(State.selectedRows);
@@ -2536,12 +2466,17 @@
       DataLoader.renderView(tab);
     });
 
+    document.addEventListener('keydown', e => {
+      if (!['Enter',' '].includes(e.key)) return;
+      const th=e.target.closest('th[data-sort-tab][data-sort-field]');
+      if (!th) return;
+      e.preventDefault(); const {sortTab,sortField}=th.dataset; th.click();
+      document.querySelector(`th[data-sort-tab="${sortTab}"][data-sort-field="${sortField}"]`)?.focus();
+    });
+
     // Tab navigation
     document.querySelectorAll('.nav-tab').forEach(tab => {
-      tab.addEventListener('click', () => DataLoader.renderView(tab.dataset.tab));
-    });
-    document.querySelectorAll('.stat-tile[data-tab]').forEach(tile => {
-      tile.addEventListener('click', () => DataLoader.renderView(tile.dataset.tab));
+      tab.addEventListener('click', () => { State.filters[tab.dataset.tab].search = ''; State.selectedRows.clear(); DataLoader.renderView(tab.dataset.tab); });
     });
 
     // Global search
@@ -2598,25 +2533,7 @@
       }
     });
 
-    // Import zone
-    const importZoneDB = document.getElementById('importZoneDB');
-    if (importZoneDB) {
-      importZoneDB.addEventListener('click', () => document.getElementById('fileInputDB')?.click());
-      importZoneDB.addEventListener('dragover', (e) => { e.preventDefault(); importZoneDB.classList.add('dragover'); });
-      importZoneDB.addEventListener('dragleave', () => importZoneDB.classList.remove('dragover'));
-      importZoneDB.addEventListener('drop', (e) => {
-        e.preventDefault(); importZoneDB.classList.remove('dragover');
-        const file = e.dataTransfer.files[0];
-        if (file) {
-          const dt = new DataTransfer(); dt.items.add(file);
-          document.getElementById('fileInputDB').files = dt.files;
-        }
-      });
-    }
-
     // Import buttons
-    document.getElementById('fileInputDB')?.addEventListener('change', processMasterDBImport);
-    document.getElementById('btnProcessDB')?.addEventListener('click', processMasterDBImport);
     document.getElementById('btnProcessApproved')?.addEventListener('click', processApprovedImport);
     document.getElementById('btnProcessOutreached')?.addEventListener('click', processOutreachedImport);
     document.getElementById('btnProcessClosed')?.addEventListener('click', processClosedImport);
@@ -2626,26 +2543,16 @@
     document.getElementById('btnSelectAll')?.addEventListener('click', selectAllRows);
     document.getElementById('btnDeselectAll')?.addEventListener('click', deselectAllRows);
     document.getElementById('btnRefreshData')?.addEventListener('click', () => { State.selectedRows.clear(); DataLoader.loadAll(); Toast.show('🔄 Data refreshed', 'info'); });
-    document.getElementById('btnWipeData')?.addEventListener('click', wipeAllData);
     document.getElementById('btnBulkDelete')?.addEventListener('click', () => ActionHandler.bulkDelete());
     document.getElementById('btnBulkClear')?.addEventListener('click', deselectAllRows);
     document.getElementById('btnBulkExport')?.addEventListener('click', exportSelected);
 
     // Export & Action buttons
-    document.getElementById('btnExportAll')?.addEventListener('click', () => exportCSV(State.activeTab));
     document.getElementById('btnExportCSV')?.addEventListener('click', () => exportCSV('db'));
     document.getElementById('btnExportApproved')?.addEventListener('click', () => exportCSV('approved'));
     document.getElementById('btnExportOutreached')?.addEventListener('click', () => exportCSV('outreached'));
     document.getElementById('btnExportClosed')?.addEventListener('click', () => exportCSV('closedDeals'));
     document.getElementById('btnExportPBN')?.addEventListener('click', exportPBNTxt);
-    document.getElementById('btnImportFile')?.addEventListener('click', () => document.getElementById('fileInputDB')?.click());
-    document.getElementById('btnQuickAdd')?.addEventListener('click', () => {
-      document.getElementById('textInputDB')?.focus();
-      document.getElementById('textInputDB')?.scrollIntoView({ behavior: 'smooth' });
-    });
-    
-    // Backup UI listener
-    document.getElementById('btnRestoreBackup')?.addEventListener('click', () => StorageBackup.restoreLastSnapshot());
     
     // Auto-Scrape Emails Listener
     document.getElementById('btnAutoScrapeEmails')?.addEventListener('click', autoScrapeEmails);
@@ -2655,7 +2562,7 @@
       chrome.storage.onChanged.addListener((changes, area) => {
         if (area !== 'local') return;
         const needsRefresh = ['linktoolDB', 'approvedSites', 'outreachedSites', 'closedDeals', 'pbnBlacklist'].some(key => changes[key]);
-        if (needsRefresh) DataLoader.loadAll();
+        if (needsRefresh) { State.selectedRows.clear(); DataLoader.loadAll(); }
       });
     }
 
@@ -2663,65 +2570,6 @@
   }
 
   // ==================== IMPORT FUNCTIONS ====================
-  function processMasterDBImport() {
-    const file = document.getElementById('fileInputDB')?.files?.[0];
-    const text = document.getElementById('textInputDB')?.value?.trim();
-    if (!file && !text) { Toast.show('Please upload a file or paste data.', 'warning'); return; }
-
-    StorageBackup.createSnapshot('Pre-Import MasterDB');
-
-    const btn = document.getElementById('btnProcessDB');
-    if (btn) { btn.textContent = '⏳ Processing...'; btn.disabled = true; }
-
-    const processText = (rawText) => {
-      const lines = rawText.replace(/\r\n/g, '\n').split('\n').filter(line => line.trim());
-      if (lines.length === 0) { Toast.show('No data found.', 'error'); resetBtn(); return; }
-
-      const separator = rawText.includes('\t') ? '\t' : ',';
-      const headers = lines[0].split(separator).map(h => h.trim().toLowerCase().replace(/"/g, ''));
-      let dIdx = 0, pIdx = 1, cIdx = 2, dtIdx = 3;
-      if (headers.some(h => h.includes('domain') || h.includes('price'))) {
-        dIdx = headers.findIndex(h => h.includes('domain') || h.includes('url') || h.includes('website'));
-        pIdx = headers.findIndex(h => h.includes('price') || h.includes('cost') || h.includes('$'));
-        cIdx = headers.findIndex(h => h.includes('client') || h.includes('used'));
-        dtIdx = headers.findIndex(h => h.includes('date') || h.includes('month'));
-        if (dIdx === -1) dIdx = 0; if (pIdx === -1) pIdx = 1; if (cIdx === -1) cIdx = 2; if (dtIdx === -1) dtIdx = 3;
-        lines.shift();
-      }
-
-      chrome.storage.local.get(['linktoolDB'], (res) => {
-        const db = res.linktoolDB || {};
-        let newCount = 0, updateCount = 0;
-        lines.forEach(line => {
-          const parts = parseCSVLine(line, separator);
-          const domain = cleanDomain(parts[dIdx] || '');
-          const price = (parts[pIdx] || '').trim().replace(/"/g, '');
-          const client = (parts[cIdx] || '').trim().replace(/"/g, '');
-          const date = (parts[dtIdx] || '').trim().replace(/"/g, '');
-          if (!domain || !domain.includes('.')) return;
-          const entry = [price || '-', client || '-', date || new Date().toISOString().split('T')[0]];
-          if (!db[domain]) { db[domain] = [entry]; newCount++; }
-          else if (!db[domain].some(e => e[0] === price && e[2] === date)) { db[domain].unshift(entry); updateCount++; }
-        });
-        chrome.storage.local.set({ linktoolDB: db }, () => {
-          document.getElementById('fileInputDB').value = '';
-          document.getElementById('textInputDB').value = '';
-          resetBtn();
-          State.currentPages.db = 1;
-          // Apply sanitization after import before loading
-          DataLoader.sanitizeDatabase(() => {
-             DataLoader.loadMasterDB();
-             Toast.show(`✅ New: ${newCount} | Updated: ${updateCount}`, 'success');
-          });
-        });
-      });
-    };
-
-    if (file) { const reader = new FileReader(); reader.onload = (e) => processText(e.target.result); reader.readAsText(file); }
-    else processText(text);
-
-    function resetBtn() { const b = document.getElementById('btnProcessDB'); if (b) { b.textContent = '💾 Process Data'; b.disabled = false; } }
-  }
 
   function parseCSVLine(line, separator) {
     if (separator !== ',') return line.split('\t');
@@ -2735,11 +2583,11 @@
     return parts;
   }
 
-  function processApprovedImport() {
+  async function processApprovedImport() {
     const text = document.getElementById('textInputApproved')?.value?.trim();
     if (!text) { Toast.show('Please paste data first.', 'warning'); return; }
 
-    StorageBackup.createSnapshot('Pre-Import Approved');
+    if (!await StorageBackup.createSnapshot('Pre-Import Approved')) return;
 
     const lines = text.split('\n').filter(l => l.trim());
     chrome.storage.local.get(['approvedSites', 'pbnBlacklist', 'outreachedSites', 'closedDeals', 'linktoolDB'], (res) => {
@@ -2783,11 +2631,11 @@
     });
   }
 
-  function processOutreachedImport() {
+  async function processOutreachedImport() {
     const text = document.getElementById('textInputOutreached')?.value?.trim();
     if (!text) { Toast.show('Please paste data first.', 'warning'); return; }
 
-    StorageBackup.createSnapshot('Pre-Import Outreached');
+    if (!await StorageBackup.createSnapshot('Pre-Import Outreached')) return;
 
     const lines = text.split('\n').filter(l => l.trim());
     chrome.storage.local.get(['outreachedSites', 'approvedSites'], (res) => {
@@ -2821,11 +2669,11 @@
     });
   }
 
-  function processClosedImport() {
+  async function processClosedImport() {
     const text = document.getElementById('textInputClosed')?.value?.trim();
     if (!text) { Toast.show('Please paste data first.', 'warning'); return; }
 
-    StorageBackup.createSnapshot('Pre-Import Deals');
+    if (!await StorageBackup.createSnapshot('Pre-Import Deals')) return;
 
     const lines = text.split('\n').filter(l => l.trim());
     chrome.storage.local.get(['closedDeals', 'approvedSites', 'outreachedSites'], (res) => {
@@ -2837,7 +2685,8 @@
         const parts = line.includes('\t') ? line.split('\t') : line.split(/ {2,}|,(?=(?:[^"]*"[^"]*")*[^"]*$)/);
         if (parts.length >= 2) {
           const domain = cleanDomain(parts[1] || '');
-          list.push({ category: (parts[0] || '').trim(), domain: domain, contact: (parts[2] || '').trim(), price: (parts[3] || '').trim().replace(/[^0-9.]/g, ''), dummyEmail: (parts[4] || '').trim() });
+          if (!domain) return;
+          list.push({ id: crypto.randomUUID(), category: (parts[0] || '').trim(), domain: domain, contact: (parts[2] || '').trim(), price: (parts[3] || '').trim().replace(/[^0-9.]/g, ''), dummyEmail: (parts[4] || '').trim() });
           added++;
           
           // Clean up from earlier pipeline stages
@@ -2862,11 +2711,11 @@
     });
   }
 
-  function processPBNImport() {
+  async function processPBNImport() {
     const text = document.getElementById('textInputPBN')?.value?.trim();
     if (!text) { Toast.show('Please paste data first.', 'warning'); return; }
 
-    StorageBackup.createSnapshot('Pre-Import PBN');
+    if (!await StorageBackup.createSnapshot('Pre-Import PBN')) return;
 
     const domains = text.split(/[\s,]+/).map(d => cleanDomain(d)).filter(d => d && d.includes('.'));
     if (domains.length === 0) { Toast.show('No valid domains found.', 'error'); return; }
@@ -2895,21 +2744,28 @@
   }
 
   // ==================== EXPORT FUNCTIONS ====================
+  function csvValue(value) {
+    let text=String(value??'');
+    if (/^[\s]*[=+@-]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text) && text !== '-') text="'"+text;
+    return text.replace(/"/g,'""');
+  }
   function exportCSV(tab) {
     let csv = '', filename = '';
     const date = new Date().toISOString().split('T')[0];
     switch (tab) {
-      case 'db': csv = 'Domain,Price,Client,Date,History Count\n' + State.dbEntries.map(e => `"${e.domain}","${e.latestPrice}","${e.latestClient}","${e.latestDate}","${e.historyCount}"`).join('\n'); filename = `master-db-${date}.csv`; break;
-      case 'approved': csv = 'Domain,Emails,Status,Date\n' + State.approvedEntries.map(e => `"${e.domain}","${e.emails || ''}","${e.status}","${e.date || ''}"`).join('\n'); filename = `approved-sites-${date}.csv`; break;
-      case 'outreached': csv = 'Domain,Email Contacted,Date Sent,Status\n' + State.outreachedEntries.map(e => `"${e.domain}","${e.emails || ''}","${e.date || ''}","${e.status}"`).join('\n'); filename = `outreached-${date}.csv`; break;
-      case 'closedDeals': csv = 'Category,Domain,Contact,Price,Dummy Email\n' + State.closedDealEntries.map(e => `"${e.category || ''}","${e.domain || ''}","${e.contact || ''}","${e.price || ''}","${e.dummyEmail || ''}"`).join('\n'); filename = `closed-deals-${date}.csv`; break;
-      case 'pbn': csv = 'Domain,Date Flagged\n' + State.pbnEntries.map(e => `"${e.domain}","${e.date || ''}"`).join('\n'); filename = `pbn-blacklist-${date}.csv`; break;
+      case 'db': csv = 'Domain,Price,Client,Date,History Count\n' + State.dbEntries.map(e => `"${csvValue(e.domain)}","${csvValue(e.latestPrice)}","${csvValue(e.latestClient)}","${csvValue(e.latestDate)}","${csvValue(e.historyCount)}"`).join('\n'); filename = `master-db-${date}.csv`; break;
+      case 'approved': csv = 'Domain,Emails,Status,Date\n' + State.approvedEntries.map(e => `"${csvValue(e.domain)}","${csvValue(e.emails || '')}","${csvValue(e.status)}","${csvValue(e.date || '')}"`).join('\n'); filename = `approved-sites-${date}.csv`; break;
+      case 'outreached': csv = 'Domain,Email Contacted,Date Sent,Status\n' + State.outreachedEntries.map(e => `"${csvValue(e.domain)}","${csvValue(e.emails || '')}","${csvValue(e.date || '')}","${csvValue(e.status)}"`).join('\n'); filename = `outreached-${date}.csv`; break;
+      case 'closedDeals': csv = 'Category,Domain,Contact,Price,Dummy Email\n' + State.closedDealEntries.map(e => `"${csvValue(e.category || '')}","${csvValue(e.domain || '')}","${csvValue(e.contact || '')}","${csvValue(e.price || '')}","${csvValue(e.dummyEmail || '')}"`).join('\n'); filename = `closed-deals-${date}.csv`; break;
+      case 'pbn': csv = 'Domain,Date Flagged\n' + State.pbnEntries.map(e => `"${csvValue(e.domain)}","${csvValue(e.date || '')}"`).join('\n'); filename = `pbn-blacklist-${date}.csv`; break;
     }
     downloadFile(csv, filename, 'text/csv;charset=utf-8');
     Toast.show('✅ Exported!', 'success');
   }
 
   function exportPBNTxt() {
+    const passCount = State.pbnEntries.filter(e => e.source === 'spreadsheet-pass').length;
+    if (passCount && !confirm(`${passCount} entries were imported as Pass, not necessarily confirmed toxic backlinks. Include these in the disavow file only if you have reviewed them. Export all blocked domains?`)) return;
     let txt = '# SearchWorks PBN Blacklist Export\n# Exported: ' + new Date().toISOString().split('T')[0] + '\n\n';
     State.pbnEntries.forEach(e => { txt += `# Flagged: ${e.date}\ndomain:${e.domain}\n\n`; });
     downloadFile(txt, `pbn-disavow-${new Date().toISOString().split('T')[0]}.txt`, 'text/plain');
@@ -2931,32 +2787,32 @@
       case 'db': {
         const items = State.dbEntries.filter(e => selected.includes(e.domain));
         csv = 'Domain,Price,Client,Date,History Count\n' +
-          items.map(e => `"${e.domain}","${e.latestPrice}","${e.latestClient}","${e.latestDate}","${e.historyCount}"`).join('\n');
+          items.map(e => `"${csvValue(e.domain)}","${csvValue(e.latestPrice)}","${csvValue(e.latestClient)}","${csvValue(e.latestDate)}","${csvValue(e.historyCount)}"`).join('\n');
         break;
       }
       case 'approved': {
         const items = State.approvedEntries.filter(e => selected.includes(e.domain));
         csv = 'Domain,Emails,Status,Date\n' +
-          items.map(e => `"${e.domain}","${e.emails || ''}","${e.status}","${e.date || ''}"`).join('\n');
+          items.map(e => `"${csvValue(e.domain)}","${csvValue(e.emails || '')}","${csvValue(e.status)}","${csvValue(e.date || '')}"`).join('\n');
         break;
       }
       case 'outreached': {
         const items = State.outreachedEntries.filter(e => selected.includes(e.domain));
         csv = 'Domain,Email Contacted,Date Sent,Status\n' +
-          items.map(e => `"${e.domain}","${e.emails || ''}","${e.date || ''}","${e.status}"`).join('\n');
+          items.map(e => `"${csvValue(e.domain)}","${csvValue(e.emails || '')}","${csvValue(e.date || '')}","${csvValue(e.status)}"`).join('\n');
         break;
       }
       case 'closedDeals': {
         const selectedIndices = selected.map(k => parseInt(k.replace('closed-', '')));
         const items = State.closedDealEntries.filter((_, idx) => selectedIndices.includes(idx));
         csv = 'Category,Domain,Contact,Price,Dummy Email\n' +
-          items.map(e => `"${e.category || ''}","${e.domain || ''}","${e.contact || ''}","${e.price || ''}","${e.dummyEmail || ''}"`).join('\n');
+          items.map(e => `"${csvValue(e.category || '')}","${csvValue(e.domain || '')}","${csvValue(e.contact || '')}","${csvValue(e.price || '')}","${csvValue(e.dummyEmail || '')}"`).join('\n');
         break;
       }
       case 'pbn': {
         const items = State.pbnEntries.filter(e => selected.includes(e.domain));
         csv = 'Domain,Date Flagged\n' +
-          items.map(e => `"${e.domain}","${e.date || ''}"`).join('\n');
+          items.map(e => `"${csvValue(e.domain)}","${csvValue(e.date || '')}"`).join('\n');
         break;
       }
     }
@@ -2982,19 +2838,6 @@
     Renderer.updateBulkActionBar();
   }
 
-  function wipeAllData() {
-    if (!confirm('⚠️ This will permanently delete ALL database records. Are you SURE?')) return;
-    if (!confirm('This action CANNOT be undone. Continue?')) return;
-    
-    StorageBackup.createSnapshot('Pre-Wipe');
-
-    chrome.storage.local.remove(['linktoolDB', 'approvedSites', 'outreachedSites', 'closedDeals', 'pbnBlacklist'], () => {
-      State.dbEntries = []; State.approvedEntries = []; State.outreachedEntries = [];
-      State.closedDealEntries = []; State.pbnEntries = []; State.selectedRows.clear();
-      DataLoader.loadAll();
-      Toast.show('🗑️ All database records wiped', 'error');
-    });
-  }
 
   // ==================== START ====================
   if (document.readyState === 'loading') {

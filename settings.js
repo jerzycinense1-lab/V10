@@ -1,667 +1,81 @@
-// V10/settings.js
+'use strict';
+(() => {
+const $=id=>document.getElementById(id), clone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x)), eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const settingsIcons={expand:'<path d="M14 3h7v7m0-7-7 7M10 21H3v-7m0 7 7-7"/>',logo:'<path d="M4 18V9m5 9V5m5 13v-6m5 6V3"/><path d="M3 21h18"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',list:'<path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/>',star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-3-5.5 3 1-6.2L3 9.6l6.2-.9z"/>',moon:'<path d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="m10 2 4 0 1 3 3 1 3-1 1 4-2 2v3l2 2-2 4-3-1-3 1-1 2h-4l-1-3-3-1-3 1-1-4 2-2v-3L1 9l2-4 3 1 3-1z"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a17 17 0 0 1 0 18 17 17 0 0 1 0-18Z"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',file:'<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/>',scan:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M7 12h10"/>',image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="2"/><path d="m3 17 6-6 4 4 3-3 5 5"/>',external:'<path d="M14 3h7v7m0-7L10 14M10 3H3v18h18v-7"/>',book:'<path d="M12 5C9 3 5 3 2 4v16c4-1 7-1 10 1 3-2 6-2 10-1V4c-3-1-7-1-10 1Zm0 0v16"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',x:'<path d="m6 6 12 12M18 6 6 18"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',database:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/>',link:'<path d="m10 13 4-4m-6 7-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m2 1 2-2a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(1 0)"/>',chart:'<path d="M3 3v18h18M7 16l5-6 4 3 5-8"/>',key:'<circle cx="8" cy="9" r="5"/><path d="m12 13 8 8m-4-4 3-3"/>',wrench:'<path d="M15 3a6 6 0 0 0-7 8L3 16a3 3 0 0 0 4 4l5-5a6 6 0 0 0 8-7l-4 4-4-4Z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',chevron:'<path d="m9 5 7 7-7 7"/>',check:'<path d="m4 12 5 5L20 6"/>'};
 
-const THEME_PRESETS = {
-  royal: { primary: '#2563EB', accent: '#F59E0B' },
-  emerald: { primary: '#10B981', accent: '#34D399' },
-  amber: { primary: '#D97706', accent: '#FBBF24' },
-  amethyst: { primary: '#8B5CF6', accent: '#A78BFA' },
-  cyber: { primary: '#FF007F', accent: '#00FFFF' },
-  ruby: { primary: '#E11D48', accent: '#FDA4AF' },
-  ocean: { primary: '#0891B2', accent: '#22D3EE' },
-  forest: { primary: '#166534', accent: '#4ADE80' },
-  midnight: { primary: '#312E81', accent: '#818CF8' },
-  sunset: { primary: '#F97316', accent: '#FDE047' }
-};
-
-// Hardcoded Master Directory of all Tools to display in Module Manager
-const MASTER_TOOLS_DIRECTORY = [
-  {id: 'https://task-tracker.searchworks.ph/', name: '📋 Task Tracker (App)'},
-  {id: 'https://gdi-profiler.searchworks.ph/dashboard', name: '📊 GDI Profiler (App)'},
-  {id: 'https://link-tool.searchworks.ph/dashboard', name: '🔗 Link Tool (App)'},
-  {id: 'https://pbn-buster.searchworks.ph/', name: '🛡️ PBN Buster (App)'},
-  {id: 'auto-prospect-scraper', name: '🤖 Auto Prospect Scraper'},
-  {id: 'guestpost', name: '✍️ Guest Post Pages'},
-  {id: 'blogs', name: '📰 Find Blog Page'},
-  {id: 'link-prospects', name: '🎯 Link Prospect Finder'},
-  {id: 'resource-pages', name: '📚 Resource Page Finder'},
-  {id: 'searchoperators', name: '🔤 Search Operators'},
-  {id: 'bulk-google-domains', name: '🌐 Deep SERP Scraper'},
-  {id: 'metrics', name: '🎯 All Metrics'},
-  {id: 'authority', name: '💪 Authority Score'},
-  {id: 'spamscore', name: '⚠️ Spam Score'},
-  {id: 'domainrating', name: '📊 Domain Rating'},
-  {id: 'traffic', name: '📈 Organic Traffic'},
-  {id: 'advanced-text-compare', name: '✨ 🔍 Advanced Text Compare'},
-  {id: 'email-extract', name: '📧 Email Extractor'},
-  {id: 'social-extract', name: '📱 Social Media Finder'},
-  {id: 'contact-form', name: '📝 Contact Form Auto-Filler'},
-  {id: 'email-outreach', name: '📧 Initial Pitch Templates'},
-  {id: 'nego', name: '💬 Price Negotiation Templates'},
-  {id: 'article-followup', name: '📞 1st Follow-up'},
-  {id: 'second-followup', name: '📞 2nd Follow-up'},
-  {id: 'final-notice', name: '⚠️ Final Notice'},
-  {id: 'declined', name: '🙏 Declined / Ask for Referrals'},
-  {id: 'generate-topics', name: '💡 Pitch Topic Generator'},
-  {id: 'social-scheduler', name: '🗓️ Social Post Scheduler'},
-  {id: 'title-generator', name: '📝 SEO Title Generator'},
-  {id: 'html-cleaner', name: '🧹 HTML Cleaner'},
-  {id: 'auto-featured-image', name: '✨ Auto Featured Image'},
-  {id: 'inline-article-images', name: '🖼️ Auto H2 Images'},
-  {id: 'send-article', name: '📤 Submit Article'},
-  {id: 'send-quick-article', name: '⚡ Submit Quick Article'},
-  {id: 'cancel', name: '❌ Withdraw Submission'},
-  {id: 'link-building-checklist', name: '📋 SOP Process Checklist'},
-  {id: 'keyword-rank-tracker', name: '🎯 Keyword Rank Tracker'},
-  {id: 'highlight-dofollow', name: '✅ Highlight Do-Follow'},
-  {id: 'remove-highlights', name: '🗑️ Remove Highlights'},
-  {id: 'advance-payment', name: '💵 Request Advance'},
-  {id: 'payment-paypal', name: '📬 Request Payment'},
-  {id: 'payment-gcash', name: '📱 Request Payment'},
-  {id: 'send-invoice', name: '📄 Send Invoice'},
-  {id: 'bulk-currency', name: '💱 Bulk Currency Converter'},
-  {id: 'currency-copier', name: '💰 Currency Symbol Copier'},
-  {id: 'bulk-url', name: '📂 Bulk URL Opener'},
-  {id: 'urlslug', name: '🔗 URL Slug Generator'},
-  {id: 'whatsapp-link', name: '💬 WhatsApp Link'},
-  {id: 'copy-url', name: '📋 Copy URL'},
-  {id: 'copy-domain', name: '🌐 Copy Domain'},
-  {id: 'scroll', name: '⬇️ Scroll to Bottom'},
-  {id: 'nextpage', name: '➡️ Go to Next Page'},
-  {id: 'core-audits', name: '⚡ 1-Click Core Audits'},
-  {id: 'linkextract', name: '🔗 Advanced Link Extractor'},
-  {id: 'domainextract', name: '🌐 Outbound Domain Extractor'},
-  {id: 'wayback', name: '📜 Wayback Machine'},
-  {id: 'whois', name: '🔎 WHOIS Lookup'},
-  {id: 'pingdom', name: '⚡ Pingdom Speed Test'},
-  {id: 'mobile-usability', name: '📱 Mobile Usability Test'},
-  {id: 'amp', name: '📱 AMP Test'},
-  {id: 'hreflang-generator', name: '🌐 Hreflang Generator'},
-  {id: 'url-optimizer', name: '🔗 URL Optimizer'},
-  {id: 'broken-links', name: '🚨 Broken Link Checker'},
-  {id: 'audit-checklist', name: '📋 Manual Audit Checklist'},
-  {id: 'site-structure', name: '✨ 🏗️ Site Structure Visualizer'},
-  {id: 'report-builder', name: '📄 Client Report Builder'},
-  {id: 'pubdate-checker', name: '📅 Check Publication Date'},
-  
-  {id: 'image-creator', name: '🎨 Design Studio'},
-  {id: 'image-resizer', name: '📐 Image Resizer'},
-  {id: 'image-cropper', name: '✂️ Smart Cropper'},
-  {id: 'image-filters', name: '🪄 Image Filters'},
-  {id: 'image-watermark', name: '©️ Watermark Engine'},
-  {id: 'image-converter', name: '🔄 Image Converter'},
-  {id: 'image-optimizer', name: '⚡ WebP Optimizer'},
-  {id: 'image-exif', name: '🕵️ EXIF Stripper'},
-  {id: 'image-base64', name: '💻 Base64 Encoder'},
-  {id: 'image-analyzer', name: '🔍 On-Page Image Audit'},
-  {id: 'image-sources', name: '📷 Free Image Sources'},
-  
-  {id: 'alt-generator', name: '🤖 AI Alt Text Generator'},
-  {id: 'image-downloader', name: '⬇️ Bulk Image Downloader'},
-  {id: 'image-ocr', name: '👁️ Image OCR Extractor Pro'},
-  {id: 'extract-colors', name: '🎨 Color Theme Extractor'},
-  {id: 'extract-fonts', name: '🔤 Typography Inspector'},
-  {id: 'multi-device', name: '📱 Multi-Device Emulator'},
-  {id: 'social-preview', name: '📱 Social Card Preview'},
-  {id: 'maps-scraper', name: '✨ 🗺️ Google Maps Scraper'},
-  {id: 'citation-finder', name: '📋 Local Citation Finder'},
-  {id: 'local-keyword-finder', name: '📍 Local Keyword Finder'},
-  {id: 'ai-meta-generator', name: '🏷️ AI Meta Generator'},
-  {id: 'password-manager', name: '🔐 Password Vault'},
-  {id: 'database-importer', name: '🗄️ Update Database Memory'},
-  {id: 'cloudBackupBtn', name: '☁️ Cloud Backup to Sheets'},
-  {id: 'full-page-capture', name: '📸 Full Page Screenshot'},
-  {id: 'clear-site-data', name: '🧹 Clear Site Data'}
-];
-
-document.addEventListener('DOMContentLoaded', async () => {
-  await loadData();
-  applyTheme();
-  setupNavigation();
-  setupEventListeners();
-  setupPresetListeners();
+Object.assign(settingsIcons,{
+ palette:'<circle cx="12" cy="12" r="9"/><path d="M21 12c0 2-2 3-4 3h-2a2 2 0 0 0-2 2c0 1 .5 2-1 3"/><circle cx="7.5" cy="10" r=".8"/><circle cx="11" cy="6.5" r=".8"/><circle cx="16" cy="8" r=".8"/>',
+ panel:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/>',users:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M17 5a3 3 0 0 1 0 6m1 3a5 5 0 0 1 3 5"/>',
+ widget:'<rect x="3" y="4" width="18" height="16" rx="2"/><rect x="12" y="11" width="6" height="6" rx="1"/>',sliders:'<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="var(--surface)"/><circle cx="16" cy="12" r="2" fill="var(--surface)"/><circle cx="10" cy="18" r="2" fill="var(--surface)"/>',plug:'<path d="M9 3v5m6-5v5M7 8h10v4a5 5 0 0 1-10 0V8m5 9v4"/>',
+ shield:'<path d="m12 3 8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6z"/><path d="m8 12 3 3 5-6"/>',type:'<path d="M4 5h16M12 5v14M8 19h8M4 5v3m16-3v3"/>',keyboard:'<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M6 10h1m3 0h1m3 0h1m3 0h1M6 14h1m3 0h1m3 0h1m3 0h1M8 16h8"/>',wallet:'<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 8h15M21 12h-6v5h6m-3-2h.1"/>',filter:'<path d="M3 4h18l-7 8v7l-4 2v-9z"/>',save:'<path d="M4 3h14l3 3v15H3V3zM7 3v7h10V3M7 21v-7h10v7"/>',
+ undo:'<path d="M9 5 3 11l6 6M3 11h12a6 6 0 0 1 6 6v2"/>',trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',plus:'<path d="M12 5v14M5 12h14"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>',upload:'<path d="M12 16V4m-5 5 5-5 5 5M4 17v4h16v-4"/>',up:'<path d="m5 15 7-7 7 7"/>',down:'<path d="m5 9 7 7 7-7"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',eyeoff:'<path d="m3 3 18 18M10 5h2c6 0 10 7 10 7a18 18 0 0 1-4 4M6 6a20 20 0 0 0-4 6s4 7 10 7l3-.5"/>',sparkles:'<path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/>',refresh:'<path d="M20 7v5h-5M4 17v-5h5M5 8a8 8 0 0 1 14-2l1 6M4 12l1 6a8 8 0 0 0 14-2"/>'
 });
-
-async function loadData() {
-  return new Promise((resolve) => {
-    chrome.storage.sync.get({
-      // Profile
-      userName: 'Jonathan Harris', userEmail: 'jonathn.p.harris@gmail.com',
-      userPhone: '9928524796', userLinkedin: 'https://linkedin.com/in/jonathan-harris',
-      personas: [],
-      // Payments
-      defaultCurrency: 'USD', defaultAmount: '50',
-      // UI & Appearance
-      darkMode: false, themePrimary: '#2563EB', themeAccent: '#F59E0B', themePreset: 'royal',
-      uiFont: 'sans', uiDensity: 'comfortable', uiOpacity: 100, uiBlur: 12, uiAnimations: 'standard',
-      enableSounds: false, notifDuration: 3500,
-      
-      // New: Modules & Shortcuts
-      disabledTools: [],
-      customShortcuts: { search: '/', templates: 't', settings: 's', darkMode: 'd' },
-
-      // Widget
-      enableWidget: false, widgetPosition: 'top', widgetScale: '1.0', widgetOpacity: 100, 
-      widgetSmartHide: false, widgetAutoExpand: true, widgetRole: 'auto', widgetBlacklist: '',
-      // Automation & Defaults
-      defaultAiEngine: 'gemini', defaultScraper: 'scraperapi',
-      globalBlacklist: 'wikipedia.org\namazon.com\nfacebook.com\ntwitter.com\ninstagram.com\nlinkedin.com\nyoutube.com\npinterest.com\nreddit.com\nquora.com',
-      // APIs
-      ocrApiKey: 'helloworld', claudeApiKey: '', firecrawlApiKey: '', scraperApiKey: '', 
-      zenrowsApiKey: '', scrapingbeeApiKey: '', sheetsWebhookUrl: '', slidesWebhookUrl: '', customApis: []
-    }, (settings) => {
-
-      if (!settings.personas || settings.personas.length === 0) {
-        settings.personas = [{
-          name: settings.userName || 'Jonathan Harris',
-          email: settings.userEmail || 'jonathn.p.harris@gmail.com',
-          phone: settings.userPhone || '9928524796',
-          linkedin: settings.userLinkedin || 'https://linkedin.com/in/jonathan-harris',
-          isActive: true
-        }];
-      }
-
-      renderPersonas(settings.personas);
-      renderModules(settings.disabledTools);
-
-      // Load Custom Shortcuts
-      document.getElementById('shortcutSearch').value = settings.customShortcuts.search;
-      document.getElementById('shortcutTemplates').value = settings.customShortcuts.templates;
-      document.getElementById('shortcutSettings').value = settings.customShortcuts.settings;
-      document.getElementById('shortcutDarkMode').value = settings.customShortcuts.darkMode;
-
-      const fields = [
-        'defaultCurrency', 'defaultAmount', 'themePrimary', 'themeAccent', 
-        'uiFont', 'uiDensity', 'uiAnimations', 'widgetPosition', 'widgetScale', 'widgetRole', 'widgetBlacklist',
-        'defaultAiEngine', 'defaultScraper', 'globalBlacklist',
-        'ocrApiKey', 'claudeApiKey', 'firecrawlApiKey', 'scraperApiKey', 'zenrowsApiKey', 'scrapingbeeApiKey', 
-        'sheetsWebhookUrl', 'slidesWebhookUrl'
-      ];
-      
-      fields.forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = settings[id];
-      });
-
-      ['uiOpacity', 'uiBlur', 'widgetOpacity'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = settings[id];
-      });
-      document.getElementById('opacityVal').textContent = `${settings.uiOpacity}%`;
-      document.getElementById('blurVal').textContent = `${settings.uiBlur}px`;
-      document.getElementById('widgetOpacityVal').textContent = `${settings.widgetOpacity}%`;
-      
-      document.getElementById('notifDuration').value = settings.notifDuration;
-      document.getElementById('notifDurationVal').textContent = (settings.notifDuration / 1000) + 's';
-
-      ['darkMode', 'enableWidget', 'widgetAutoExpand', 'widgetSmartHide', 'enableSounds'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.checked = settings[id];
-      });
-
-      document.querySelectorAll('.preset-card').forEach(card => {
-        card.classList.toggle('active', card.dataset.preset === settings.themePreset);
-      });
-
-      renderCustomApis(settings.customApis);
-      updateWidgetVisibility();
-      resolve();
-    });
-  });
+const sectionIcons={appearance:'palette',popup:'panel',tools:'grid',profile:'users',widget:'widget',automation:'sliders',api:'plug',data:'shield'};
+function settingsIcon(name,boxed=false){const span=document.createElement('span');span.className='settings-icon'+(boxed?' icon-tile':'');span.dataset.tone=name;span.setAttribute('aria-hidden','true');span.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">${settingsIcons[name]||settingsIcons.wrench}</svg>`;return span;}
+function displayLabel(v){return String(v||'').replace(/^[^\p{L}\p{N}]+/u,'');}
+function settingsToolIcon(t){if(/^https?:\/\//i.test(t.id))return 'external';if(/password/.test(t.id))return 'key';if(/database|backup/.test(t.id))return 'database';if(/image|capture|ocr/.test(t.id))return 'image';if(/email|contact|followup|payment|nego|invoice/.test(t.id))return 'mail';if(/link|url|domain|dofollow/.test(t.id))return 'link';if(/metric|traffic|rank|density|authority|score|report/.test(t.id))return 'chart';if(/audit|analy|schema|headings/.test(t.id))return 'scan';if(/prospect|search|finder/.test(t.id))return 'target';return 'wrench';}
+const fields=SETTINGS_FIELDS, keys=Object.keys(fields), secretKeys=keys.filter(k=>fields[k].kind==='password'), appearanceKeys=['themePrimary','themeAccent','darkMode','uiFont','uiDensity','uiOpacity','uiBlur','uiAnimations','enableSounds','notifDuration','notificationPosition'];
+const shortcutDefaults={search:'/',templates:'t',settings:'s',darkMode:'d'};
+const extraDefaults={themePreset:'royal',disabledTools:[],favorites:[],customShortcuts:shortcutDefaults,settingsAppearancePresets:[],personas:[],customApis:[]};
+const defaults={...Object.fromEntries(keys.map(k=>[k,fields[k].default])),...extraDefaults};
+const preferenceKeys=[...keys.filter(k=>!secretKeys.includes(k)),'themePreset','disabledTools','favorites','customShortcuts','settingsAppearancePresets'];
+const storageKeys=[...Object.keys(defaults),'userName','userEmail','userPhone','userLinkedin'];
+let raw={},baseline={},draft={},ready=false,busy=false,active='appearance',noticeTimer,externalChanged=false,refreshPending=false,refreshId=0;
+const toolMap=new Map(SETTINGS_TOOLS.map(t=>[t.id,t]));
+const listStrings=v=>Array.isArray(v)?[...new Set(v.filter(x=>typeof x==='string'&&x.length<=500))]:[];
+function cleanField(k,v){const f=fields[k];if(f.kind==='checkbox')return typeof v==='boolean'?v:f.default;if(f.kind==='color')return /^#[\da-f]{6}$/i.test(v)?v:f.default;if(f.kind==='select')return f.options.includes(v)?v:f.default;if(f.kind==='range'||f.kind==='number'){if(v===''||v===null||typeof v==='boolean')return f.default;const n=Number(v);if(!Number.isFinite(n))return f.default;const clamped=Math.max(f.min,Math.min(f.max,n));return f.kind==='number'?String(clamped):Math.round(clamped);}return typeof v==='string'?v.slice(0,30000):f.default;}
+function cleanShortcuts(v){return Object.fromEntries(Object.entries(shortcutDefaults).map(([k,d])=>[k,typeof v?.[k]==='string'&&/^[\x21-\x7e]$/.test(v[k])?v[k].toLowerCase():d]));}
+function cleanPresets(v){return Array.isArray(v)?v.slice(0,8).filter(x=>x&&typeof x.name==='string'&&x.name.trim()&&x.values&&typeof x.values==='object').map(x=>({name:x.name.trim().slice(0,40),values:Object.fromEntries(appearanceKeys.map(k=>[k,cleanField(k,x.values[k])]))})):[];}
+function cleanList(v,kind){if(!Array.isArray(v))return [];return v.filter(x=>x&&typeof x==='object').map(x=>kind==='personas'?{name:String(x.name??''),email:String(x.email??''),phone:String(x.phone??''),linkedin:String(x.linkedin??''),isActive:x.isActive===true}:{name:String(x.name??''),url:String(x.url??''),key:String(x.key??'')});}
+function normalize(v){const s={};for(const k of keys)s[k]=cleanField(k,v[k]??defaults[k]);for(const k of ['favorites','disabledTools'])s[k]=listStrings(v[k]);s.customShortcuts=cleanShortcuts(v.customShortcuts);s.settingsAppearancePresets=cleanPresets(v.settingsAppearancePresets);s.themePreset=Object.hasOwn(THEME_PRESETS,v.themePreset)?v.themePreset:(v.themePreset==='custom'?'custom':'royal');s.personas=cleanList(v.personas,'personas');if(!s.personas.length&&[v.userName,v.userEmail,v.userPhone,v.userLinkedin].some(Boolean))s.personas=[{name:v.userName||'',email:v.userEmail||'',phone:v.userPhone||'',linkedin:v.userLinkedin||'',isActive:true}];if(s.personas.length){let i=s.personas.findIndex(x=>x.isActive);if(i<0)i=0;s.personas.forEach((x,j)=>x.isActive=j===i);}s.customApis=cleanList(v.customApis,'apis');return s;}
+function storage(area,method,arg){return new Promise((resolve,reject)=>{try{chrome.storage[area][method](arg,result=>{const err=chrome.runtime.lastError;if(err)reject(new Error(err.message));else resolve(result);});}catch(e){reject(e);}});}
+// Rebase clean fields to the latest committed values, preserving dirty drafts.
+async function refreshCommitted(){
+  if(!ready||busy){refreshPending=true;return;}
+  const id=++refreshId;refreshPending=false;
+  try{
+    const current=await storage('sync','get',storageKeys);
+    if(id!==refreshId)return;if(busy){refreshPending=true;return;}
+    const next=normalize(current), oldDraft=clone(draft), oldBaseline=clone(baseline), oldRaw=clone(raw);
+    const edited=new Set(Object.keys(draft).filter(k=>!eq(draft[k],baseline[k])&&!eq(draft[k],next[k])));
+    raw=clone(current);baseline=clone(next);draft=clone(next);
+    for(const k of edited){draft[k]=oldDraft[k];baseline[k]=oldBaseline[k];if(Object.hasOwn(oldRaw,k))raw[k]=oldRaw[k];else delete raw[k];}
+    if(edited.has('personas'))for(const k of ['userName','userEmail','userPhone','userLinkedin']){if(Object.hasOwn(oldRaw,k))raw[k]=oldRaw[k];else delete raw[k];}
+    externalChanged=[...edited].some(k=>!eq(next[k],oldBaseline[k]));
+    // Do not rebuild focused forms for a change that did not affect the visible draft.
+    if(!eq(oldDraft,draft))render();else updateStatus();
+  }catch(e){notify('Could not refresh saved settings: '+e.message,true);}
 }
-
-function setupNavigation() {
-  const navBtns = document.querySelectorAll('.settings-nav-btn');
-  const panels = document.querySelectorAll('.settings-panel');
-
-  navBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      navBtns.forEach(b => b.classList.remove('active'));
-      panels.forEach(p => p.classList.remove('active'));
-      
-      btn.classList.add('active');
-      document.getElementById(btn.dataset.target).classList.add('active');
-    });
-  });
-}
-
-function setupPresetListeners() {
-  const cards = document.querySelectorAll('.preset-card');
-  const primaryInput = document.getElementById('themePrimary');
-  const accentInput = document.getElementById('themeAccent');
-
-  cards.forEach(card => {
-    card.addEventListener('click', () => {
-      cards.forEach(c => c.classList.remove('active'));
-      card.classList.add('active');
-
-      const presetName = card.dataset.preset;
-      if (presetName !== 'custom' && THEME_PRESETS[presetName]) {
-        primaryInput.value = THEME_PRESETS[presetName].primary;
-        accentInput.value = THEME_PRESETS[presetName].accent;
-        applyTheme();
-      }
-    });
-  });
-}
-
-function setupEventListeners() {
-  document.getElementById('saveBtn').addEventListener('click', saveSettings);
-  document.getElementById('closeBtn').addEventListener('click', () => window.close());
-  document.getElementById('enableWidget').addEventListener('change', updateWidgetVisibility);
-
-  document.getElementById('addPersonaBtn').addEventListener('click', () => {
-    const currentPersonas = getPersonasFromDOM();
-    currentPersonas.push({ name: '', email: '', phone: '', linkedin: '', isActive: currentPersonas.length === 0 });
-    renderPersonas(currentPersonas);
-  });
-
-  document.getElementById('uiOpacity').addEventListener('input', (e) => {
-    document.getElementById('opacityVal').textContent = `${e.target.value}%`;
-    applyTheme();
-  });
-  document.getElementById('uiBlur').addEventListener('input', (e) => {
-    document.getElementById('blurVal').textContent = `${e.target.value}px`;
-    applyTheme();
-  });
-  document.getElementById('widgetOpacity').addEventListener('input', (e) => {
-    document.getElementById('widgetOpacityVal').textContent = `${e.target.value}%`;
-  });
-  document.getElementById('notifDuration').addEventListener('input', (e) => {
-    document.getElementById('notifDurationVal').textContent = (e.target.value / 1000) + 's';
-  });
-
-  ['uiFont', 'uiDensity', 'uiAnimations', 'darkMode', 'themePrimary', 'themeAccent'].forEach(id => {
-    document.getElementById(id).addEventListener('change', () => {
-      if (id === 'themePrimary' || id === 'themeAccent') {
-        document.querySelectorAll('.preset-card').forEach(c => c.classList.remove('active'));
-        document.querySelector('.preset-card[data-preset="custom"]').classList.add('active');
-      }
-      applyTheme();
-    });
-  });
-
-  document.getElementById('addCustomApiBtn').addEventListener('click', () => {
-    const currentApis = getCustomApisFromDOM();
-    currentApis.push({ name: '', url: '', key: '' });
-    renderCustomApis(currentApis);
-  });
-
-  document.getElementById('clearCacheBtn').addEventListener('click', () => {
-    if (confirm('Wipe cached runtime memory logs?')) {
-      chrome.storage.local.clear(() => showNotification('Extension local cache purged.', 'success'));
-    }
-  });
-
-  document.getElementById('resetSettings').addEventListener('click', () => {
-    if (confirm('🚨 Run complete factory purge? All configurations will revert back to defaults.')) {
-      chrome.storage.sync.clear(() => window.location.reload());
-    }
-  });
-
-  document.getElementById('exportSettings').addEventListener('click', () => {
-    chrome.storage.sync.get(null, (syncData) => {
-      chrome.storage.local.get(null, (localData) => {
-        const payload = { system: 'SEO_TOOLS_PRO', sync: syncData, local: localData, created: new Date().toISOString() };
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url; a.download = `seo-tools-workspace-engine.json`; a.click(); URL.revokeObjectURL(url);
-      });
-    });
-  });
-
-  document.getElementById('importSettings').addEventListener('click', () => {
-    const input = document.createElement('input');
-    input.type = 'file'; input.accept = '.json';
-    input.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const r = new FileReader();
-      r.onload = (ev) => {
-        try {
-          const res = JSON.parse(ev.target.result);
-          if (res.sync && res.local) {
-            chrome.storage.sync.set(res.sync, () => {
-              chrome.storage.local.set(res.local, () => window.location.reload());
-            });
-          }
-        } catch (err) { alert('Archived profile payload corrupted.'); }
-      };
-      r.readAsText(file);
-    });
-    input.click();
-  });
-}
-
-function saveSettings() {
-  const btn = document.getElementById('saveBtn');
-  btn.textContent = '⏳ Committing...';
-  btn.disabled = true;
-
-  const activePresetCard = document.querySelector('.preset-card.active');
-  const themePreset = activePresetCard ? activePresetCard.dataset.preset : 'custom';
-
-  const personas = getPersonasFromDOM();
-  let activeP = personas.find(p => p.isActive);
-  if (!activeP && personas.length > 0) {
-    personas[0].isActive = true;
-    activeP = personas[0];
-  }
-
-  // Grab unchecked modules to be hidden
-  const disabledTools = [];
-  document.querySelectorAll('.tool-toggle').forEach(checkbox => {
-      if (!checkbox.checked) disabledTools.push(checkbox.dataset.id);
-  });
-
-  const customShortcuts = {
-      search: document.getElementById('shortcutSearch').value || '/',
-      templates: document.getElementById('shortcutTemplates').value || 't',
-      settings: document.getElementById('shortcutSettings').value || 's',
-      darkMode: document.getElementById('shortcutDarkMode').value || 'd'
-  };
-
-  const payload = {
-    userName: activeP ? activeP.name : '',
-    userEmail: activeP ? activeP.email : '',
-    userPhone: activeP ? activeP.phone : '',
-    userLinkedin: activeP ? activeP.linkedin : '',
-    personas: personas,
-
-    disabledTools: disabledTools,
-    customShortcuts: customShortcuts,
-
-    defaultCurrency: document.getElementById('defaultCurrency').value,
-    defaultAmount: document.getElementById('defaultAmount').value,
-    darkMode: document.getElementById('darkMode').checked,
-    themePrimary: document.getElementById('themePrimary').value,
-    themeAccent: document.getElementById('themeAccent').value,
-    themePreset: themePreset,
-    uiFont: document.getElementById('uiFont').value,
-    uiDensity: document.getElementById('uiDensity').value,
-    uiOpacity: parseInt(document.getElementById('uiOpacity').value, 10),
-    uiBlur: parseInt(document.getElementById('uiBlur').value, 10),
-    uiAnimations: document.getElementById('uiAnimations').value,
-    
-    enableSounds: document.getElementById('enableSounds').checked,
-    notifDuration: parseInt(document.getElementById('notifDuration').value, 10),
-    
-    enableWidget: document.getElementById('enableWidget').checked,
-    widgetPosition: document.getElementById('widgetPosition').value,
-    widgetScale: document.getElementById('widgetScale').value,
-    widgetOpacity: parseInt(document.getElementById('widgetOpacity').value, 10),
-    widgetSmartHide: document.getElementById('widgetSmartHide').checked,
-    widgetAutoExpand: document.getElementById('widgetAutoExpand').checked,
-    widgetRole: document.getElementById('widgetRole').value,
-    widgetBlacklist: document.getElementById('widgetBlacklist').value.trim(),
-
-    defaultAiEngine: document.getElementById('defaultAiEngine').value,
-    defaultScraper: document.getElementById('defaultScraper').value,
-    globalBlacklist: document.getElementById('globalBlacklist').value.trim(),
-
-    ocrApiKey: document.getElementById('ocrApiKey').value.trim(),
-    claudeApiKey: document.getElementById('claudeApiKey').value.trim(),
-    firecrawlApiKey: document.getElementById('firecrawlApiKey').value.trim(),
-    scraperApiKey: document.getElementById('scraperApiKey').value.trim(), 
-    zenrowsApiKey: document.getElementById('zenrowsApiKey').value.trim(), 
-    scrapingbeeApiKey: document.getElementById('scrapingbeeApiKey').value.trim(), 
-    sheetsWebhookUrl: document.getElementById('sheetsWebhookUrl').value.trim(),
-    slidesWebhookUrl: document.getElementById('slidesWebhookUrl').value.trim(),
-    customApis: getCustomApisFromDOM()
-  };
-
-  chrome.storage.sync.set(payload, () => {
-    btn.textContent = 'Commit Changes to Sync Storage';
-    btn.disabled = false;
-    
-    const status = document.getElementById('saveStatus');
-    status.style.display = 'flex';
-    setTimeout(() => status.style.display = 'none', 3500);
-    showNotification('System environment variables flushed and saved!', 'success');
-  });
-}
-
-function updateWidgetVisibility() {
-  const isEnabled = document.getElementById('enableWidget').checked;
-  document.getElementById('widgetSettingsGroup').style.display = isEnabled ? 'block' : 'none';
-}
-
-function adjustColor(hex, amt) {
-  hex = hex.replace('#', '');
-  if (hex.length === 3) hex = hex.split('').map(c=>c+c).join('');
-  let r = parseInt(hex.substring(0,2), 16) + amt;
-  let g = parseInt(hex.substring(2,4), 16) + amt;
-  let b = parseInt(hex.substring(4,6), 16) + amt;
-  r = Math.max(0, Math.min(255, r));
-  g = Math.max(0, Math.min(255, g));
-  b = Math.max(0, Math.min(255, b));
-  return '#' + [r,g,b].map(x => x.toString(16).padStart(2,'0')).join('');
-}
-
-function hexToRgba(hex, a) {
-  hex = hex.replace('#', '');
-  if (hex.length === 3) hex = hex.split('').map(c=>c+c).join('');
-  return `rgba(${parseInt(hex.substring(0,2), 16)}, ${parseInt(hex.substring(2,4), 16)}, ${parseInt(hex.substring(4,6), 16)}, ${a})`;
-}
-
-function applyTheme() {
-  const isDark = document.getElementById('darkMode').checked;
-  const primary = document.getElementById('themePrimary').value;
-  const accent = document.getElementById('themeAccent').value;
-  
-  const font = document.getElementById('uiFont').value;
-  const density = document.getElementById('uiDensity').value;
-  const opacity = document.getElementById('uiOpacity').value / 100;
-  const blur = document.getElementById('uiBlur').value;
-  const animations = document.getElementById('uiAnimations').value;
-
-  if (isDark) document.body.classList.add('dark-mode');
-  else document.body.classList.remove('dark-mode');
-
-  let style = document.getElementById('settings-theme-override');
-  if (!style) {
-    style = document.createElement('style');
-    style.id = 'settings-theme-override';
-    document.head.appendChild(style);
-  }
-
-  const fontStacks = {
-    sans: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-    mono: "'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', monospace",
-    serif: 'Georgia, Cambria, "Times New Roman", Times, serif',
-    rounded: "ui-rounded, 'SF Pro Rounded', system-ui, sans-serif"
-  };
-
-  const animationDurations = {
-    standard: '300ms cubic-bezier(0.34, 1.56, 0.64, 1)',
-    fast: '140ms linear',
-    none: '0ms linear'
-  };
-
-  const densityPaddings = {
-    comfortable: { padding: '12px 14px', margin: '20px' },
-    compact: { padding: '8px 12px', margin: '12px' },
-    spacious: { padding: '16px 20px', margin: '28px' }
-  };
-
-  const pLight = hexToRgba(primary, 0.15);
-  const pDark = adjustColor(primary, -40);
-  const aLight = hexToRgba(accent, 0.15);
-  const aDark = adjustColor(accent, -40);
-
-  style.textContent = `
-    :root {
-      --primary: ${primary} !important; 
-      --primary-light: ${pLight} !important;
-      --primary-dark: ${pDark} !important;
-      --primary-gradient: linear-gradient(135deg, #1B2A4A 0%, ${primary} 100%) !important;
-      
-      --accent: ${accent} !important;
-      --accent-light: ${aLight} !important;
-      --accent-dark: ${aDark} !important;
-      
-      --font-sans: ${fontStacks[font]} !important;
-      --transition-base: ${animationDurations[animations]} !important;
-    }
-    body.dark-mode {
-      --primary: ${primary} !important; 
-      --primary-light: ${hexToRgba(primary, 0.25)} !important;
-      --primary-dark: ${adjustColor(primary, 40)} !important;
-      --primary-gradient: linear-gradient(135deg, #0F172A 0%, ${primary} 100%) !important;
-    }
-    body { font-family: var(--font-sans) !important; }
-    .settings-panel { transition: transform var(--transition-base), opacity var(--transition-base); }
-    .setting-field input, .setting-field select, .setting-field textarea { padding: ${densityPaddings[density].padding} !important; }
-    .setting-group { margin-bottom: ${densityPaddings[density].margin} !important; }
-    .settings-content { 
-      background: color-mix(in srgb, var(--surface) ${opacity * 100}%, transparent) !important; 
-      backdrop-filter: blur(${blur}px) !important; -webkit-backdrop-filter: blur(${blur}px) !important; 
-    }
-  `;
-}
-
-function renderModules(disabledTools) {
-    const container = document.getElementById('moduleList');
-    if (!container) return;
-    container.innerHTML = '';
-    
-    MASTER_TOOLS_DIRECTORY.forEach(tool => {
-        const isChecked = !disabledTools.includes(tool.id);
-        container.innerHTML += `
-            <label style="display:flex; align-items:center; gap:8px; padding:10px; background:var(--surface); border:1px solid var(--border); border-radius:8px; cursor:pointer;">
-                <input type="checkbox" class="tool-toggle" data-id="${tool.id}" ${isChecked ? 'checked' : ''} style="width:16px;height:16px;accent-color:var(--primary);">
-                <span style="font-size:12px; font-weight:600; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${tool.name}</span>
-            </label>
-        `;
-    });
-}
-
-function renderPersonas(personas) {
-  const container = document.getElementById('personasContainer');
-  if (!container) return;
-  container.innerHTML = '';
-  
-  if (!personas || personas.length === 0) {
-    personas = [{ name: '', email: '', phone: '', linkedin: '', isActive: true }];
-  }
-
-  if (!personas.some(p => p.isActive)) personas[0].isActive = true;
-
-  personas.forEach((p, index) => {
-    const block = document.createElement('div');
-    block.className = 'api-block';
-    block.innerHTML = `
-      <button class="api-block-remove persona-remove" data-index="${index}" title="Remove Persona">×</button>
-      
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px; padding-right: 30px;">
-        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text-primary); font-weight:700; font-size:13px;">
-          <input type="radio" name="activePersona" class="persona-active" data-index="${index}" ${p.isActive ? 'checked' : ''} style="accent-color: var(--primary); width:16px; height:16px; cursor:pointer;">
-          Set as Active Persona
-        </label>
-      </div>
-
-      <div class="setting-field" style="margin-bottom: 12px;">
-        <input type="text" class="persona-name" placeholder="Full Name" value="${p.name ? p.name.replace(/"/g, '&quot;') : ''}">
-      </div>
-      <div class="setting-field" style="margin-bottom: 12px;">
-        <input type="email" class="persona-email" placeholder="Email Address" value="${p.email ? p.email.replace(/"/g, '&quot;') : ''}">
-      </div>
-      <div style="display:flex; gap:12px; margin-bottom: 0;">
-        <div class="setting-field" style="flex:1; margin-bottom:0;">
-          <input type="text" class="persona-phone" placeholder="Phone" value="${p.phone ? p.phone.replace(/"/g, '&quot;') : ''}">
-        </div>
-        <div class="setting-field" style="flex:1; margin-bottom:0;">
-          <input type="text" class="persona-linkedin" placeholder="LinkedIn URL" value="${p.linkedin ? p.linkedin.replace(/"/g, '&quot;') : ''}">
-        </div>
-      </div>
-    `;
-    container.appendChild(block);
-  });
-
-  container.querySelectorAll('.persona-remove').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const idx = parseInt(e.target.dataset.index);
-      const currentPersonas = getPersonasFromDOM();
-      currentPersonas.splice(idx, 1);
-      renderPersonas(currentPersonas);
-    });
-  });
-}
-
-function getPersonasFromDOM() {
-  const container = document.getElementById('personasContainer');
-  if (!container) return [];
-  const personas = [];
-  container.querySelectorAll('.api-block').forEach((block) => {
-    if (block.querySelector('.persona-name')) {
-        const isActive = block.querySelector('.persona-active').checked;
-        const name = block.querySelector('.persona-name').value.trim();
-        const email = block.querySelector('.persona-email').value.trim();
-        const phone = block.querySelector('.persona-phone').value.trim();
-        const linkedin = block.querySelector('.persona-linkedin').value.trim();
-        if (name || email) {
-        personas.push({ name, email, phone, linkedin, isActive });
-        }
-    }
-  });
-  return personas;
-}
-
-function renderCustomApis(apis) {
-  const container = document.getElementById('customApiContainer');
-  if (!container) return;
-  container.innerHTML = '';
-  
-  if (!apis || apis.length === 0) {
-    apis = [{ name: 'Gemini', url: '', key: '' }];
-  }
-
-  apis.forEach((api, index) => {
-    const block = document.createElement('div');
-    block.className = 'api-block';
-    block.innerHTML = `
-      <button class="api-block-remove custom-api-remove" data-index="${index}">×</button>
-      <div class="setting-field" style="margin-bottom: 12px; padding-right: 30px;">
-        <input type="text" class="api-name" placeholder="Profile Name" value="${api.name.replace(/"/g, '"')}">
-      </div>
-      <div class="setting-field" style="margin-bottom: 12px;">
-        <input type="text" class="api-url" placeholder="Endpoint Proxy Address" value="${api.url.replace(/"/g, '"')}">
-      </div>
-      <div class="setting-field" style="margin-bottom: 0;">
-        <input type="password" class="api-key" placeholder="API Authentication Key" value="${api.key.replace(/"/g, '"')}">
-      </div>
-    `;
-    container.appendChild(block);
-  });
-
-  container.querySelectorAll('.custom-api-remove').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const idx = parseInt(e.target.dataset.index);
-      const currentApis = getCustomApisFromDOM();
-      currentApis.splice(idx, 1);
-      renderCustomApis(currentApis);
-    });
-  });
-}
-
-function getCustomApisFromDOM() {
-  const container = document.getElementById('customApiContainer');
-  if (!container) return [];
-  const apis = [];
-  container.querySelectorAll('.api-block').forEach(block => {
-    if (block.querySelector('.api-name')) {
-      const name = block.querySelector('.api-name').value.trim();
-      const url = block.querySelector('.api-url').value.trim();
-      const key = block.querySelector('.api-key').value.trim();
-      if (name || url || key) apis.push({ name, url, key });
-    }
-  });
-  return apis;
-}
-
-function showNotification(message, type = 'success') {
-  const notification = document.getElementById('notification');
-  notification.querySelector('.notification-message').textContent = message;
-  notification.className = `notification show ${type}`;
-  setTimeout(() => notification.classList.remove('show'), 3500);
-}
+function notify(msg,error=false){const n=$('notification');n.textContent=msg;n.className=error?'error':'';n.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>n.hidden=true,5000);}
+function dirty(){return !eq(draft,baseline);}
+function updateStatus(){if(!ready)return;const changed=dirty();$('saveStatus').textContent=busy?'Saving…':changed?'Unsaved changes':'All changes saved';$('saveHint').textContent=externalChanged?'Settings changed in another tab. Save checks for conflicts.':changed?'Review and save to apply your changes.':'Your saved workspace data stays in place.';$('main').inert=busy||!ready;$('saveBtn').disabled=busy||!changed;$('discardBtn').disabled=busy||!changed;}
+function el(tag,cls,txt){const node=document.createElement(tag);if(cls)node.className=cls;if(txt!==undefined)node.textContent=txt;return node;}
+function btn(txt,action,label){const b=el('button','secondary',txt);const map={'Apply':'check','Remove':'trash','↑':'up','↓':'down','Show':'eye','Hide':'eyeoff','★':'star','☆':'star'};if(map[txt])setButtonIcon(b,map[txt],txt); b.type='button';if(label)b.setAttribute('aria-label',label);b.addEventListener('click',()=>{if(!busy&&ready)action();});return b;}
+function setButtonIcon(b,name,txt){const only=['↑','↓','★','☆'].includes(txt);b.replaceChildren(settingsIcon(name));b.classList.add('has-icon');if(only)b.classList.add('icon-only');else b.append(document.createTextNode(txt));}
+function setupIcons(){document.querySelectorAll('[data-settings-icon]').forEach(n=>{const name=n.dataset.settingsIcon;if(n.classList.contains('nav-icon')||n.classList.contains('brand-mark')||n.classList.contains('static-icon'))n.replaceChildren(settingsIcon(name));else {n.prepend(settingsIcon(name));n.classList.add('has-icon');}});document.querySelectorAll('.panel').forEach(p=>{const h=p.querySelector('.page-head h1');h.prepend(settingsIcon(sectionIcons[p.id.slice(6)],true));h.classList.add('heading-icon');});}
+function nav(id){if(!$('panel-'+id))return;active=id;document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='panel-'+id);document.querySelectorAll('.nav-btn').forEach(b=>{const yes=b.dataset.target===id;b.classList.toggle('active',yes);if(yes)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});window.scrollTo(0,0);}
+function luminance(hex){const a=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return a[0]*.2126+a[1]*.7152+a[2]*.0722;}
+function theme(){const d=draft,root=document.documentElement;root.dataset.dark=String(d.darkMode);root.style.setProperty('--primary',d.themePrimary);root.style.setProperty('--accent',d.themeAccent);const l=luminance(d.themePrimary),white=1.05/(l+.05),black=(l+.05)/.05;root.style.setProperty('--primary-ink',white>=black?'#fff':'#000');root.style.setProperty('--font',({sans:'system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif',mono:'ui-monospace,monospace',serif:'Georgia,serif',rounded:'ui-rounded,system-ui,sans-serif'})[d.uiFont]);root.style.setProperty('--pad',({compact:'14px',comfortable:'20px',spacious:'26px'})[d.uiDensity]);root.style.setProperty('--gap',({compact:'10px',comfortable:'16px',spacious:'22px'})[d.uiDensity]);root.style.setProperty('--motion',d.uiAnimations==='none'?'0ms':d.uiAnimations==='fast'?'90ms':'160ms');root.style.setProperty('--sample-opacity',d.uiOpacity+'%');root.style.setProperty('--sample-blur',d.uiBlur+'px');$('contrastNote').textContent=`Primary / white text contrast: ${white.toFixed(2)}:1. ${white<4.5?'Some legacy tools use white text; consider a darker primary.':'Suitable for normal white text.'}`;document.querySelectorAll('.preset').forEach(b=>{let a=b.dataset.preset===d.themePreset;b.classList.toggle('active',a);b.setAttribute('aria-pressed',String(a));});}
+function setField(k){const node=$(k),f=fields[k];if(f.kind==='checkbox')node.checked=draft[k];else node.value=draft[k];if(f.kind==='range')$(k+'Value').textContent=k==='notifDuration'?(draft[k]/1000)+' s':k==='uiBlur'?draft[k]+' px':k==='popupRecentLimit'?draft[k]:draft[k]+'%';}
+function renderFields(){keys.forEach(setField);for(const k in shortcutDefaults)$('shortcut-'+k).value=draft.customShortcuts[k];$('popupRecentLimit').disabled=!draft.popupShowRecent;theme();}
+function set(k,v){draft[k]=v;if(appearanceKeys.includes(k)){if(k==='themePrimary'||k==='themeAccent')draft.themePreset='custom';theme();}if(k==='popupShowRecent')$('popupRecentLimit').disabled=!v;updateStatus();}
+function renderPresets(){const box=$('presets');box.replaceChildren();for(const [key,p] of Object.entries(THEME_PRESETS)){const b=btn('',()=>{draft.themePrimary=p.primary;draft.themeAccent=p.accent;draft.themePreset=key;renderFields();updateStatus();});b.className='preset';b.dataset.preset=key;const sw=el('span','swatches');for(const c of [p.primary,p.accent]){const s=el('span','swatch');s.style.background=c;sw.append(s);}b.append(sw,el('span','',key[0].toUpperCase()+key.slice(1)));box.append(b);}}
+function renderCustomPresets(){const box=$('customPresets');box.replaceChildren();if(!draft.settingsAppearancePresets.length)box.append(el('p','hint','No saved presets yet.'));draft.settingsAppearancePresets.forEach((p,i)=>{const r=el('div','list-row');r.append(el('strong','name',p.name),btn('Apply',()=>{Object.assign(draft,p.values);draft.themePreset='custom';renderFields();updateStatus();}),btn('Remove',()=>{draft.settingsAppearancePresets.splice(i,1);renderCustomPresets();updateStatus();},'Remove '+p.name));box.append(r);});}
+function filteredTools(){const q=$('toolSearch').value.toLowerCase().trim(),c=$('toolCategory').value,f=$('toolFilter').value;return SETTINGS_TOOLS.filter(t=>(!q||(t.name+' '+t.group+' '+t.id).toLowerCase().includes(q))&&(!c||t.group===c)&&(f==='all'||f==='enabled'&&!draft.disabledTools.includes(t.id)||f==='disabled'&&draft.disabledTools.includes(t.id)||f==='favorite'&&draft.favorites.includes(t.id)));}
+function toggleFavorite(id){const i=draft.favorites.indexOf(id);if(i<0)draft.favorites.push(id);else draft.favorites.splice(i,1);renderTools();renderFavorites();updateStatus();}
+function renderTools(){const box=$('toolList'),rows=filteredTools();box.replaceChildren();$('toolCount').textContent=`${rows.length} shown · ${SETTINGS_TOOLS.filter(t=>!draft.disabledTools.includes(t.id)).length} enabled`;for(const t of rows){const row=el('div','tool-row'),name=el('div','name');name.append(el('strong','',displayLabel(t.name)),el('small','',displayLabel(t.group)));const cb=el('input');cb.type='checkbox';cb.checked=!draft.disabledTools.includes(t.id);cb.setAttribute('aria-label','Enable '+displayLabel(t.name));cb.addEventListener('change',()=>{if(cb.checked)draft.disabledTools=draft.disabledTools.filter(x=>x!==t.id);else if(!draft.disabledTools.includes(t.id))draft.disabledTools.push(t.id);renderTools();renderFavorites();updateStatus();});const star=btn(draft.favorites.includes(t.id)?'★':'☆',()=>toggleFavorite(t.id),'Toggle favorite '+displayLabel(t.name));star.className='star has-icon icon-only';star.setAttribute('aria-pressed',String(draft.favorites.includes(t.id)));row.append(cb,settingsIcon(settingsToolIcon(t),true),name);if(t.id!=='cloudBackupBtn')row.append(star);box.append(row);}if(!rows.length)box.append(el('p','hint','No matching tools.'));}
+function renderFavorites(){const box=$('favoritesList');box.replaceChildren();if(!draft.favorites.length)box.append(el('p','hint','No pinned tools. Choose tools to get started.'));draft.favorites.forEach((id,i)=>{const row=el('div','list-row'),name=el('div','name');name.append(el('strong','',displayLabel(toolMap.get(id)?.name||id)));if(draft.disabledTools.includes(id))name.append(el('small','','Hidden in popup'));const move=by=>{const n=i+by;if(n<0||n>=draft.favorites.length)return;[draft.favorites[i],draft.favorites[n]]=[draft.favorites[n],draft.favorites[i]];renderFavorites();updateStatus();};const up=btn('↑',()=>move(-1),'Move favorite up'),down=btn('↓',()=>move(1),'Move favorite down');up.disabled=i===0;down.disabled=i===draft.favorites.length-1;row.append(settingsIcon(settingsToolIcon({id}),true),name,up,down,btn('Remove',()=>toggleFavorite(id),'Unpin '+id));box.append(row);});}
+function inputField(label,val,type,change){const wrap=el('label','field');wrap.append(el('span','',label));const input=el('input');input.type=type;input.value=val||'';input.autocomplete='off';input.addEventListener('input',()=>{change(input.value);updateStatus();});wrap.append(input);return wrap;}
+function renderPersonas(){const box=$('personas');box.replaceChildren();if(!draft.personas.length)box.append(el('p','hint','No personas configured. Add one for outreach.'));draft.personas.forEach((p,i)=>{const block=el('div','persona'),head=el('div','persona-head'),label=el('label');const radio=el('input');radio.type='radio';radio.name='activePersona';radio.checked=p.isActive;radio.addEventListener('change',()=>{draft.personas.forEach((x,j)=>x.isActive=i===j);updateStatus();});label.append(radio,el('span','','Active persona'));head.append(label,btn('Remove',()=>{draft.personas.splice(i,1);if(draft.personas.length&&!draft.personas.some(x=>x.isActive))draft.personas[0].isActive=true;renderPersonas();updateStatus();}));const grid=el('div','fields');for(const [k,t,type] of [['name','Full name','text'],['email','Email','email'],['phone','Phone','tel'],['linkedin','LinkedIn URL','url']])grid.append(inputField(t,p[k],type,v=>p[k]=v));block.append(head,grid);box.append(block);});}
+function renderApis(){const box=$('apis');box.replaceChildren();if(!draft.customApis.length)box.append(el('p','hint','No custom provider profiles.'));draft.customApis.forEach((p,i)=>{const b=el('div','api-profile'),head=el('div','persona-head');head.append(el('strong','','Provider '+(i+1)),btn('Remove',()=>{draft.customApis.splice(i,1);renderApis();updateStatus();}));const grid=el('div','fields');for(const [k,t,type] of [['name','Provider name','text'],['url','Endpoint URL','url'],['key','API key','password']])grid.append(inputField(t,p[k],type,v=>p[k]=v));b.append(head,grid);box.append(b);});}
+function render(){renderFields();renderCustomPresets();renderTools();renderFavorites();renderPersonas();renderApis();updateStatus();}
+function validShortcuts(s){return Object.values(s).every(x=>/^[\x21-\x7e]$/.test(x))&&new Set([s.templates,s.settings,s.darkMode].map(x=>x.toLowerCase())).size===3;}
+async function save(){if(busy||!ready||!dirty())return;if(!validShortcuts(draft.customShortcuts)){notify('Use distinct single-character Ctrl/Cmd shortcuts.',true);nav('popup');return;}const changed=Object.keys(draft).filter(k=>!eq(draft[k],baseline[k]));const payload=Object.fromEntries(changed.map(k=>[k,clone(draft[k])]));if(changed.includes('personas')){const p=draft.personas.find(x=>x.isActive)||{};Object.assign(payload,{userName:p.name||'',userEmail:p.email||'',userPhone:p.phone||'',userLinkedin:p.linkedin||''});}busy=true;++refreshId;updateStatus();try{const current=await storage('sync','get',Object.keys(payload));const conflict=Object.keys(payload).filter(k=>!eq(current[k],raw[k])&&!eq(current[k],payload[k]));if(conflict.length&&!confirm('Some settings changed in another tab. Overwrite only these edited settings?\n'+conflict.join(', ')))return;const size=Object.entries(payload).find(([k,v])=>new TextEncoder().encode(k+JSON.stringify(v)).length>8192);if(size)throw new Error('Setting exceeds Chrome sync per-item quota: '+size[0]);await storage('sync','set',payload);Object.assign(raw,clone(payload));baseline=clone(draft);externalChanged=false;notify('Settings saved.');if(changed.includes('favorites')){try{chrome.runtime.sendMessage({action:'refreshContextMenu'},()=>void chrome.runtime.lastError);}catch(_){}}}catch(e){notify('Could not save: '+e.message+'. Your draft is retained.',true);}finally{busy=false;updateStatus();await refreshCommitted();}}
+function download(data){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='seo-tools-preferences.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function stageImport(parsed){if(busy||!ready)throw new Error('Finish the current save first');if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw new Error('Expected a preferences JSON object');const source=parsed.preferences??parsed.sync??parsed;if(!source||typeof source!=='object'||Array.isArray(source))throw new Error('Invalid preferences');const n=normalize(source),present=preferenceKeys.filter(k=>Object.hasOwn(source,k));if(!present.length)throw new Error('No recognized preference fields');if(!confirm(`Review ${present.length} preference fields? Credentials, workspace records and templates are ignored.`))return;for(const k of present)draft[k]=clone(n[k]);render();notify('Preferences staged. Review and save to apply.');}
+function search(){const q=$('settingsSearch').value.trim().toLowerCase(),box=$('searchResults');box.replaceChildren();box.hidden=!q;if(!q)return;const results=[...document.querySelectorAll('.panel')].filter(p=>p.textContent.toLowerCase().includes(q));for(const p of results){const b=btn(p.querySelector('h1').textContent,()=>{nav(p.id.slice(6));$('settingsSearch').value='';box.hidden=true;});b.classList.add('search-result','has-icon');b.prepend(settingsIcon(sectionIcons[p.id.slice(6)]));box.append(b);}if(!results.length)box.append(el('p','hint','No matching sections.'));}
+async function load(){try{raw=await storage('sync','get',storageKeys);draft=normalize(raw);baseline=clone(draft);ready=true;render();if(chrome.storage.sync.getBytesInUse)chrome.storage.sync.getBytesInUse(null,n=>{if(!chrome.runtime.lastError)$('storageInfo').textContent=`Chrome sync usage: ${(n/1024).toFixed(1)} KB (includes other extension sync data).`;});}catch(e){$('saveStatus').textContent='Settings unavailable';notify(e.message,true);}}
+function init(){setupIcons();$('main').inert=true;renderPresets();for(const t of [...new Set(SETTINGS_TOOLS.map(t=>t.group))].sort()){$('toolCategory').append(new Option(displayLabel(t),t));}for(const k of keys){const node=$(k),f=fields[k];node.addEventListener(f.kind==='checkbox'||f.kind==='select'?'change':'input',()=>{if(!ready||busy)return;set(k,cleanField(k,f.kind==='checkbox'?node.checked:node.value));if(f.kind==='range')setField(k);});if(secretKeys.includes(k)){const w=el('div','secret-wrap');node.before(w);w.append(node,btn('Show',()=>{node.type=node.type==='password'?'text':'password';setButtonIcon(w.lastChild,node.type==='password'?'eye':'eyeoff',node.type==='password'?'Show':'Hide');},'Toggle '+k+' visibility'));}}
+for(const k in shortcutDefaults)$('shortcut-'+k).addEventListener('input',e=>{draft.customShortcuts[k]=e.target.value.toLowerCase();updateStatus();});document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.target)));$('settingsSearch').addEventListener('input',()=>{if(ready)search();});for(const id of ['toolSearch','toolCategory','toolFilter'])$(id).addEventListener(id==='toolSearch'?'input':'change',()=>ready&&renderTools());$('enableVisible').onclick=()=>{const ids=new Set(filteredTools().map(t=>t.id));draft.disabledTools=draft.disabledTools.filter(x=>!ids.has(x));renderTools();renderFavorites();updateStatus();};$('hideVisible').onclick=()=>{const ids=filteredTools().map(t=>t.id);if(ids.length&&confirm('Hide '+ids.length+' shown tools from the popup?')){draft.disabledTools=[...new Set([...draft.disabledTools,...ids])];renderTools();renderFavorites();updateStatus();}};$('manageFavorites').onclick=()=>{nav('tools');$('toolSearch').focus();};$('addPersona').onclick=()=>{draft.personas.push({name:'',email:'',phone:'',linkedin:'',isActive:!draft.personas.length});renderPersonas();updateStatus();};$('addApi').onclick=()=>{draft.customApis.push({name:'',url:'',key:''});renderApis();updateStatus();};$('savePreset').onclick=()=>{const name=$('presetName').value.trim();if(!name)return notify('Enter a preset name.',true);let i=draft.settingsAppearancePresets.findIndex(x=>x.name.toLowerCase()===name.toLowerCase());if(i<0&&draft.settingsAppearancePresets.length>=8)return notify('Maximum eight presets.',true);if(i>=0&&!confirm('Replace this preset?'))return;const p={name,values:Object.fromEntries(appearanceKeys.map(k=>[k,draft[k]]))};if(i<0)draft.settingsAppearancePresets.push(p);else draft.settingsAppearancePresets[i]=p;$('presetName').value='';renderCustomPresets();updateStatus();};$('resetAppearance').onclick=()=>{if(confirm('Restore appearance defaults in the draft?')){for(const k of [...appearanceKeys,'themePreset'])draft[k]=clone(defaults[k]);renderFields();updateStatus();}};$('resetSettings').onclick=()=>{if(confirm('Reset non-sensitive preferences? Saved presets, profiles, credentials and CRM data are retained.')){for(const k of preferenceKeys.filter(k=>k!=='settingsAppearancePresets'))draft[k]=clone(defaults[k]);render();notify('Defaults staged. Save to apply.');}};$('clearRecent').onclick=async()=>{if(confirm('Clear recent-tool history now?'))try{await storage('sync','set',{recentlyUsed:[]});notify('Recent history cleared.');}catch(e){notify(e.message,true);}};$('exportSettings').onclick=()=>download({system:'SEO_TOOLS_PRO_PREFERENCES',version:1,created:new Date().toISOString(),preferences:Object.fromEntries(preferenceKeys.map(k=>[k,baseline[k]]))});$('importSettings').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{const f=e.target.files[0];if(f){if(f.size>2*1024*1024)throw new Error('Preferences file exceeds 2 MB');stageImport(JSON.parse(await f.text()));}}catch(err){notify('Import failed: '+err.message,true);}finally{e.target.value='';}};$('discardBtn').onclick=async()=>{if(confirm('Discard unsaved settings?')){draft=clone(baseline);render();await refreshCommitted();}};$('saveBtn').onclick=save;window.addEventListener('beforeunload',e=>{if(ready&&dirty()){e.preventDefault();e.returnValue='';}});document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save();}});chrome.storage.onChanged.addListener((c,area)=>{if(area==='sync'&&storageKeys.some(k=>Object.hasOwn(c,k))){refreshCommitted();}});nav('appearance');load().then(()=>{if(refreshPending)refreshCommitted();});}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
