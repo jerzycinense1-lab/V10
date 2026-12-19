@@ -157,7 +157,7 @@ async function executeToolAction(tabId, action, contextInfo = {}) {
       'wayback': () => `https://web.archive.org/web/*/${contextInfo.pageUrl}`,
       'whois': () => `https://www.whois.com/whois/${new URL(contextInfo.pageUrl).hostname}`,
       'pingdom': () => `https://tools.pingdom.com/?url=${encodeURIComponent(contextInfo.pageUrl)}`,
-      'pagespeed': () => `https://developers.google.com/speed/pagespeed/insights/?url=${encodeURIComponent(contextInfo.pageUrl)}`,
+      'pagespeed': () => `https://pagespeed.web.dev/report?url=${encodeURIComponent(contextInfo.pageUrl)}`,
     };
     if (directUrls[action] && contextInfo.pageUrl) chrome.tabs.create({ url: directUrls[action]() });
   }
@@ -215,6 +215,104 @@ async function fetchFromGroq(prompt, maxTokens, apiKey) {
     }
     throw new Error('Invalid response format from Groq');
 }
+
+// Full Page Screenshot Pro: capture is bound to the requesting top-level tab.
+// Nothing is uploaded or persisted. Sessions are invalidated on tab/window changes.
+const ScreenshotCaptureService = (() => {
+  const sessions = new Map();
+  let queue = Promise.resolve(), lastCapture = 0;
+  const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+  function fail(message) { throw new Error(message); }
+  function senderOK(sender) {
+    if (sender.id !== chrome.runtime.id || !Number.isInteger(sender.tab?.id) ||
+        !Number.isInteger(sender.tab?.windowId) || sender.frameId !== 0 ||
+        !/^https?:\/\//i.test(sender.url || '')) fail('Capture requires a normal website in the top-level tab.');
+  }
+  function owner(s, sender) {
+    return s && s.tabId === sender.tab.id && s.windowId === sender.tab.windowId &&
+      s.url === sender.url && (!s.documentId || s.documentId === sender.documentId);
+  }
+  function requireSession(token, sender) {
+    senderOK(sender);
+    const s = sessions.get(token);
+    if (!owner(s, sender) || s.invalid || Date.now() - s.touched > 120000) {
+      fail(s?.invalid || 'Capture session expired. Start a new capture.');
+    }
+    s.touched = Date.now();
+    return s;
+  }
+  async function active(s) {
+    const [tab, win, tabs] = await Promise.all([
+      chrome.tabs.get(s.tabId), chrome.windows.get(s.windowId),
+      chrome.tabs.query({ active: true, windowId: s.windowId })
+    ]);
+    if (s.invalid) fail(s.invalid);
+    if (win.state === 'minimized' || !win.focused || !tab.active || tabs[0]?.id !== s.tabId ||
+        tab.windowId !== s.windowId) fail('Keep the captured tab and its window active. Capture stopped.');
+    if (tab.url !== s.url || tab.pendingUrl) fail('The page navigated. Start a new capture.');
+  }
+  function invalidateWindow(windowId, message) {
+    for (const s of sessions.values()) if (s.windowId === windowId) s.invalid = message;
+  }
+  chrome.tabs.onActivated.addListener(info => invalidateWindow(info.windowId, 'The active tab changed. Capture stopped.'));
+  chrome.windows.onFocusChanged.addListener(id => {
+    for (const s of sessions.values()) if (id !== s.windowId) s.invalid = 'The active window changed. Capture stopped.';
+  });
+  chrome.tabs.onRemoved.addListener(id => { for (const [token, s] of sessions) if (s.tabId === id) sessions.delete(token); });
+  chrome.tabs.onUpdated.addListener((id, changes) => {
+    if (changes.status === 'loading' || changes.url) for (const s of sessions.values()) {
+      if (s.tabId === id) s.invalid = 'The page navigated or reloaded. Capture stopped.';
+    }
+  });
+  async function begin(sender) {
+    senderOK(sender);
+    for (const [token, s] of sessions) if (s.invalid || Date.now() - s.touched > 120000) sessions.delete(token);
+    if ([...sessions.values()].some(s => s.windowId === sender.tab.windowId)) fail('A screenshot is already running in this window.');
+    const token = crypto.randomUUID(), s = {
+      tabId: sender.tab.id, windowId: sender.tab.windowId, documentId: sender.documentId,
+      url: sender.url, touched: Date.now(), busy: false, invalid: ''
+    };
+    // Reserve before awaiting; simultaneous begin requests cannot win the same window.
+    sessions.set(token, s);
+    try { await active(s); return { success: true, token }; }
+    catch (e) { sessions.delete(token); throw e; }
+  }
+  async function frame(token, sender) {
+    const s = requireSession(token, sender);
+    if (s.busy) fail('A frame is already being captured.');
+    s.busy = true;
+    const job = queue.catch(() => {}).then(async () => {
+      requireSession(token, sender);
+      // Chrome allows 2 captureVisibleTab calls/sec. Serialize all screenshot callers.
+      await pause(Math.max(0, 600 - (Date.now() - lastCapture)));
+      await active(s);
+      requireSession(token, sender);
+      lastCapture = Date.now();
+      const dataUrl = await chrome.tabs.captureVisibleTab(s.windowId, { format: 'png' });
+      await active(s);
+      requireSession(token, sender);
+      if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/png;base64,')) fail('The browser returned no screenshot.');
+      return { success: true, dataUrl };
+    });
+    queue = job.catch(() => {});
+    try { return await job; } finally { s.busy = false; }
+  }
+  function end(token, sender) {
+    senderOK(sender);
+    const s = sessions.get(token);
+    if (owner(s, sender)) { s.invalid = 'Capture finished or cancelled.'; sessions.delete(token); }
+    return { success: true };
+  }
+  async function handle(request, sender) {
+    if (request.action === 'screenshotBegin') return begin(sender);
+    if (request.action === 'screenshotFrame') return frame(request.token, sender);
+    if (request.action === 'screenshotEnd') return end(request.token, sender);
+    // Compatibility for older injected tools. Still never capture a different tab.
+    const started = await begin(sender);
+    try { return await frame(started.token, sender); } finally { end(started.token, sender); }
+  }
+  return { handle };
+})();
 
 // Message listener
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
@@ -285,10 +383,9 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     
     return true; 
   }
-  if (request.action === 'captureVisibleTab') {
-    chrome.tabs.captureVisibleTab(null, { format: 'png' }, (dataUrl) => {
-      sendResponse({ dataUrl: dataUrl });
-    });
+  if (['screenshotBegin', 'screenshotFrame', 'screenshotEnd', 'captureVisibleTab'].includes(request.action)) {
+    ScreenshotCaptureService.handle(request, sender).then(sendResponse, error =>
+      sendResponse({ success: false, error: error?.message || 'Screenshot failed.' }));
     return true;
   }
   

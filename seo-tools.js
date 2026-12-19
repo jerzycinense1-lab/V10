@@ -1142,133 +1142,490 @@ ${yourName}`;
       },{variant:'primary'}));
       const{close}=coreModal('Bulk URL Opener',content,{width:'600px'});
     }
-    async function toolFullPageCapture(){
-      const statusDiv=GDI.createElement('div',{styles:{position:'fixed',top:'20px',right:'20px',zIndex:'100000',background:'var(--gdi-surface)',border:`1px solid var(--gdi-border)`,borderRadius:window.DESIGN_TOKENS.radii.lg,
-      padding:'20px',minWidth:'320px',boxShadow:window.DESIGN_TOKENS.shadows.xl,fontFamily:window.DESIGN_TOKENS.typography.fontFamily,borderLeft:`4px solid var(--gdi-primary)`}});
-      statusDiv.innerHTML=`
-    <div style="font-size: ${window.DESIGN_TOKENS.typography.sizes.md}; font-weight: bold; margin-bottom: 12px; color: var(--gdi-text-primary);">
-      📸 Full Page Capture
-    </div>
-    <div id="fpc-status" style="font-size: ${window.DESIGN_TOKENS.typography.sizes.base}; color: var(--gdi-text-secondary); margin-bottom: 12px;">
-      Initializing capture engine...
-    </div>
-    <div style="background: var(--gdi-surface-tertiary); height: 8px; border-radius: 4px; overflow: hidden; margin-bottom: 8px;">
-      <div id="fpc-progress" style="height: 100%; width: 0%; background: var(--gdi-primary-gradient); border-radius: 4px; transition: width 0.3s ease;"></div>
-    </div>
-    <div id="fpc-count" style="font-size: ${window.DESIGN_TOKENS.typography.sizes.sm}; color: var(--gdi-warning); font-weight: bold;">
-      ⚠️ Please do not scroll or switch tabs.
-    </div>
-  `;
-      statusDiv.classList.add('gdi-pointer-auto');
-      GDI.ShadowRoot.appendChild(statusDiv);
-      const updateStatus=(msg,percent,countStr)=>{
-        const statusEl=statusDiv.querySelector('#fpc-status');
-        const progEl=statusDiv.querySelector('#fpc-progress');
-        const countEl=statusDiv.querySelector('#fpc-count');
-        if(statusEl&&msg)statusEl.textContent=msg;
-        if(progEl&&percent!==null)progEl.style.width=`${percent}%`;
-        if(countEl&&countStr)countEl.innerHTML=countStr;
-      }
-      ;
-      await new Promise(r=>setTimeout(r,800));
-      const gdiHost=document.getElementById('gdi-seo-tools-host');
-      const origGdiOpacity=gdiHost?gdiHost.style.opacity:'';
-      const originalOverflow=document.body.style.overflow;
-      const originalScrollY=window.scrollY;
-      const fixedElements=[];
-      const hideScrollbarStyle=GDI.createElement('style');
-      hideScrollbarStyle.textContent=`
-    ::-webkit-scrollbar { display: none !important; }
-    * { scrollbar-width: none !important; }
-    html, body { scroll-behavior: auto !important; }
-  `;
-      document.head.appendChild(hideScrollbarStyle);
-      try{
-        document.body.style.overflow='hidden';
-        updateStatus('Analyzing DOM for sticky elements...',10);
-        const allElements=document.querySelectorAll('*');
-        allElements.forEach(el=>{
-          const style=window.getComputedStyle(el);if(style.position==='fixed'||style.position==='sticky'){
-            fixedElements.push({el,origPosition:el.style.position});el.style.position='absolute';
-          }
+    // Full Page Screenshot Pro — local raster capture, bounded memory, no dependencies.
+    const FullPageScreenshotPro = (() => {
+      const LIMITS = Object.freeze({ width: 8192, partHeight: 8000, partPixels: 16000000,
+        totalPixels: 64000000, frames: 160, bytes: 120 * 1024 * 1024, maxHeight: 100000 });
+      let current = null;
+      const element = (tag, text, cls) => {
+        const n = document.createElement(tag);
+        if (text !== undefined) n.textContent = text;
+        if (cls) n.className = cls;
+        return n;
+      };
+      const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+      const bytes = n => n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+      const abortError = message => new DOMException(message || 'Capture cancelled.', 'AbortError');
+      function assertLive(signal) { if (signal?.aborted) throw abortError(signal.reason); }
+      function wait(ms, signal) {
+        assertLive(signal);
+        return new Promise((resolve, reject) => {
+          const abort = () => { clearTimeout(timer); reject(abortError(signal.reason)); };
+          const timer = setTimeout(() => { signal?.removeEventListener('abort', abort); resolve(); }, ms);
+          signal?.addEventListener('abort', abort, { once: true });
         });
-        const totalHeight=Math.max(document.body.scrollHeight,document.documentElement.scrollHeight,document.body.offsetHeight,document.documentElement.offsetHeight);
-        const viewportHeight=window.innerHeight;
-        const viewportWidth=window.innerWidth;
-        const scrollSteps=[];
-        let y=0;
-        while(y<totalHeight){
-          scrollSteps.push(y);
-          y+=viewportHeight;
-        }
-        if(scrollSteps.length>1){
-          scrollSteps[scrollSteps.length-1]=totalHeight-viewportHeight;
-        }
-        const captures=[];
-        for(let i=0;i<scrollSteps.length;i++){
-          window.scrollTo(0,scrollSteps[i]);
-          const progressBase=10+Math.round((i/scrollSteps.length)*50);
-          updateStatus(`Capturing frame ${i+1} of ${scrollSteps.length}...`,progressBase,`<span style="color:var(--gdi-text-muted)">Scrolling viewport down...</span>`);
-          await new Promise(r=>setTimeout(r,600));
-          if(gdiHost)gdiHost.style.opacity='0';
-          await new Promise(r=>setTimeout(r,50));
-          const response=await new Promise((resolve,reject)=>{
-            chrome.runtime.sendMessage({action:'captureVisibleTab'},(res)=>{
-              if(chrome.runtime.lastError)reject(chrome.runtime.lastError);else resolve(res);
+      }
+      async function paint(signal) {
+        await Promise.race([new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))), wait(180, signal)]);
+        assertLive(signal);
+      }
+      function send(action, extra = {}) {
+        return new Promise((resolve, reject) => {
+          const timer = setTimeout(() => reject(Error('The extension did not respond. Reload the extension and refresh this page.')), 15000);
+          try {
+            chrome.runtime.sendMessage({ action, ...extra }, response => {
+              clearTimeout(timer);
+              const err = chrome.runtime.lastError;
+              if (err) reject(Error(err.message));
+              else if (!response?.success) reject(Error(response?.error || 'Capture service unavailable. Apply both patch files, reload, and refresh this page.'));
+              else resolve(response);
             });
-          });
-          if(gdiHost)gdiHost.style.opacity=origGdiOpacity;
-          if(response&&response.dataUrl){
-            captures.push({dataUrl:response.dataUrl,y:scrollSteps[i]});
+          } catch (e) { clearTimeout(timer); reject(e); }
+        });
+      }
+      function decode(url) {
+        return new Promise((resolve, reject) => {
+          const image = new Image(), timer = setTimeout(() => done(Error('Image decoding timed out.')), 15000);
+          function done(error) { clearTimeout(timer); image.onload = image.onerror = null; error ? reject(error) : resolve(image); }
+          image.onload = () => done(); image.onerror = () => done(Error('Could not decode the captured frame.')); image.src = url;
+        });
+      }
+      function encode(canvas, mime = 'image/png', quality = 0.92) {
+        return new Promise((resolve, reject) => {
+          try { canvas.toBlob(blob => blob ? resolve(blob) : reject(Error('The browser could not encode this image. Try a smaller output scale.')), mime, quality); }
+          catch (error) { reject(error); }
+        });
+      }
+      function filename(title) {
+        return (String(title || 'screenshot').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+          .replace(/[\\/:*?"<>|\x00-\x1f]/g, '-').replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^[.-]+|[.-]+$/g, '').slice(0, 100) || 'screenshot');
+      }
+      function download(blob, name) {
+        const url = URL.createObjectURL(blob), a = element('a'); a.href = url; a.download = name;
+        a.style.display = 'none'; document.body.append(a); a.click();
+        setTimeout(() => a.remove(), 1000); setTimeout(() => URL.revokeObjectURL(url), 60000);
+      }
+      // Pure helpers: one output coordinate grid prevents rounded seams between tiles.
+      function plan(w, h, vw, vh, requestedScale) {
+        if (![w,h,vw,vh,requestedScale].every(n => Number.isFinite(n) && n > 0)) throw Error('Invalid capture dimensions.');
+        const nx = Math.ceil(w / vw), ny = Math.ceil(h / vh);
+        if (nx * ny > LIMITS.frames) throw Error(`This page needs ${nx * ny} frames. Reduce the height limit, turn off full-width capture, or capture a shorter page.`);
+        let scale = Math.min(requestedScale, LIMITS.width / w, Math.sqrt(LIMITS.totalPixels / (w * h)));
+        const ow = Math.max(1, Math.floor(w * scale)), oh = Math.max(1, Math.floor(h * scale));
+        const band = Math.min(LIMITS.partHeight, Math.max(1, Math.floor(LIMITS.partPixels / ow)));
+        const parts = [];
+        for (let y = 0; y < oh; y += band) parts.push({ y, w: ow, h: Math.min(band, oh - y) });
+        return { w, h, ow, oh, scale, sx: ow / w, sy: oh / h, nx, ny, frames: nx * ny, parts };
+      }
+      function rect(a, b, w, h) {
+        const x = clamp(Math.floor(Math.min(a.x, b.x)), 0, w - 1), y = clamp(Math.floor(Math.min(a.y, b.y)), 0, h - 1);
+        return { x, y, w: Math.max(1, clamp(Math.ceil(Math.max(a.x,b.x)), x+1, w) - x),
+          h: Math.max(1, clamp(Math.ceil(Math.max(a.y,b.y)), y+1, h) - y) };
+      }
+      const crcTable = Uint32Array.from({length:256}, (_, i) => { for(let k=0;k<8;k++) i = i&1 ? 0xedb88320^(i>>>1) : i>>>1; return i>>>0; });
+      function crc32(a) { let c=0xffffffff; for(const b of a)c=crcTable[(c^b)&255]^(c>>>8); return (c^0xffffffff)>>>0; }
+      async function zip(items) {
+        if (items.length > 100 || items.reduce((n,i)=>n+i.blob.size,0) > LIMITS.bytes) throw Error('ZIP exceeds the 120 MB export limit. Download parts individually.');
+        let offset=0, centralBytes=0;const local=[],central=[],enc=new TextEncoder();
+        for (const item of items) {
+          const name=enc.encode(item.name), data=new Uint8Array(await item.blob.arrayBuffer()), crc=crc32(data);
+          const l=new Uint8Array(30+name.length),v=new DataView(l.buffer);
+          v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x800,true);v.setUint16(12,33,true);
+          v.setUint32(14,crc,true);v.setUint32(18,data.length,true);v.setUint32(22,data.length,true);v.setUint16(26,name.length,true);l.set(name,30);
+          const c=new Uint8Array(46+name.length),d=new DataView(c.buffer);
+          d.setUint32(0,0x02014b50,true);d.setUint16(4,20,true);d.setUint16(6,20,true);d.setUint16(8,0x800,true);d.setUint16(14,33,true);
+          d.setUint32(16,crc,true);d.setUint32(20,data.length,true);d.setUint32(24,data.length,true);d.setUint16(28,name.length,true);d.setUint32(42,offset,true);c.set(name,46);
+          local.push(l,data);central.push(c);offset+=l.length+data.length;centralBytes+=c.length;
+        }
+        const end=new Uint8Array(22),e=new DataView(end.buffer);e.setUint32(0,0x06054b50,true);e.setUint16(8,items.length,true);e.setUint16(10,items.length,true);e.setUint32(12,centralBytes,true);e.setUint32(16,offset,true);
+        return new Blob([...local,...central,end],{type:'application/zip'});
+      }
+      function metrics() {
+        const de=document.documentElement,b=document.body;
+        return { w:Math.max(de.clientWidth,de.scrollWidth,b?.scrollWidth||0),
+          h:Math.max(de.clientHeight,de.scrollHeight,b?.scrollHeight||0,b?.offsetHeight||0),
+          vw:de.clientWidth||innerWidth,vh:de.clientHeight||innerHeight,iw:innerWidth,ih:innerHeight };
+      }
+      // Restore only the inline properties touched by this tool; preserve their priorities.
+      function environment() {
+        const originals=new Map(), cleanups=[], start={x:scrollX,y:scrollY}, paused=[];
+        let restored=false;
+        const remember=(node,property)=>{
+          let props=originals.get(node);if(!props){props=new Map();originals.set(node,props);}
+          if(!props.has(property))props.set(property,[node.style.getPropertyValue(property),node.style.getPropertyPriority(property)]);
+        };
+        const set=(node,property,value)=>{remember(node,property);node.style.setProperty(property,value,'important');};
+        const style=element('style');
+        style.textContent='html,body{scroll-behavior:auto!important;scroll-snap-type:none!important;overflow-anchor:none!important}html.gdi-dock-active{margin-top:0!important;margin-bottom:0!important}';
+        document.documentElement.append(style);cleanups.push(()=>style.remove());
+        for(const node of [document.documentElement,document.body]) if(node){set(node,'scroll-behavior','auto');set(node,'scroll-snap-type','none');set(node,'overflow-anchor','none');}
+        const host=document.getElementById('gdi-seo-tools-host'), widget=document.getElementById('gdi-mini-widget-host');
+        if(widget){set(widget,'visibility','hidden');set(widget,'opacity','0');}
+        function hideUI(hide){if(host){remember(host,'opacity');if(hide)host.style.setProperty('opacity','0','important');else{const [v,p]=originals.get(host).get('opacity');v?host.style.setProperty('opacity',v,p):host.style.removeProperty('opacity');}}}
+        async function stabilize(policy, freeze, signal) {
+          if(freeze){
+            const motion=element('style');motion.textContent='*,*::before,*::after{animation-play-state:paused!important;transition:none!important;caret-color:transparent!important}';
+            document.documentElement.append(motion);cleanups.push(()=>motion.remove());
+            for(const video of document.querySelectorAll('video'))if(!video.paused){try{video.pause();paused.push(video);}catch{}}
+          }
+          const fixed=[];let count=0;
+          if(policy!=='unchanged'){
+            const nodes=document.querySelectorAll('body *');
+            for(const node of nodes){
+              assertLive(signal);
+              if(node===host||node===widget||node.closest('#gdi-seo-tools-host,#gdi-mini-widget-host'))continue;
+              const position=getComputedStyle(node).position;
+              if(position==='sticky'){
+                set(node,'position','relative');for(const prop of ['top','bottom','left','right'])set(node,prop,'auto');
+              } else if(position==='fixed'){
+                fixed.push(node); if(policy==='hide'){set(node,'opacity','0');set(node,'pointer-events','none');}
+              }
+              if(++count%500===0)await wait(0,signal);
+              if(count>=50000)break;
+            }
+          }
+          return { scanned:count, hideFixed:()=>{for(const node of fixed){set(node,'opacity','0');set(node,'pointer-events','none');}} };
+        }
+        function restore(){
+          if(restored)return;restored=true;
+          // Restore scrolling while snap/smooth overrides still exist, then remove temporary CSS.
+          for(const [node,props] of originals)if(node.isConnected)for(const [prop,[value,priority]] of props){
+            if(['scroll-behavior','scroll-snap-type','overflow-anchor'].includes(prop))continue;
+            value?node.style.setProperty(prop,value,priority):node.style.removeProperty(prop);
+          }
+          window.scrollTo({left:start.x,top:start.y,behavior:'instant'});
+          for(const [node,props] of originals)if(node.isConnected)for(const [prop,[value,priority]] of props){
+            if(!['scroll-behavior','scroll-snap-type','overflow-anchor'].includes(prop))continue;
+            value?node.style.setProperty(prop,value,priority):node.style.removeProperty(prop);
+          }
+          for(const fn of cleanups.reverse())try{fn();}catch{}
+          window.scrollTo({left:start.x,top:start.y,behavior:'instant'});
+          for(const video of paused)if(video.isConnected)try{video.play()?.catch(()=>{});}catch{}
+        }
+        return {start,hideUI,stabilize,restore};
+      }
+      async function visibleImages(signal, maxWait) {
+        const pending=[...document.images].filter(img=>{const r=img.getBoundingClientRect();return !img.complete&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;});
+        if(pending.length)await Promise.race([Promise.all(pending.map(img=>new Promise(resolve=>{
+          const done=()=>{img.removeEventListener('load',done);img.removeEventListener('error',done);resolve();};
+          img.addEventListener('load',done,{once:true});img.addEventListener('error',done,{once:true});setTimeout(done,maxWait);
+        }))),wait(maxWait,signal)]);
+        assertLive(signal);
+      }
+      async function capture(options, signal, progress, installRestore) {
+        const sourceURL=location.href, sourceTitle=document.title, started=Date.now(), notes=[];
+        let token, env, output, fixedState, captured=0;
+        const check=()=>{assertLive(signal);if(location.href!==sourceURL)throw Error('The page navigated. Capture stopped.');
+          if(document.hidden)throw Error('The captured tab is no longer visible.');
+          if(Date.now()-started>300000)throw Error('Capture exceeded its five-minute safety limit. Use a shorter page or smaller height limit.');};
+        try {
+          const begin=await send('screenshotBegin');token=begin.token;check();
+          env=environment();installRestore(env.restore);
+          const initial=metrics();
+          if(initial.vw<80||initial.vh<80)throw Error('The browser viewport is too small.');
+          if(window.visualViewport && Math.abs(window.visualViewport.scale-1)>0.01)throw Error('Reset pinch zoom before capturing. Normal browser zoom is supported.');
+          if(options.wide&&initial.w>initial.vw&&getComputedStyle(document.documentElement).direction==='rtl')throw Error('Full-width stitching is not supported for RTL horizontal scrolling. Turn off full-width capture.');
+          if(document.fonts?.ready)await Promise.race([document.fonts.ready,wait(2000,signal)]);
+          if(options.preload&&options.mode==='full'){
+            progress('Preparing lazy-loaded content…',2,'Scrolling before capture. Esc cancels.');
+            const until=Date.now()+20000;let y=0,steps=0;
+            for(;steps<40&&Date.now()<until;steps++){
+              check();const m=metrics(),bottom=Math.min(m.h,options.maxHeight)-m.vh;
+              window.scrollTo({left:options.wide?0:env.start.x,top:Math.min(y,Math.max(0,bottom)),behavior:'instant'});
+              await wait(200,signal);await visibleImages(signal,600);
+              if(y>=bottom-1)break;
+              y+=Math.max(1,Math.floor(m.vh*.85));
+            }
+            if(steps>=40||Date.now()>=until)notes.push('Lazy-load preparation reached its limit. Some media may still load during capture.');
+          }
+          if(options.mode==='full')window.scrollTo({left:options.wide?0:env.start.x,top:0,behavior:'instant'});
+          else window.scrollTo({left:env.start.x,top:env.start.y,behavior:'instant'});
+          await wait(options.delay,signal);
+          fixedState=await env.stabilize(options.mode==='full'?options.fixed:'unchanged',options.freeze,signal);
+          if(fixedState.scanned>=50000)notes.push('The fixed/sticky scan was limited to 50,000 elements.');
+          await paint(signal);
+          const m=metrics(), full=options.mode==='full';
+          const origin={x:full&&options.wide?0:scrollX,y:full?0:scrollY};
+          const width=full&&options.wide?m.w:m.vw,height=full?Math.min(m.h,options.maxHeight):m.vh;
+          if(full&&m.h>height)notes.push(`Partial page: the configured height limit captured ${height.toLocaleString()} of ${m.h.toLocaleString()} CSS pixels.`);
+          if(full&&!options.wide&&m.w>m.vw+2)notes.push('Horizontal overflow was not included. Enable full-width capture to include it.');
+          const cols=Math.ceil(width/m.vw),rows=Math.ceil(height/m.vh);
+          if(cols*rows>LIMITS.frames)throw Error('Too many frames. Reduce the height limit or turn off full-width capture.');
+          let scaleX,scaleY,previousImageSize, totalBytes=0;
+          for(let row=0;row<rows;row++){
+            for(let col=0;col<cols;col++){
+              check();
+              const tile={x:col*m.vw,y:row*m.vh,w:Math.min(m.vw,width-col*m.vw),h:Math.min(m.vh,height-row*m.vh)};
+              if(captured&&options.fixed==='once'&&full)fixedState.hideFixed();
+              const x=full&&options.wide?Math.min(origin.x+tile.x,Math.max(0,m.w-m.vw)):origin.x;
+              const y=full?Math.min(origin.y+tile.y,Math.max(0,m.h-m.vh)):origin.y;
+              window.scrollTo({left:x,top:y,behavior:'instant'});
+              progress(`Capturing frame ${captured+1} of ${cols*rows}`,8+Math.round(captured/(cols*rows)*80),'Keep this tab active. Do not scroll. Press Esc to cancel.');
+              await wait(options.delay,signal);await visibleImages(signal,1000);await paint(signal);check();
+              const now=metrics();
+              if(now.iw!==m.iw||now.ih!==m.ih||now.vw!==m.vw||now.vh!==m.vh)throw Error('The viewport changed size. Start a new capture.');
+              if(full&&(Math.abs(now.h-m.h)>3||(options.wide&&Math.abs(now.w-m.w)>3)))throw Error('The page changed size during capture. Try a longer settling delay, or capture a stable page.');
+              const actual={x:scrollX,y:scrollY};
+              if(Math.abs(actual.x-x)>1||Math.abs(actual.y-y)>1)throw Error('The page prevented scrolling. Full-page capture supports the main document, not independently scrolling panels.');
+              env.hideUI(true);
+              let response;
+              try { await paint(signal);await wait(80,signal);check();response=await send('screenshotFrame',{token}); }
+              finally { env.hideUI(false); }
+              check();
+              const afterFrame=metrics();
+              if(afterFrame.iw!==m.iw||afterFrame.ih!==m.ih||afterFrame.vw!==m.vw||afterFrame.vh!==m.vh)throw Error('The viewport changed while capturing. Start a new capture.');
+              if(full&&(Math.abs(afterFrame.h-m.h)>3||(options.wide&&Math.abs(afterFrame.w-m.w)>3)))throw Error('The page changed size while capturing. Please retry.');
+              if(Math.abs(scrollX-actual.x)>.5||Math.abs(scrollY-actual.y)>.5)throw Error('The page moved while a frame was captured. Please retry without scrolling.');
+              const image=await decode(response.dataUrl);response=null;
+              try {
+                check();
+                const rx=image.naturalWidth/m.iw,ry=image.naturalHeight/m.ih;
+                if(Math.abs(rx-ry)>Math.max(rx,ry)*.025)throw Error('Unexpected screenshot dimensions. Reset browser zoom and retry.');
+                if(!output){
+                  previousImageSize=[image.naturalWidth,image.naturalHeight];scaleX=rx;scaleY=ry;
+                  const desired=options.resolution==='native'?Math.min(rx,ry):options.resolution==='half'?.5:1;
+                  const p=plan(width,height,m.vw,m.vh,desired);
+                  output={...p,parts:p.parts.map(b=>({...b,canvas:null,blob:null,crop:null,masks:[],undo:[]})),notes,
+                    title:sourceTitle,createdAt:new Date().toISOString(),frames:cols*rows,mode:options.mode};
+                  if(p.scale<desired-.001)notes.push(`Output resolution was reduced to ${p.ow} × ${p.oh} pixels to stay within memory limits.`);
+                }else if(image.naturalWidth!==previousImageSize[0]||image.naturalHeight!==previousImageSize[1])throw Error('Capture resolution changed during the run. Retry without resizing or zooming.');
+                const source={x:(origin.x+tile.x-actual.x)*scaleX,y:(origin.y+tile.y-actual.y)*scaleY,w:tile.w*scaleX,h:tile.h*scaleY};
+                if(source.x<-.5||source.y<-.5||source.x+source.w>image.naturalWidth+.5||source.y+source.h>image.naturalHeight+.5)throw Error('A frame does not cover its expected page region.');
+                const dx=Math.round(tile.x*output.sx),dy=Math.round(tile.y*output.sy);
+                const dw=Math.round((tile.x+tile.w)*output.sx)-dx,dh=Math.round((tile.y+tile.h)*output.sy)-dy;
+                for(const part of output.parts){
+                  const top=Math.max(dy,part.y),bottom=Math.min(dy+dh,part.y+part.h);
+                  if(bottom<=top)continue;
+                  if(!part.canvas){part.canvas=element('canvas');part.canvas.width=part.w;part.canvas.height=part.h;}
+                  const ctx=part.canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('Canvas memory unavailable. Choose a smaller resolution.');
+                  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+                  ctx.drawImage(image,source.x,source.y+(top-dy)/dh*source.h,source.w,(bottom-top)/dh*source.h,dx,top-part.y,dw,bottom-top);
+                }
+                captured++;
+              }finally{image.src='';}
+            }
+            // Encode completed strips immediately; do not retain every decoded frame.
+            const covered=Math.round(Math.min(height,(row+1)*m.vh)*output.sy);
+            for(const part of output.parts)if(part.canvas&&part.y+part.h<=covered){
+              check();part.blob=await encode(part.canvas);check();totalBytes+=part.blob.size;
+              part.canvas.width=part.canvas.height=0;part.canvas=null;
+              if(totalBytes>LIMITS.bytes)throw Error('Captured images exceed 120 MB. Choose a smaller resolution or height limit.');
+            }
+          }
+          if(!output||output.parts.some(p=>!p.blob))throw Error('Capture did not produce all expected image strips.');
+          check();progress('Capture ready',100,'Review the screenshot before exporting.');return output;
+        }catch(error){if(output)for(const part of output.parts){if(part.canvas)part.canvas.width=part.canvas.height=0;part.canvas=null;part.blob=null;}throw error;}
+        finally{env?.restore();installRestore(null);if(token)await send('screenshotEnd',{token}).catch(()=>{});}
+      }
+      function open() {
+        if(current){current.modal.modal.focus();return;}
+        if(!/^https?:$/.test(location.protocol)||window.top!==window||!document.body){GDI.showNotification('Open a normal HTTP or HTTPS webpage first.','warning');return;}
+        const s={running:false,exporting:false,closed:false,result:null,index:0,image:null,imageURL:null,load:0,controller:null,restore:null,mode:'inspect',drag:null,modal:null};
+        const root=element('div',undefined,'fsp');root.style.height='82vh';
+        const css=element('style');css.textContent=`
+          .fsp{font:13px/1.5 system-ui,sans-serif;color:var(--gdi-text-primary);display:flex;flex-direction:column;gap:12px;min-width:0}
+          .fsp *{box-sizing:border-box}.fsp [hidden]{display:none!important}.fsp h3,.fsp p{margin:0}.fsp h3{font-size:14px}
+          .fsp-hero{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 19px;border:1px solid var(--gdi-border);border-radius:12px;background:var(--gdi-surface-secondary)}
+          .fsp-hero strong{font-size:19px;letter-spacing:-.5px}.fsp-muted{font-size:12px;color:var(--gdi-text-secondary);line-height:1.55}.fsp-pill{white-space:nowrap;font-size:11px;font-weight:700;padding:6px 9px;border-radius:20px;background:var(--gdi-primary-light);color:var(--gdi-primary)}
+          .fsp-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px;min-height:0;flex:1}.fsp-side{display:flex;flex-direction:column;gap:12px;overflow:auto;padding-right:2px;min-height:0}
+          .fsp-card{border:1px solid var(--gdi-border);border-radius:11px;padding:14px;background:var(--gdi-surface);display:grid;gap:11px;min-width:0}
+          .fsp label{font-size:12px;font-weight:650;display:grid;gap:5px}.fsp input,.fsp select{font:inherit;padding:8px 9px;width:100%;min-width:0;border:1px solid var(--gdi-border);border-radius:7px;background:var(--gdi-surface);color:var(--gdi-text-primary)}
+          .fsp input[type=checkbox]{width:15px;height:15px;margin:0;accent-color:var(--gdi-primary)}.fsp .fsp-check{display:flex;align-items:flex-start;gap:8px;font-weight:500}
+          .fsp button{font:600 12px system-ui,sans-serif;border:1px solid var(--gdi-border);border-radius:7px;padding:8px 11px;background:var(--gdi-surface);color:var(--gdi-text-primary);cursor:pointer;min-height:33px}
+          .fsp button.primary{background:var(--gdi-primary);border-color:var(--gdi-primary);color:white}.fsp button[aria-pressed=true]{background:var(--gdi-primary-light);color:var(--gdi-primary);border-color:var(--gdi-primary)}
+          .fsp button:disabled{opacity:.45;cursor:default}.fsp :is(button,input,select):focus-visible{outline:2px solid var(--gdi-primary);outline-offset:2px}
+          .fsp-row{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.fsp-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fsp-main{min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px}
+          .fsp-preview{flex:1;min-height:230px;overflow:auto;padding:20px;border:1px solid var(--gdi-border);border-radius:11px;background-color:var(--gdi-surface-tertiary);background-image:radial-gradient(#94a3b85c 1px,transparent 1px);background-size:18px 18px}
+          .fsp-artboard{position:relative;margin:0 auto;line-height:0}.fsp-artboard canvas{display:block;width:100%;height:auto;box-shadow:0 3px 18px #0002;touch-action:none;max-width:none!important;max-height:none!important}
+          .fsp-empty{display:grid;place-content:center;min-height:280px;text-align:center;gap:10px;max-width:360px;margin:auto}.fsp-empty b{font-size:20px;letter-spacing:-.5px}.fsp-empty svg{width:44px;height:44px;margin:0 auto 8px;color:var(--gdi-primary)}
+          .fsp-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fsp-toolbar select{width:auto;max-width:160px}.fsp-progress{height:6px;accent-color:var(--gdi-primary);width:100%;display:block}.fsp-status{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:18px}.fsp-status.error{color:var(--gdi-error)}
+          .fsp-export{display:grid;grid-template-columns:1fr 100px 90px auto auto;gap:8px;align-items:end}.fsp-export input,.fsp-export select{height:35px}.fsp-caption{font-size:12px;color:var(--gdi-text-secondary)}
+          .fsp details summary{cursor:pointer;font-weight:650}.fsp details[open] summary{margin-bottom:10px}.fsp-notes{white-space:pre-wrap;font-size:12px;color:var(--gdi-warning);margin:0}.fsp-crop-fields{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.fsp-info{padding:10px 12px;border:1px solid var(--gdi-border);border-radius:8px;background:var(--gdi-surface-secondary)}
+          @media(max-width:800px){.fsp-layout{grid-template-columns:215px minmax(0,1fr)}.fsp-export{grid-template-columns:1fr 1fr}.fsp-export label:first-child{grid-column:1/-1}.fsp-hero{padding:12px}.fsp-hero strong{font-size:16px}}
+          @media(max-width:580px){.fsp-layout{display:flex;flex-direction:column;overflow:auto}.fsp-side{overflow:visible;flex:none}.fsp-main{flex:none;min-height:500px}.fsp-preview{height:350px;flex:none}.fsp-hero{align-items:start}.fsp-pill{display:none}.fsp-crop-fields{grid-template-columns:1fr 1fr}}
+        `;root.append(css);
+        const hero=element('div',undefined,'fsp-hero'),heroCopy=element('div');heroCopy.append(element('strong','Capture. Review. Export.'),element('p','Full-page screenshots with reliable stitching and local editing.','fsp-muted'));hero.append(heroCopy,element('span','LOCAL • NO UPLOAD','fsp-pill'));root.append(hero);
+        const layout=element('div',undefined,'fsp-layout'),side=element('aside',undefined,'fsp-side'),main=element('section',undefined,'fsp-main');layout.append(side,main);root.append(layout);
+        const status=element('p','Choose your capture options, then start.','fsp-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+        const progressBar=element('progress',undefined,'fsp-progress');progressBar.max=100;progressBar.value=0;progressBar.setAttribute('aria-label','Capture progress');
+        const say=(text,error=false)=>{if(s.closed)return;status.textContent=text;status.classList.toggle('error',error);};
+        const action=(label,fn,primary=false)=>{const b=element('button',label,primary?'primary':'');b.type='button';b.addEventListener('click',()=>Promise.resolve().then(fn).catch(e=>say(e.message,true)));return b;};
+        const select=(label,options)=>{const wrap=element('label',label),n=element('select');n.setAttribute('aria-label',label);for(const [value,text] of options){const o=element('option',text);o.value=value;n.append(o);}wrap.append(n);return {wrap,n};};
+        const input=(label,value,type='number')=>{const wrap=element('label',label),n=element('input');n.type=type;n.value=value;n.setAttribute('aria-label',label);wrap.append(n);return {wrap,n};};
+        const check=(label,value)=>{const wrap=element('label',undefined,'fsp-check'),n=element('input');n.type='checkbox';n.checked=value;wrap.append(n,element('span',label));return {wrap,n};};
+        const card=(title,...nodes)=>{const c=element('section',undefined,'fsp-card');c.append(element('h3',title),...nodes);return c;};
+        const mode=select('Capture area',[['full','Full page'],['visible','Visible area only']]);
+        const resolution=select('Output resolution',[['css','Standard · 1× CSS pixels'],['native','Native screen resolution'],['half','Compact · 0.5× CSS pixels']]);
+        const delay=select('Settling delay',[['600','Normal · 0.6 sec / frame'],['1200','Slow content · 1.2 sec'],['2000','Heavy pages · 2 sec']]);
+        const fixed=select('Floating / sticky elements',[['hide','Hide fixed; unstick sticky'],['once','Fixed on first frame only'],['unchanged','Unchanged · may repeat']]);
+        const preload=check('Pre-scroll to load images',true),freeze=check('Pause CSS motion and playing videos',true),wide=check('Include horizontal overflow',false);
+        const height=input('Maximum page height (CSS px)','60000');height.n.min=500;height.n.max=LIMITS.maxHeight;height.n.step=500;
+        const advanced=element('details');advanced.append(element('summary','Advanced capture settings'),delay.wrap,fixed.wrap,preload.wrap,freeze.wrap,wide.wrap,height.wrap);
+        advanced.style.display='grid';
+        for(const n of [delay.wrap,fixed.wrap,preload.wrap,freeze.wrap,wide.wrap,height.wrap])n.style.marginTop='10px';
+        const captureBtn=action('Start capture',startCapture,true);captureBtn.dataset.fp='start';
+        const config=card('01 / Capture',mode.wrap,resolution.wrap,advanced,captureBtn,element('p','The page scrolls during capture. Stay on this tab; press Esc to cancel.','fsp-muted'));side.append(config);
+        const dimensions=element('p','', 'fsp-muted');const updateDimensions=()=>{const m=metrics();dimensions.textContent=`Current page: ${m.w.toLocaleString()} × ${m.h.toLocaleString()} CSS px\nViewport: ${m.vw} × ${m.vh} CSS px`;};updateDimensions();
+        side.append(card('Capture notes',dimensions,element('p','Normal webpages only. Independently scrolling panels, virtualized lists, protected video and closed shadow roots may not capture fully.','fsp-muted'),element('p','Long results are split into numbered image parts. Capture and edits remain in this tab until you close the tool.','fsp-muted')));
+        const toolbar=element('div',undefined,'fsp-toolbar'),partSelect=select('Image part',[['0','No capture yet']]),zoom=select('Preview zoom',[['fit','Fit width'],['50','50%'],['100','100%']]);
+        toolbar.append(partSelect.n,zoom.n);
+        const editButtons={};for(const [key,label] of [['inspect','Inspect'],['crop','Crop'],['redact','Redact']]){const b=action(label,()=>{s.mode=key;syncButtons();});b.dataset.fp=key;editButtons[key]=b;toolbar.append(b);}
+        const undo=action('Undo edit',()=>{const p=part();if(p?.undo.length){const prev=p.undo.pop();p.crop=prev.crop;p.masks=prev.masks;drawPreview();syncButtons();}});
+        const reset=action('Reset edits',()=>{const p=part();if(p){remember(p);p.crop=null;p.masks=[];drawPreview();syncButtons();}});toolbar.append(undo,reset);main.append(toolbar);
+        const preview=element('div',undefined,'fsp-preview'),empty=element('div',undefined,'fsp-empty');empty.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 4v5M12 12v5m-2-2 2 2 2-2"/></svg>';
+        empty.append(element('b','The whole page. In one place.'),element('p','Capture the rendered page, check the result, then crop or cover sensitive information before saving.','fsp-muted'));
+        const art=element('div',undefined,'fsp-artboard'),canvas=element('canvas');canvas.setAttribute('aria-label','Screenshot preview. Use the Crop fields for precise keyboard-accessible cropping.');canvas.tabIndex=0;art.append(canvas);art.hidden=true;preview.append(empty,art);main.append(preview);
+        const caption=element('p','No screenshot captured.','fsp-caption'),notes=element('p','', 'fsp-notes');main.append(caption,notes);
+        const precision=element('details');precision.append(element('summary','Exact crop / redaction rectangle'));
+        const fields=Object.fromEntries(['X','Y','Width','Height'].map(k=>[k,input(k,0)]));const fieldGrid=element('div',undefined,'fsp-crop-fields');for(const f of Object.values(fields)){f.n.min=0;f.n.step=1;fieldGrid.append(f.wrap);}
+        const exactActions=element('div',undefined,'fsp-row');exactActions.style.marginTop='8px';
+        exactActions.append(action('Apply crop',()=>applyExact('crop')),action('Add solid redaction',()=>applyExact('redact')));
+        precision.append(fieldGrid,exactActions,element('p','Coordinates are pixels within the selected image part. Redactions are opaque rectangles baked into exported images; originals stay only in this session.','fsp-muted'));main.append(precision);
+        const exportPanel=element('div',undefined,'fsp-export');const name=input('File name',filename(document.title),'text');name.n.maxLength=110;
+        const format=select('Format',[['image/png','PNG'],['image/jpeg','JPEG'],['image/webp','WebP']]),quality=input('Quality %',92);quality.n.min=10;quality.n.max=100;
+        const saveBtn=action('Download image',()=>exportImages(false),true),zipBtn=action('All parts ZIP',()=>exportImages(true));
+        exportPanel.append(name.wrap,format.wrap,quality.wrap,saveBtn,zipBtn);main.append(exportPanel,progressBar,status);
+        const hud=element('div');hud.className='gdi-pointer-auto';hud.style.cssText='position:fixed;right:18px;top:18px;width:min(330px,calc(100vw - 36px));padding:17px;border:1px solid var(--gdi-border);border-radius:12px;background:var(--gdi-surface);color:var(--gdi-text-primary);box-shadow:0 8px 30px #0003;pointer-events:auto;font:13px system-ui,sans-serif;z-index:2147483647;';
+        const hudTitle=element('strong','Preparing screenshot…'),hudDetail=element('p','Esc cancels'),hudBar=element('progress');hudDetail.style.cssText='font-size:12px;line-height:1.5;margin:10px 0';hudBar.style.cssText='width:100%;accent-color:var(--gdi-primary);margin:4px 0 12px';hudBar.max=100;
+        const stop=action('Cancel capture',()=>cancel('Capture cancelled.'));stop.style.cssText='padding:8px 12px;border:1px solid var(--gdi-border);border-radius:6px;color:var(--gdi-text-primary);background:var(--gdi-surface-secondary);cursor:pointer';hud.append(hudTitle,hudDetail,hudBar,stop);
+        function part(){return s.result?.parts[s.index];}
+        function remember(p){p.undo.push({crop:p.crop?{...p.crop}:null,masks:p.masks.map(r=>({...r}))});if(p.undo.length>30)p.undo.shift();}
+        function syncButtons(){
+          const busy=s.running||s.exporting,ready=!!s.result&&!!s.image&&!busy,p=part();
+          captureBtn.disabled=busy;captureBtn.textContent=s.running?'Capturing…':'Start capture';
+          for(const n of config.querySelectorAll('input,select'))n.disabled=busy;
+          for(const n of [preload.n,wide.n,fixed.n,height.n])n.disabled=busy||mode.n.value==='visible';
+          for(const b of Object.values(editButtons)){b.disabled=!ready;b.setAttribute('aria-pressed',String(s.mode===b.dataset.fp));}
+          undo.disabled=!ready||!p?.undo.length;reset.disabled=!ready||(!p?.crop&&!p?.masks.length);
+          partSelect.n.disabled=!ready;zoom.n.disabled=!ready;
+          for(const n of precision.querySelectorAll('input,button'))n.disabled=!ready;
+          saveBtn.disabled=zipBtn.disabled=!ready;saveBtn.textContent=s.exporting?'Preparing…':'Download image';
+          format.n.disabled=name.n.disabled=busy;quality.n.disabled=busy||format.n.value==='image/png';
+          canvas.style.cursor=s.mode==='inspect'?'default':'crosshair';
+        }
+        function fitPreview(){const p=part();if(!p)return;const width=zoom.n.value==='fit'?Math.min(p.w,Math.max(100,preview.clientWidth-42)):p.w*Number(zoom.n.value)/100;art.style.width=Math.max(1,Math.round(width))+'px';}
+        function drawPreview(){
+          const p=part();if(!p||!s.image)return;
+          const scale=Math.min(1,1400/p.w,5000/p.h),w=Math.max(1,Math.round(p.w*scale)),h=Math.max(1,Math.round(p.h*scale));
+          canvas.width=w;canvas.height=h;const c=canvas.getContext('2d');c.setTransform(w/p.w,0,0,h/p.h,0,0);c.drawImage(s.image,0,0,p.w,p.h);
+          c.fillStyle='#111827';for(const r of p.masks)c.fillRect(r.x,r.y,r.w,r.h);
+          const r=p.crop;
+          if(r){c.fillStyle='rgba(15,23,42,.5)';c.fillRect(0,0,p.w,r.y);c.fillRect(0,r.y+r.h,p.w,p.h-r.y-r.h);c.fillRect(0,r.y,r.x,r.h);c.fillRect(r.x+r.w,r.y,p.w-r.x-r.w,r.h);}
+          const selected=s.drag?rect(s.drag.start,s.drag.end,p.w,p.h):p.crop;
+          if(selected){c.strokeStyle=s.mode==='redact'?'#f97316':'#2563eb';c.lineWidth=2/scale;c.setLineDash([6/scale,4/scale]);c.strokeRect(selected.x,selected.y,selected.w,selected.h);}
+          const shown=p.crop||{x:0,y:0,w:p.w,h:p.h};
+          caption.textContent=`Part ${s.index+1} / ${s.result.parts.length} · ${p.w.toLocaleString()} × ${p.h.toLocaleString()} px · Export ${shown.w.toLocaleString()} × ${shown.h.toLocaleString()} px · ${p.masks.length} redaction${p.masks.length===1?'':'s'}`;
+          fields.X.n.value=shown.x;fields.Y.n.value=shown.y;fields.Width.n.value=shown.w;fields.Height.n.value=shown.h;
+          for(const [k,f] of Object.entries(fields))f.n.max=['X','Width'].includes(k)?p.w:p.h;
+          fitPreview();
+        }
+        async function loadPart(){
+          const id=++s.load,p=part();s.image=null;syncButtons();if(!p)return;
+          const url=URL.createObjectURL(p.blob);
+          try{
+            const img=await decode(url);
+            if(s.closed||id!==s.load){URL.revokeObjectURL(url);return;}
+            if(s.imageURL)URL.revokeObjectURL(s.imageURL);s.imageURL=url;s.image=img;
+            empty.hidden=true;art.hidden=false;drawPreview();syncButtons();
+          }catch(e){URL.revokeObjectURL(url);if(id===s.load&&!s.closed)say(e.message,true);}
+        }
+        function applyExact(kind){
+          const p=part();if(!p||s.running||s.exporting)return;
+          const [x,y,w,h]=['X','Y','Width','Height'].map(k=>Number(fields[k].n.value));
+          if(![x,y,w,h].every(Number.isInteger)||x<0||y<0||w<1||h<1||x+w>p.w||y+h>p.h)throw Error('Enter a positive rectangle fully inside the selected image part.');
+          commitRect(kind,{x,y,w,h});
+        }
+        function commitRect(kind,r){const p=part();if(!p)return;remember(p);if(kind==='crop')p.crop=r;else p.masks.push(r);drawPreview();syncButtons();}
+        function point(event){const b=canvas.getBoundingClientRect(),p=part();return {x:clamp((event.clientX-b.left)/b.width*p.w,0,p.w),y:clamp((event.clientY-b.top)/b.height*p.h,0,p.h)};}
+        canvas.addEventListener('pointerdown',e=>{if(e.button!==0||s.mode==='inspect'||!part()||!s.image||s.running||s.exporting)return;e.preventDefault();const start=point(e);s.drag={start,end:start,id:e.pointerId};canvas.setPointerCapture(e.pointerId);});
+        canvas.addEventListener('pointermove',e=>{if(s.drag&&e.pointerId===s.drag.id){s.drag.end=point(e);drawPreview();}});
+        canvas.addEventListener('pointerup',e=>{if(!s.drag||e.pointerId!==s.drag.id)return;const p=part(),d=s.drag;s.drag=null;try{canvas.releasePointerCapture(e.pointerId);}catch{}if(Math.abs(d.start.x-d.end.x)>=2&&Math.abs(d.start.y-d.end.y)>=2)commitRect(s.mode,rect(d.start,d.end,p.w,p.h));else drawPreview();});
+        canvas.addEventListener('pointercancel',()=>{s.drag=null;drawPreview();});
+        function cancel(message){if(s.controller&&!s.controller.signal.aborted)s.controller.abort(message);s.restore?.();}
+        async function startCapture(){
+          if(s.running||s.exporting||s.closed)return;
+          const maxHeight=Number(height.n.value);
+          if(!Number.isInteger(maxHeight)||maxHeight<500||maxHeight>LIMITS.maxHeight)throw Error('Choose a height limit between 500 and 100,000 CSS pixels.');
+          if(s.result&&!confirm('Start a new screenshot? The previous screenshot and its edits will be replaced after a successful capture.'))return;
+          const options={mode:mode.n.value,resolution:resolution.n.value,delay:Number(delay.n.value),fixed:fixed.n.value,preload:preload.n.checked,freeze:freeze.n.checked,wide:wide.n.checked,maxHeight};
+          s.running=true;s.controller=new AbortController();s.mode='inspect';syncButtons();progressBar.value=0;say('Preparing screenshot…');
+          s.modal.overlay.style.display='none';GDI.ShadowRoot.append(hud);
+          try{
+            const result=await capture(options,s.controller.signal,(text,percent,detail)=>{
+              if(s.closed)return;hudTitle.textContent=text;hudDetail.textContent=detail;hudBar.value=progressBar.value=percent;say(text);
+            },fn=>s.restore=fn);
+            if(s.closed)return;
+            s.result=result;s.index=0;
+            partSelect.n.replaceChildren(...result.parts.map((p,i)=>{const o=element('option',`Part ${i+1} · ${p.w}×${p.h}`);o.value=i;return o;}));
+            notes.textContent=result.notes.join('\n');
+            name.n.value=filename(result.title)+'-'+result.createdAt.slice(0,10);
+            say(`Captured ${result.ow.toLocaleString()} × ${result.oh.toLocaleString()} pixels in ${result.parts.length} image part${result.parts.length===1?'':'s'}. Review before downloading.`);
+          }catch(e){say(e.name==='AbortError'?(e.message||'Capture cancelled.'):e.message,e.name!=='AbortError');}
+          finally{
+            s.running=false;s.controller=null;s.restore=null;hud.remove();
+            if(!s.closed){s.modal.overlay.style.display='flex';updateDimensions();await loadPart();syncButtons();}
           }
         }
-        updateStatus(`Stitching ${captures.length} frames together...`,65,`<span style="color:var(--gdi-text-muted)">Processing image data...</span>`);
-        const images=await Promise.all(captures.map((cap,i)=>{
-          return new Promise((resolve,reject)=>{
-            const img=new Image();img.onload=()=>{
-              updateStatus(`Stitching frame ${i+1}/${captures.length}...`,65+Math.round((i/captures.length)*25));resolve({img,y:cap.y});
+        async function flattened(p,mime,q){
+          const r=p.crop||{x:0,y:0,w:p.w,h:p.h},url=URL.createObjectURL(p.blob);let c,img;
+          try{
+            img=await decode(url);if(s.closed)throw abortError('Tool closed.');c=element('canvas');c.width=r.w;c.height=r.h;
+            const ctx=c.getContext('2d');if(!ctx)throw Error('Canvas memory unavailable.');
+            if(mime==='image/jpeg'){ctx.fillStyle='#fff';ctx.fillRect(0,0,r.w,r.h);}
+            ctx.drawImage(img,r.x,r.y,r.w,r.h,0,0,r.w,r.h);ctx.fillStyle='#111827';
+            for(const m of p.masks)ctx.fillRect(m.x-r.x,m.y-r.y,m.w,m.h);
+            const blob=await encode(c,mime,q);
+            if(blob.type!==mime)throw Error('This browser did not encode the requested format. Choose PNG.');
+            return blob;
+          }finally{URL.revokeObjectURL(url);if(img)img.src='';if(c)c.width=c.height=0;}
+        }
+        async function exportImages(all){
+          if(s.running||s.exporting||!s.result||!s.image)return;
+          const mime=format.n.value,q=Number(quality.n.value)/100;
+          if(!['image/png','image/jpeg','image/webp'].includes(mime)||!Number.isFinite(q)||q<.1||q>1)throw Error('Choose a valid format and quality between 10 and 100%.');
+          s.exporting=true;syncButtons();
+          const ext=({'image/png':'png','image/jpeg':'jpg','image/webp':'webp'})[mime],stem=filename(name.n.value.replace(/\.(png|jpe?g|webp|zip)$/i,''));
+          const indices=all?s.result.parts.map((_,i)=>i):[s.index],items=[];let total=0;
+          try{
+            for(const i of indices){
+              if(s.closed)throw abortError('Tool closed.');say(`Preparing export ${items.length+1} / ${indices.length}…`);
+              const blob=await flattened(s.result.parts[i],mime,q);total+=blob.size;
+              if(total>LIMITS.bytes)throw Error('Export exceeds 120 MB. Download individual image parts.');
+              items.push({name:`${stem}${s.result.parts.length>1?'-part-'+String(i+1).padStart(2,'0'):''}.${ext}`,blob});
             }
-            ;img.onerror=reject;img.src=cap.dataUrl;
-          });
-        }));
-        updateStatus('Generating final high-res image...',95,'<span style="color:var(--gdi-text-muted)">Exporting canvas to PNG...</span>');
-        const canvas=GDI.createElement('canvas');
-        const ctx=canvas.getContext('2d');
-        const ratio=window.devicePixelRatio||1;
-        canvas.width=viewportWidth*ratio;
-        canvas.height=totalHeight*ratio;
-        images.forEach(({img,y})=>{
-          ctx.drawImage(img,0,y*ratio,viewportWidth*ratio,viewportHeight*ratio);
-        });
-        canvas.toBlob(blob=>{
-          if(!blob)throw new Error("Canvas is too large to export.");const url=URL.createObjectURL(blob);const a=GDI.createElement('a');a.href=url;const cleanTitle=(document.title||'screenshot').replace(/[^a-z0-9]/gi,
-          '_').toLowerCase().substring(0,50);a.download=`full_page_ ${cleanTitle}.png`;a.click();URL.revokeObjectURL(url);updateStatus('✅ Capture complete!',100,`<span style="color:var(--gdi-success); font-weight:bold;">Image downloaded successfully.</span>`)
-          ;statusDiv.style.borderLeftColor='var(--gdi-success)';statusDiv.querySelector('#fpc-progress').style.background='var(--gdi-success)';setTimeout(()=>{
-            statusDiv.style.opacity='0';statusDiv.style.transition='opacity 0.5s ease';setTimeout(()=>statusDiv.remove(),500);
-          },4000);
-        },'image/png');
-      }catch(error){
-        console.error("Full Page Capture Error:",error);
-        updateStatus('❌ Capture failed',0,`<span style="color:var(--gdi-error)">The page might be too long or an error occurred.</span>`);
-        statusDiv.style.borderLeftColor='var(--gdi-error)';
-        statusDiv.querySelector('#fpc-progress').style.background='var(--gdi-error)';
-        const closeBtn=GDI.createElement('button',{styles:{marginTop:'12px',padding:'8px 16px',background:'var(--gdi-surface-tertiary)',border:'1px solid var(--gdi-border)',borderRadius:'6px',
-        cursor:'pointer',fontSize:'13px',color:'var(--gdi-text-primary)',fontWeight:'bold'},text:'Close'});
-        closeBtn.onclick=()=>statusDiv.remove();
-        statusDiv.appendChild(closeBtn);
-      }finally{
-        if(gdiHost)gdiHost.style.opacity=origGdiOpacity;
-        document.body.style.overflow=originalOverflow;
-        fixedElements.forEach(({el,origPosition})=>{
-          el.style.position=origPosition;
-        });
-        hideScrollbarStyle.remove();
-        window.scrollTo({top:originalScrollY,behavior:'instant'});
+            const blob=all?await zip(items):items[0].blob;
+            if(s.closed)return;download(blob,all?stem+'.zip':items[0].name);
+            say(`Download requested · ${bytes(blob.size)} · ${all?items.length+' flattened image part(s)':items[0].name}. Check your browser downloads.`);
+          }finally{s.exporting=false;if(!s.closed)syncButtons();}
+        }
+        partSelect.n.addEventListener('change',()=>{s.index=Number(partSelect.n.value);s.drag=null;loadPart();});
+        zoom.n.addEventListener('change',fitPreview);format.n.addEventListener('change',syncButtons);
+        mode.n.addEventListener('change',()=>{for(const n of [preload.n,wide.n,fixed.n,height.n])n.disabled=mode.n.value==='visible';});
+        const observer=typeof ResizeObserver==='function'?new ResizeObserver(fitPreview):null;observer?.observe(preview);
+        function onKey(e){
+          if(s.running){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();cancel('Capture cancelled.');}
+            else if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Home','End',' ','Tab'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();}}
+          else if(e.key==='Escape'){e.preventDefault();if(s.drag){s.drag=null;drawPreview();}else s.modal?.close();}
+        }
+        function preventScroll(e){if(s.running)e.preventDefault();}
+        function visibility(){if(s.running&&document.hidden)cancel('The tab became hidden. Capture cancelled.');}
+        function pagehide(){cancel('Page closed or navigated.');}
+        document.addEventListener('keydown',onKey,true);document.addEventListener('wheel',preventScroll,{passive:false,capture:true});document.addEventListener('touchmove',preventScroll,{passive:false,capture:true});document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',pagehide);
+        s.modal=GDI.createModal('Full Page Screenshot Pro',root,{width:'1250px',maxWidth:'96vw',maxHeight:'94dvh',closeOnOverlay:false,closeOnEscape:false,
+          subtitle:'SEO Tools Pro · Capture & review',onClose:()=>{
+            s.closed=true;cancel('Tool closed. Capture cancelled.');s.load++;hud.remove();observer?.disconnect();
+            document.removeEventListener('keydown',onKey,true);document.removeEventListener('wheel',preventScroll,true);document.removeEventListener('touchmove',preventScroll,true);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',pagehide);
+            if(s.imageURL)URL.revokeObjectURL(s.imageURL);s.image=null;s.result=null;canvas.width=canvas.height=0;current=null;
+          }});
+        current=s;syncButtons();
       }
-    }
+      return { open };
+    })();
+    function toolFullPageCapture(){ return FullPageScreenshotPro.open(); }
+
     function toolCheckPageSpeed(){
       const url=encodeURIComponent(window.location.href);
-      const pageSpeedUrl=`https://developers.google.com/speed/pagespeed/insights/?url=${url}`;
+      const pageSpeedUrl=`https://pagespeed.web.dev/report?url=${url}`;
       window.open(pageSpeedUrl,'_blank');
       GDI.showNotification('🚀 Opening PageSpeed Insights...','success');
     }
@@ -12160,7 +12517,7 @@ ${yourName}`;
     }
     function toolCoreAuditsDashboard(){
       const here=coreHttp(location.href)||coreHttp(document.baseURI);if(!here){GDI.showNotification('Open an HTTP or HTTPS webpage first.','warning');return;}
-      const q=encodeURIComponent(here.href),items=[['PageSpeed Insights','Performance and Core Web Vitals','https://pagespeed.web.dev/?url='+q],['Rich Results Test','Google structured data eligibility','https://search.google.com/test/rich-results?url='+q],['Schema Validator','Schema markup validation','https://validator.schema.org/#url='+q],['Robots.txt','View crawling directives',here.origin+'/robots.txt'],['Sitemap.xml','Open conventional sitemap path',here.origin+'/sitemap.xml']];
+      const q=encodeURIComponent(here.href),items=[['PageSpeed Insights','Performance and Core Web Vitals','https://pagespeed.web.dev/report?url='+q],['Rich Results Test','Google structured data eligibility','https://search.google.com/test/rich-results?url='+q],['Schema Validator','Schema markup validation','https://validator.schema.org/#url='+q],['Robots.txt','View crawling directives',here.origin+'/robots.txt'],['Sitemap.xml','Open conventional sitemap path',here.origin+'/sitemap.xml']];
       const root=coreEl('div',null,'gdi-core-studio'),rows=items.map(([name,desc,url])=>{const c=coreCheck(name,true);const link=coreEl('a','Open in new tab','',{href:url,target:'_blank',rel:'noopener noreferrer'});return {c,url,row:coreCard('',coreRow(c.wrap,link),coreNote(desc))};});
       root.append(coreNote('Select the external checks you need. These tools receive the current page URL; no checks run until you open them.'),coreEl('div',here.href,'cs-output'),...rows.map(r=>r.row),coreRow(coreButton('Open selected checks',()=>{let opened=0;for(const r of rows.filter(r=>r.c.el.checked)){const w=window.open(r.url,'_blank');if(w){try{w.opener=null;}catch{}opened++;}}GDI.showNotification(opened?`Opened ${opened} tabs. Browser may block additional tabs.`:'No tabs opened. Select checks or allow popups.',opened?'info':'warning');},true),coreButton('Deep sitemap search',()=>toolCheckSitemap())));coreModal('Core Audit Center',root,{width:'860px'});
     }

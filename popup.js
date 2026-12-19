@@ -194,7 +194,7 @@ function executeToolDirect(action) {
     'wayback': `https://web.archive.org/web/*/${url}`,
     'whois': `https://www.whois.com/whois/${encodedDomain}`,
     'pingdom': `https://tools.pingdom.com/?url=${encodedUrl}`,
-    'pagespeed': `https://developers.google.com/speed/pagespeed/insights/?url=${encodedUrl}`,
+    'pagespeed': `https://pagespeed.web.dev/report?url=${encodedUrl}`,
     'mobile-friendly': `https://search.google.com/test/mobile-friendly?url=${encodedUrl}`,
     'schema': `https://validator.schema.org/#url=${encodedUrl}`,
     'richresults': `https://search.google.com/test/rich-results?url=${encodedUrl}`,
