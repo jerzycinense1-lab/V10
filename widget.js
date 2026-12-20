@@ -1,4 +1,4 @@
-// SEO Tools Pro — floating intelligence widget. No additional permissions or dependencies.
+// SEO Tools Pro — Widget Pro 2.0. Single-file upgrade; no new permissions or dependencies.
 (() => {
   'use strict';
   if (window._swWidgetInitialized || window.top !== window || !/^https?:$/.test(location.protocol)) return;
@@ -21,6 +21,18 @@
         'stripe.com', 'google.com/maps', 'maps.google.com',
         'ahrefs.com', 'websiteseochecker.com', 'link-tool.searchworks.ph'
   ];
+  const WORKSPACE_KEY = 'gdi_widget_workspace_v2', NOTE_PREFIX = 'gdi_widget_note_v1:';
+  const noteDrafts = new Map();
+  let hiddenForTab = false;
+  const workspaceDefaults = {layout:'compact', alignment:'center', reserveSpace:false, pins:['full-page-capture','pagespeed']};
+  function workspaceOptions(raw) {
+    const r = raw && typeof raw === 'object' ? raw : {};
+    return {layout:r.layout==='expanded'?'expanded':'compact', alignment:['left','center','right'].includes(r.alignment)?r.alignment:'center',
+      reserveSpace:r.reserveSpace===true, pins:[...new Set(Array.isArray(r.pins)?r.pins:workspaceDefaults.pins)].filter(v=>typeof v==='string').slice(0,4)};
+  }
+  window.addEventListener('beforeunload', event => {
+    if ([...noteDrafts.values()].some(d=>d.dirty)) { event.preventDefault(); event.returnValue=''; }
+  });
   const crmKeys = ['linktoolDB', 'pbnBlacklist', 'approvedSites', 'outreachedSites', 'closedDeals'];
   let active = null, revision = 0, refreshTimer, settings = {...defaults}, userRole = 'link-builder';
   let previousRoute = location.href, autoOpened = false, ready = false;
@@ -50,10 +62,10 @@
   }
   window._gdiRemoveWidget = () => { clearTimeout(refreshTimer); ++revision; unmount(); };
   async function mount(id) {
-    if (!ready || id !== revision || !settings.enableWidget || excluded()) return;
+    if (!ready || id !== revision || !settings.enableWidget || hiddenForTab || excluded()) return;
     const role = (settings.widgetRole === 'auto' ? userRole : settings.widgetRole) === 'senior-seo' ? 'senior-seo' : 'link-builder';
     try {
-      const prefs = await chrome.storage.local.get(['widgetMinimized', ...crmKeys]);
+      const prefs = await chrome.storage.local.get(['widgetMinimized', WORKSPACE_KEY, NOTE_PREFIX + cleanHost(location.hostname), ...crmKeys]);
       if (id !== revision || !document.body || !window.GDI?.createModal) return;
       active = { controller: new AbortController() };
       initializeWidget({...settings}, role, prefs, active);
@@ -61,7 +73,7 @@
   }
   function rebuild(delay = 0) {
     clearTimeout(refreshTimer); const id = ++revision; unmount();
-    if (ready && settings.enableWidget && !excluded()) refreshTimer = setTimeout(() => mount(id), delay);
+    if (ready && settings.enableWidget && !hiddenForTab && !excluded()) refreshTimer = setTimeout(() => mount(id), delay);
   }
   function onRoute() {
     if (location.href === previousRoute) return;
@@ -80,12 +92,21 @@
       if (active?.applyTheme && keys.every(k => ['darkMode','themePrimary','themeAccent','uiFont','uiDensity','uiAnimations','disabledTools'].includes(k))) {
         active.applyTheme(); active.applyTools?.(); return;
       }
-      if (keys.includes('enableWidget') || keys.includes('widgetRole')) autoOpened = false;
+      if (keys.includes('enableWidget') || keys.includes('widgetRole')) { autoOpened = false; hiddenForTab = false; }
       rebuild(40);
     } else if (area === 'local') {
       if (changes.userRole) {
         userRole = changes.userRole.newValue || 'link-builder'; if (!ready) initialChanges.add('userRole');
         if (settings.widgetRole === 'auto') { autoOpened = false; rebuild(); return; }
+      }
+      if (changes[WORKSPACE_KEY]) {
+        if (active?.applyWorkspace) active.applyWorkspace(changes[WORKSPACE_KEY].newValue);
+        else if (ready && settings.enableWidget) rebuild();
+      }
+      const nk = NOTE_PREFIX + cleanHost(location.hostname);
+      if (changes[nk]) {
+        if (active?.applyNote) active.applyNote(changes[nk].newValue);
+        else if (ready && settings.enableWidget) rebuild();
       }
       if (crmKeys.some(k => changes[k]) || changes.widgetMinimized) {
         if (active?.applyLocal) active.applyLocal(changes);
@@ -138,6 +159,33 @@
   function initializeWidget(syncSettings, currentRole, prefs, view) {
     const GDI = window.GDI, signal = view.controller.signal;
     const currentDomain = cleanHost(location.hostname);
+    let workspacePrefs = workspaceOptions(prefs[WORKSPACE_KEY]);
+    let pageTextCache = null, textTruncated = false;
+    // Bounded DOM text scan. Never read form values or editable/private text regions.
+    function pageText() {
+      if (pageTextCache !== null) return pageTextCache;
+      const root = document.body; if (!root) return '';
+      let visited = 0, length = 0; const parts = []; textTruncated = false;
+      const skip = 'script,style,noscript,template,input,textarea,select,button,[contenteditable]:not([contenteditable="false"]),[hidden],[inert],[aria-hidden="true"],#gdi-mini-widget-host,#gdi-seo-tools-host';
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          if (node.nodeType === 1) {
+            if (node.matches(skip)) return NodeFilter.FILTER_REJECT;
+            const css=getComputedStyle(node);
+            return css.display==='none'||css.visibility==='hidden'||css.visibility==='collapse'?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT;
+          }
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+      let node;
+      while ((node=walker.nextNode())) {
+        if (++visited > 20000 || length >= 300000) { textTruncated=true; break; }
+        if(node.nodeType!==3)continue;
+        const text=(node.nodeValue||'').replace(/\s+/g,' ').trim();
+        if (text) { if(text.length>300000-length)textTruncated=true; const value=text.slice(0,300000-length); parts.push(value); length+=value.length; }
+      }
+      return pageTextCache=parts.join(' ');
+    }
     const widgetPosition = syncSettings.widgetPosition === 'bottom' ? 'bottom' : 'top';
     const widgetScale = [0.85,1,1.15].includes(+syncSettings.widgetScale) ? +syncSettings.widgetScale : 1;
     const widgetOpacity = Math.max(30, Math.min(100, Number(syncSettings.widgetOpacity) || 100)) / 100;
@@ -165,6 +213,7 @@
     const button = (id,name,label,desc=label) => `<button type="button" id="${id}" class="icon-btn" title="${esc(desc)}" aria-label="${esc(desc)}">${icon(name)}<span>${esc(label)}</span></button>`;
     const openModal = (title, content, opts = {}) => {
       autoOpened = true;
+      view.closeInspector?.();
       const opener = shadow.activeElement;
       view.closeModal?.();
       const {icon: ignoredIcon, renderTo: ignoredRoot, ...rest} = opts;
@@ -192,22 +241,21 @@
     let isPbn, isApproved, isOutreached, clientName, displayPrice, history, closedDeal, domainClosedDeals;
     const shiftStyle = view.shift = document.createElement('style'); shiftStyle.id = 'gdi-page-shift-style';
     document.head.append(shiftStyle);
-    const togglePageShift = (isMinimized, isHiddenByScroll = false) => {
-      const prop = widgetPosition === 'top' ? 'margin-top' : 'margin-bottom';
-      // If hidden by scroll, we remove the margin to slide page back naturally
-      const dockHeight = Math.ceil(view.dockHeight || 64 * widgetScale);
-      const marginSize = (isMinimized || isHiddenByScroll) ? '0' : `${dockHeight}px`;
-      shiftStyle.textContent = `
-        html.gdi-dock-active { 
-          ${prop}: ${marginSize} !important; 
-          transition: none; 
-        }
-      `;
-      document.documentElement.classList.toggle('gdi-dock-active', !isMinimized && !isHiddenByScroll);
+    const originalPageMargin = getComputedStyle(document.documentElement).getPropertyValue('margin-'+widgetPosition) || '0px';
+    const togglePageShift = (isMinimized) => {
+      // Overlay by default. Optional reserved space stays stable during smart hide.
+      const reserve=workspacePrefs.reserveSpace&&!isMinimized;
+      shiftStyle.textContent=reserve?`html.gdi-dock-active { margin-${widgetPosition}:calc(${originalPageMargin} + ${Math.ceil(view.dockHeight||64)+20}px)!important; }`:'';
+      document.documentElement.classList.toggle('gdi-dock-active',reserve);
     };
     // One snapshot per mounted page. Recheck invalidates the instance and cancels in-flight I/O.
-    let auditPromise, lastAudit;
-    const checkIndexability = () => auditPromise ||= collectAudit().then(r => (lastAudit = r));
+    let auditPromise, lastAudit, auditVersion=0;
+    const checkIndexability = () => {
+      if (!auditPromise) { const version=auditVersion;
+        auditPromise=collectAudit().then(r=>{if(version===auditVersion&&!signal.aborted){lastAudit=r;view.onAudit?.(r);}return r;});
+      }
+      return auditPromise;
+    };
     async function collectAudit() {
       const page = new URL(location.href); page.hash = '';
       const r = { score: 100, issues: [], warnings: [], isNoindex: false, isNofollow: false,
@@ -338,13 +386,17 @@
     const getEmails = () => {
       const emails = new Set();
       const regex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/gi;
-      const bodyText = document.body?.innerText || '';
+      const bodyText = pageText();
       bodyText.replace(regex, (email) => emails.add(email.toLowerCase()));
-      document.querySelectorAll('a[href^="mailto:"]').forEach(a => {
-        const email = a.href.replace('mailto:', '').split('?')[0].trim().toLowerCase();
-        if (email && !/\.(png|jpg|webp)$/.test(email)) emails.add(email);
+      document.querySelectorAll('a[href^="mailto:" i]').forEach(a => {
+        if (a.closest('form,[contenteditable], [hidden], [aria-hidden="true"]') || !a.getClientRects().length || getComputedStyle(a).visibility!=='visible') return;
+        let recipients=a.getAttribute('href').replace(/^mailto:/i,'').split('?')[0];
+        try { recipients=decodeURIComponent(recipients); } catch { return; }
+        for (const email of recipients.split(/[,;]/).map(e=>e.trim().toLowerCase())) {
+          if (/^[a-z0-9.!#$%&'*+\/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email) && !/\.(png|jpe?g|webp|svg)$/i.test(email)) emails.add(email);
+        }
       });
-      return Array.from(emails).filter(e => !e.includes('example.com') && !e.includes('domain.com'));
+      return Array.from(emails).filter(e => !/\.(png|jpe?g|webp|svg)$/i.test(e)).slice(0,200);
     };
 
     const getContactForms = () => {
@@ -416,7 +468,7 @@
 
     const getQuickSEO = () => {
       const currentUrl = location.href.split('#')[0];
-      const canonical = document.querySelector('link[rel="canonical"]')?.href || '';
+      const canonical = document.querySelector('link[rel~="canonical" i]')?.href || '';
       
       let canonicalMatch = 'Missing';
       if (canonical) {
@@ -426,7 +478,7 @@
       }
       
       const h1Count = document.querySelectorAll('h1').length;
-      const wordCount = ((document.body?.innerText || '').match(/\b\w+\b/g) || []).length;
+      const wordCount = (pageText().match(/[\p{L}\p{N}]+/gu) || []).length;
       
       return {
         canonicalMatch, h1Count, wordCount,
@@ -505,13 +557,14 @@
       
       let internalLinks = 0, externalLinks = 0, nofollowLinks = 0;
       document.querySelectorAll('a[href]').forEach(a => {
-        if (a.hostname && a.hostname !== location.hostname) externalLinks++; else internalLinks++;
-        if (a.relList?.contains('nofollow')) nofollowLinks++;
+        if (!/^https?:$/.test(a.protocol)) return;
+        if (cleanHost(a.hostname) !== currentDomain) externalLinks++; else internalLinks++;
+        if (a.rel.toLowerCase().split(/\s+/).includes('nofollow')) nofollowLinks++;
       });
 
       let ogStatus = 'Missing';
       if (document.querySelector('meta[property="og:title"]') && document.querySelector('meta[property="og:image"]') && document.querySelector('meta[name="twitter:card"]')) {
-        ogStatus = 'Fully Optimized';
+        ogStatus = 'Tags present';
       } else if (document.querySelector('meta[property="og:title"]') || document.querySelector('meta[property="og:image"]')) {
         ogStatus = 'Partial Setup';
       }
@@ -688,7 +741,8 @@
     function readCrm() {
       const matches = item => domainOf(item) === currentDomain;
       const db = prefs.linktoolDB || {};
-      history = asList(Object.hasOwn(db,currentDomain) ? db[currentDomain] : null).filter(Array.isArray);
+      history = Object.entries(db).filter(([key])=>cleanHost(key)===currentDomain).flatMap(([,rows])=>asList(rows)).filter(Array.isArray);
+      history.sort((a,b)=>(Date.parse(b[2])||0)-(Date.parse(a[2])||0));
       if (!history.length) history = null;
       [displayPrice,clientName] = history?.[0] || ['-', ''];
       isPbn = asList(prefs.pbnBlacklist).some(matches); isApproved = asList(prefs.approvedSites).some(matches);
@@ -736,19 +790,21 @@
       const seniorBannersHTML=currentRole==='senior-seo'?`<div class="seo-banner-container" id="seo-banner-container">${getSeniorSEOBanners().map(b=>`<span class="status-pill ${b.class}" title="${esc(b.title)}">${esc(b.text)}</span>`).join('')}</div>`:'';
       const shell=document.createElement('div');
       shell.innerHTML=`<div class="dock-wrapper" id="dock-wrapper"><div class="dock-container" role="region" aria-label="SEO Tools Pro widget">
-        <div class="left-section"><span class="brand-mark" aria-hidden="true">${icon('brand')}</span><div class="domain-block"><span class="domain-lbl" title="${esc(currentDomain)}">${esc(currentDomain)}</span><span class="role-badge">${currentRole==='link-builder'?'Link Builder':'Senior SEO'} · Live widget</span></div><button type="button" id="banner-pill" class="status-pill" aria-label="View CRM website details"></button></div>
+        <div class="left-section"><span class="brand-mark" aria-hidden="true">${icon('brand')}</span><div class="domain-block"><button type="button" id="copy-page-btn" class="domain-lbl" title="Copy current page URL" aria-label="Copy current page URL">${esc(currentDomain)}</button><span class="role-badge">${currentRole==='link-builder'?'Link Builder':'Senior SEO'} · Live widget</span></div><button type="button" id="banner-pill" class="status-pill" aria-label="View CRM website details"></button></div>
         <div class="stat-group" aria-label="Page metrics" tabindex="0">${statsHTML}</div><div class="btn-group"><div class="action-scroll" aria-label="Website actions">${buttonsHTML}${button('pbn-btn','shield','Flag','Flag or remove blacklist status')}</div>${button('recheck-btn','refresh','Recheck','Recheck page')}${button('min-btn','minimize','Minimize','Minimize SEO widget')}</div>${seniorBannersHTML}
       </div></div>`;
       shadow.append(shell.firstElementChild);
       const minBtn = shadow.getElementById('min-btn');
-      shadow.getElementById('recheck-btn').addEventListener('click', () => { autoOpened=true; rebuild(); });
+      shadow.getElementById('recheck-btn').addEventListener('click', () => { autoOpened=true; view.refreshSnapshot?.(); });
       view.applyTools=()=>{const disabled=asList(settings.disabledTools);for(const [id,action] of [['hl-btn','highlight-dofollow'],['core-audit-btn','core-audits']]){const btn=shadow.getElementById(id);if(btn)btn.hidden=disabled.includes(action);}};view.applyTools();
       // ─── ASYNC INDEXABILITY CHECK ───
       const runAsyncIndexabilityCheck = async () => {
         if (currentRole !== 'senior-seo') return;
         
         try {
+          const version=auditVersion;
           const idxResult = await checkIndexability();
+          if(version!==auditVersion)return;
           
           const indexBadge = shadow.getElementById('gdi-index-badge');
           if (signal.aborted) return;
@@ -779,16 +835,16 @@
         }
       };
 
-      if (currentRole === 'senior-seo') {
-        runAsyncIndexabilityCheck();
-      }
+      // Network probes are explicit, never triggered just by showing the widget.
+      for (const id of ['gdi-index-badge','gdi-index-score']) { const el=shadow.getElementById(id);if(el){el.textContent=id==='gdi-index-badge'?'Not checked':'—';el.title='Use Check headers & robots in the inspector.';} }
+      view.runIndexability = runAsyncIndexabilityCheck;
 
       const dock = shadow.querySelector('.dock-container');
       const dockWrapper = shadow.getElementById('dock-wrapper');
       let isMinimized = prefs.widgetMinimized || false;
       let isHiddenByScroll = false;
       
-      const measure=()=>{if(signal.aborted)return; if(!isMinimized) view.dockHeight=Math.ceil(dock.getBoundingClientRect().height);togglePageShift(isMinimized,isHiddenByScroll);};
+      const measure=()=>{if(signal.aborted)return; if(!isMinimized) view.dockHeight=Math.ceil(dock.getBoundingClientRect().height);togglePageShift(isMinimized,isHiddenByScroll);view.positionInspector?.();};
       measure(); const resizeObserver=new ResizeObserver(measure);resizeObserver.observe(dock);signal.addEventListener('abort',()=>resizeObserver.disconnect(),{once:true});
 
       // ─── SMART AUTO-HIDE ON SCROLL ───
@@ -799,7 +855,7 @@
         window.addEventListener('scroll', () => {
           if (!ticking) {
             window.requestAnimationFrame(() => {
-              if (signal.aborted || (shadow.activeElement?.matches(':focus-visible')) || view.closeModal) { ticking = false; return; }
+              if (signal.aborted || (shadow.activeElement?.matches(':focus-visible')) || view.closeModal || view.inspectorOpen || dock.matches(':hover')) { ticking = false; return; }
               if (isMinimized) { ticking = false; return; }
               
               const currentScrollY = window.scrollY;
@@ -940,7 +996,7 @@
           chrome.storage.local.get(crmKeys, (res) => {
             if (storageFailed()) return;
             if (asList(res.pbnBlacklist).some(p => domainOf(p) === currentDomain)) { GDI.showNotification('Site is on PBN Blacklist! Unflag it first.', 'error'); return; }
-            if (asList(res.outreachedSites).some(a=>domainOf(a)===currentDomain)||asList(res.closedDeals).some(a=>domainOf(a)===currentDomain)||Object.hasOwn(res.linktoolDB||{},currentDomain)) {GDI.showNotification('This site already has CRM history. Review it in the database first.','warning');return;}
+            if (asList(res.outreachedSites).some(a=>domainOf(a)===currentDomain)||asList(res.closedDeals).some(a=>domainOf(a)===currentDomain)||Object.keys(res.linktoolDB||{}).some(key=>cleanHost(key)===currentDomain)) {GDI.showNotification('This site already has CRM history. Review it in the database first.','warning');return;}
             let list = asList(res.approvedSites);
             if (list.some(a => domainOf(a) === currentDomain)) { GDI.showNotification('Site already approved.', 'info'); return; }
             const emails = getEmails();
@@ -995,7 +1051,7 @@
         const domain = window.location.hostname.replace(/^www\./, '');
         const pageTitle = document.title || '';
         const h1 = document.querySelector('h1')?.textContent?.trim() || pageTitle;
-        const bodyText = (document.body?.innerText || '').replace(/\s+/g, ' ').substring(0, 3000);
+        const bodyText = pageText().replace(/\s+/g, ' ').substring(0, 3000);
         
         let author = 'Webmaster';
         const authorSelectors = ['.author', '[rel="author"]', '.byline', '.post-author', '.entry-author'];
@@ -1160,7 +1216,7 @@
 
         // Performance
         content.appendChild(GDI.createElement('div', { text: 'Social & performance', styles: { fontSize: '11px', fontWeight: '700', color: 'var(--gdi-primary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '12px', marginBottom: '4px', padding: '4px 0', borderBottom: '2px solid var(--gdi-primary)' } }));
-        content.appendChild(statRow('Social Cards (OG)', dSEO.ogStatus, dSEO.ogStatus === 'Fully Optimized' ? 'success' : dSEO.ogStatus === 'Partial Setup' ? 'warning' : 'error'));
+        content.appendChild(statRow('Social Cards (OG)', dSEO.ogStatus, dSEO.ogStatus === 'Tags present' ? 'success' : dSEO.ogStatus === 'Partial Setup' ? 'warning' : 'error'));
         content.appendChild(statRow('Reading Time', `~${seo.readingTime} min`, 'success'));
         content.appendChild(statRow('Load Time', dSEO.loadTimeSec, parseFloat(dSEO.loadTimeSec) < 2.5 ? 'success' : 'warning'));
 
@@ -1179,8 +1235,8 @@
       const openFullSEOReport = () => {
         const title = document.title;
         const metaDesc = document.querySelector('meta[name="description"]')?.content || '';
-        const canonical = document.querySelector('link[rel="canonical"]')?.href || '';
-        const wordCount = (document.body.innerText.match(/\b\w+\b/g) || []).length;
+        const canonical = document.querySelector('link[rel~="canonical" i]')?.href || '';
+        const wordCount = (pageText().match(/[\p{L}\p{N}]+/gu) || []).length;
         
         const headings = Array.from(document.querySelectorAll('h1, h2, h3, h4, h5, h6')).map(h => ({ tag: h.tagName.toUpperCase(), text: h.textContent.trim().substring(0, 100) }));
         const images = Array.from(document.querySelectorAll('img')).map(img => ({ src: img.src || img.currentSrc || '', alt: img.getAttribute('alt'), isMissingAlt: !img.hasAttribute('alt') }));
@@ -1388,6 +1444,341 @@
         openModal('Full Page SEO Report', content, { width:'1040px',maxWidth:'95vw' });
       };
 
+      // ─── WIDGET PRO: NON-MODAL INSPECTOR, SHORTCUTS & LOCAL NOTES ───
+      const make = (tag, text, cls) => {
+        const n=document.createElement(tag); if(text!==undefined)n.textContent=text; if(cls)n.className=cls; return n;
+      };
+      const uiButton = (label, fn, cls='w-button') => {
+        const b=make('button',label,cls);b.type='button';b.addEventListener('click',fn,{signal});return b;
+      };
+      const noteKey=NOTE_PREFIX+currentDomain;
+      const signature = v => JSON.stringify(v||null);
+      const noteRecord = v => v && typeof v==='object' && typeof v.text==='string' ? v : null;
+      let noteBase=noteRecord(prefs[noteKey]);
+      const recoveredDraft=noteDrafts.get(currentDomain);
+      let noteDirty=!!recoveredDraft?.dirty, noteBusy=false, noteConflict=false, noteError='';
+      let panelTab='overview', pageSnapshot=null, snapshotStale=false, toolQuery='', scanning=false;
+      const safeHref = raw => {try{const u=new URL(raw,location.href);return /^https?:$/.test(u.protocol)&&!u.username&&!u.password?u.href:'';}catch{return '';}};
+      const openUrl = async raw => {
+        const url=String(raw||'');
+        if(!safeHref(url)&&!url.startsWith(chrome.runtime.getURL('')))throw Error('Only web or extension URLs can be opened.');
+        const r=await chrome.runtime.sendMessage({action:'openUrl',url});
+        if(r?.success===false)throw Error(r.error||'Could not open this page.');
+      };
+      const perform = async (fn, button) => {
+        if(button)button.disabled=true;
+        try{await fn();}catch(e){if(!signal.aborted)GDI.showNotification(e.message||'Action failed.','error');}
+        finally{if(button&&!signal.aborted)button.disabled=false;}
+      };
+      const launchBusy=new Set();
+      async function launch(action, control) {
+        if(asList(settings.disabledTools).includes(action)){GDI.showNotification('This tool is hidden in Settings.','warning');return;}
+        if(launchBusy.has(action))return;
+        launchBusy.add(action);
+        await perform(async()=>{
+          const result=await chrome.runtime.sendMessage({action:'executeTool',toolId:action});
+          if(result?.success===false)throw Error(result.message||result.error||'Tool could not be opened.');
+          closeInspector(false);
+        },control);
+        launchBusy.delete(action);
+      }
+      const tools = [
+        ['full-page-capture','Screenshot','Capture, crop and redact the page','Media','expand'],
+        ['pagespeed','PageSpeed','Open performance testing for this URL','Audit','audit'],
+        ['core-audits','Core audits','PageSpeed, schema, robots and sitemap','Audit','audit'],
+        ['serp-preview','SERP preview','Inspect title, description and search preview','Audit','eye'],
+        ['site-structure','Page structure','Explore headings, links and page architecture','Audit','brand'],
+        ['broken-links','Broken links','Check linked destinations','Audit','link'],
+        ['highlight-dofollow','Link highlighter','Inspect follow, nofollow, sponsored and UGC','Audit','link'],
+        ['robots-txt','Robots.txt','Open this origin’s crawling directives','Audit','audit'],
+        ['sitemap','Find sitemap','Look for sitemap references','Audit','audit'],
+        ['richresults','Rich Results','Open Google’s structured-data test','Audit','audit'],
+        ['email-extract','Page discovery','Find visible contacts and page links','Research','mail'],
+        ['guestpost','Guest post pages','Find contribution pages','Research','eye'],
+        ['metrics','Domain metrics','Open external authority and traffic tools','Research','brand'],
+        ['image-creator','Design Studio','Create artwork and edit image layers','Media','brand'],
+        ['smart-image-processing','Image processing','Batch-resize and convert local images','Media','brand'],
+        ['image-downloader','Image downloader','Review and download page images','Media','expand'],
+        ['database-importer','Linktool CRM','Open your local database workspace','Workspace','database'],
+        ['bulk-url','Bulk URL opener','Prepare and open URL batches','Workspace','link'],
+        ['copy-url','Copy URL','Copy the full current page address','Workspace','copy'],
+        ['copy-domain','Copy domain','Copy the current hostname','Workspace','copy']
+      ];
+      const toolMap=new Map(tools.map(t=>[t[0],t]));
+      const visibleTools=()=>tools.filter(t=>!asList(settings.disabledTools).includes(t[0]));
+      const extraStyle=make('style');
+      extraStyle.textContent=`
+        :host { --w-panel-edge:12px; --w-panel-offset:88px; }
+        .dock-wrapper {width:calc((100vw - 24px) / ${widgetScale})!important;max-width:calc(1180px / ${widgetScale});position:relative;margin:10px auto;transform-origin:${widgetPosition} center!important;}
+        :host([data-align=left]) .dock-wrapper{margin-left:12px;margin-right:auto;transform-origin:${widgetPosition} left!important;}
+        :host([data-align=right]) .dock-wrapper{margin-right:12px;margin-left:auto;transform-origin:${widgetPosition} right!important;}
+        .dock-container{grid-template-columns:minmax(200px,1fr) auto!important;gap:8px!important;border:1px solid var(--gdi-border)!important;border-radius:16px;padding:10px 12px!important;box-shadow:0 10px 36px #0f172a24;}
+        .left-section{gap:10px;min-width:0!important;grid-row:1!important;padding-right:0!important;}
+        .domain-block{max-width:220px!important;flex:1;}
+        .domain-lbl{font:750 13px var(--w-font,system-ui);text-align:left;padding:0;border:0;background:transparent;color:var(--gdi-text-primary);max-width:100%;cursor:pointer;}
+        .role-badge{font-size:10px;letter-spacing:.015em;}
+        .brand-mark{border-radius:10px;box-shadow:none;width:36px;height:36px;}
+        #banner-pill{max-width:140px!important;font-size:10px;padding:6px 8px;border-radius:20px;}
+        .btn-group{grid-row:1!important;grid-column:2;min-width:0;max-width:100%;}
+        .action-scroll{max-width:620px;scrollbar-width:thin;padding:2px;}
+        .icon-btn{border-radius:9px;min-height:34px;font-size:11px;padding:6px 8px;}
+        .icon-btn .w-icon{width:16px;height:16px;}
+        #inspect-btn{background:var(--gdi-primary-gradient);color:#fff;border-color:transparent;}
+        #inspect-btn[aria-expanded=true]{box-shadow:0 0 0 2px var(--gdi-surface),0 0 0 3px var(--gdi-primary);}
+        #eye-btn{background:var(--gdi-surface-secondary);color:var(--gdi-text-primary);border-color:var(--gdi-border);}
+        #haggle-btn,#outreach-mark-btn,#pbn-btn{display:none!important;}
+        .stat-group{grid-row:2!important;grid-column:1/-1!important;gap:7px;margin:3px 0 0;padding:0;}
+        .stat{padding:8px 10px;border-radius:10px;min-width:0;flex:1 0 auto;}
+        .stat .lbl{font-size:10px;}.stat .badge{font-size:12px;}
+        [data-layout=compact] .stat-group,[data-layout=compact] .seo-banner-container{display:none!important;}
+        .seo-banner-container{grid-row:3!important;}
+        #min-btn,#recheck-btn{position:static!important;}
+        .dock-pins{display:contents;}.dock-pins .icon-btn{background:transparent;}
+        .dock-pins .icon-btn span{display:none;}
+        .dock-pins:empty{display:none;}
+        .dock-wrapper:has(.minimized){max-width:none!important;margin:0!important;width:100%!important;transform:none!important;}
+        .dock-container.minimized{display:flex!important;border-radius:13px;padding:4px!important;}
+        .minimized .btn-group{display:flex!important;}.minimized #hub-tools-btn{display:none!important;}
+        .w-inspector{pointer-events:auto;position:fixed;${widgetPosition}:var(--w-panel-offset);right:var(--w-panel-edge);width:440px;max-width:calc(100vw - 24px);max-height:calc(100dvh - var(--w-panel-offset) - 12px);display:flex;flex-direction:column;border:1px solid var(--gdi-border);border-radius:18px;background:var(--gdi-surface);color:var(--gdi-text-primary);font:13px/1.5 var(--w-font,system-ui);box-shadow:0 20px 60px #0f172a35;overflow:hidden;}
+        .w-inspector[hidden]{display:none!important;}
+        .w-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 18px;background:var(--gdi-primary-gradient);color:white;flex:none;}
+        .w-eyebrow{font-size:9px;font-weight:750;letter-spacing:.13em;text-transform:uppercase;opacity:.8;}
+        .w-head h2{font-size:17px;line-height:1.3;letter-spacing:-.3px;margin:3px 0;}.w-head small{display:block;font-size:11px;opacity:.8;overflow-wrap:anywhere;}
+        .w-close{color:white!important;background:#ffffff14!important;border-color:#ffffff35!important;width:30px;height:30px;font-size:21px!important;padding:0!important;flex:none;}
+        .w-tabs{display:flex;gap:2px;padding:7px 9px;border-bottom:1px solid var(--gdi-border);background:var(--gdi-surface-secondary);flex:none;overflow:auto;}
+        .w-tab{flex:1;white-space:nowrap;background:none;border:0;border-radius:7px;padding:9px 6px;font-size:11px;font-weight:700;cursor:pointer;color:var(--gdi-text-secondary);}
+        .w-tab[aria-selected=true]{background:var(--gdi-surface);color:var(--gdi-primary);box-shadow:0 1px 5px #0001;}
+        .w-body{padding:16px;overflow-y:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;}
+        .w-panel{display:grid;gap:12px;min-width:0;}.w-panel[hidden]{display:none!important;}
+        .w-muted{font-size:11px;line-height:1.55;color:var(--gdi-text-secondary);overflow-wrap:anywhere;}
+        .w-card{border:1px solid var(--gdi-border);border-radius:11px;padding:13px;background:var(--gdi-surface);display:grid;gap:8px;min-width:0;}
+        .w-card h3{font-size:12px;font-weight:750;}.w-card p{font-size:12px;overflow-wrap:anywhere;}
+        .w-line{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+        .w-line>*{min-width:0;}.w-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+        .w-stat{padding:12px;border:1px solid var(--gdi-border);border-radius:10px;background:var(--gdi-surface-secondary);}
+        .w-stat b{font-size:21px;font-variant-numeric:tabular-nums;display:block;line-height:1.4;}.w-stat span{font-size:10px;color:var(--gdi-text-secondary);display:block;}
+        .w-kicker{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--gdi-text-secondary);font-weight:700;}
+        .w-value{font-size:12px;overflow-wrap:anywhere;white-space:pre-wrap;}
+        .w-status{display:flex;gap:6px;align-items:center;color:var(--w-teal);font-size:11px;}.w-status:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex:none;}
+        .w-status[data-stale=true]{color:var(--w-amber);}
+        .w-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap;}
+        .w-button{font:650 11px/1.4 var(--w-font,system-ui);border:1px solid var(--gdi-border);background:var(--gdi-surface-secondary);color:var(--gdi-text-primary);border-radius:8px;padding:8px 10px;cursor:pointer;min-height:33px;}
+        .w-button:hover:not(:disabled){border-color:var(--gdi-primary);background:color-mix(in srgb,var(--gdi-primary) 9%,var(--gdi-surface));}.w-button:disabled{opacity:.55;cursor:default;}
+        .w-primary{background:var(--gdi-primary-gradient)!important;color:white!important;border-color:transparent;}.w-danger{color:var(--w-red);}
+        .w-inspector :focus-visible{outline:2px solid var(--gdi-primary);outline-offset:2px;}
+        .w-input{font:12px/1.6 var(--w-font,system-ui);width:100%;min-width:0;padding:9px 10px;border:1px solid var(--gdi-border);border-radius:9px;background:var(--gdi-surface-secondary);color:var(--gdi-text-primary);}
+        textarea.w-input{min-height:190px;resize:vertical;}.w-field{display:grid;gap:5px;font-size:11px;font-weight:650;}
+        .w-check{display:flex;gap:8px;align-items:start;font-size:12px;}.w-check input{margin-top:3px;accent-color:var(--gdi-primary);}
+        .w-list{display:grid;gap:6px;}.w-email{font-size:12px;overflow-wrap:anywhere;font-weight:600;}.w-list .w-line{border-bottom:1px solid var(--gdi-border);padding:8px 0;}
+        .w-list .w-line:last-child{border:0;}.w-tool-row{display:flex;gap:5px;border:1px solid var(--gdi-border);border-radius:10px;overflow:hidden;}
+        .w-tool{display:flex;align-items:center;gap:10px;text-align:left;border:0;background:transparent;color:var(--gdi-text-primary);padding:10px;flex:1;min-width:0;cursor:pointer;}
+        .w-tool:hover{background:var(--gdi-surface-secondary);}.w-tool .w-icon{color:var(--gdi-primary);width:19px;height:19px;}
+        .w-tool b{display:block;font-size:12px;}.w-tool small{font-size:10px;display:block;color:var(--gdi-text-secondary);margin-top:2px;}
+        .w-pin{border:0;background:transparent;color:var(--gdi-text-secondary);padding:8px 12px;cursor:pointer;font-size:17px;}.w-pin[aria-pressed=true]{color:var(--w-amber);}
+        .w-findings{display:grid;gap:7px;}.w-findings p{border-left:3px solid var(--w-amber);padding:7px 9px;font-size:11px;background:var(--gdi-surface-secondary);border-radius:0 6px 6px 0;}
+        .w-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;border-top:1px solid var(--gdi-border);font-size:10px;color:var(--gdi-text-secondary);flex:none;}
+        .w-note-status{font-size:11px;min-height:17px;color:var(--w-teal);}.w-note-status[data-error=true]{color:var(--w-red);}
+        @media(max-width:1000px){.dock-container{grid-template-columns:minmax(140px,1fr) auto!important;}.domain-block{max-width:150px!important;}#eye-btn span,#hl-btn span,#email-btn span,#core-audit-btn span,#seo-btn span{display:none;}.dock-container{gap:5px!important;}#banner-pill{max-width:104px!important;}}
+        @media(max-width:650px){.dock-wrapper{margin:8px auto!important;}.dock-container{grid-template-columns:minmax(0,1fr) auto!important;padding:8px!important;border-radius:13px;}.left-section{grid-row:1!important;padding-right:0!important;}.left-section #banner-pill{display:none;}.domain-block{max-width:170px!important;}.btn-group{grid-row:2!important;grid-column:1/-1;justify-content:space-between;}.action-scroll{flex:1;}.stat-group{grid-row:3!important;}.seo-banner-container{grid-row:4!important;}.w-inspector{width:440px;}.w-tabs{padding:6px;}.w-tab{font-size:10px;padding:9px 5px;}.w-body{padding:12px;}.minimized .btn-group{grid-row:auto!important;}.w-head{padding:13px 15px;}}
+        @media print{:host{display:none!important;}}
+      `;
+      shadow.append(extraStyle);
+      const actionScroll=shadow.querySelector('.action-scroll');
+      const inspect=make('button',undefined,'icon-btn');inspect.type='button';inspect.id='inspect-btn';inspect.innerHTML=icon('eye')+'<span>Inspect</span>';inspect.setAttribute('aria-expanded','false');inspect.setAttribute('aria-controls','w-inspector');inspect.title='Open page inspector (Alt + Shift + W)';
+      actionScroll.prepend(inspect);
+      const pins=make('span',undefined,'dock-pins');actionScroll.append(pins);
+      const more=uiButton('Tools',()=>openInspector('tools'),'icon-btn');more.id='hub-tools-btn';more.innerHTML=icon('audit')+'<span>Tools</span>';
+      shadow.querySelector('.btn-group').insertBefore(more,shadow.getElementById('recheck-btn'));
+      const panel=make('section',undefined,'w-inspector');panel.id='w-inspector';panel.hidden=true;panel.setAttribute('aria-label','SEO page inspector');
+      const panelHeader=make('header',undefined,'w-head'), heading=make('div');
+      heading.append(make('div','SEO TOOLS PRO / WIDGET','w-eyebrow'),make('h2','Page inspector'),make('small',currentDomain));
+      const close=uiButton('×',()=>closeInspector(true),'w-button w-close');close.setAttribute('aria-label','Close page inspector');panelHeader.append(heading,close);
+      const tabbar=make('div',undefined,'w-tabs');tabbar.setAttribute('role','tablist');tabbar.setAttribute('aria-label','Inspector sections');
+      const body=make('div',undefined,'w-body'), panels={},tabs={};
+      for(const [id,name] of [['overview','Overview'],['contacts','Contacts'],['tools','Tools'],['notes','Notes'],['dock','Dock']]){
+        const b=uiButton(name,()=>chooseTab(id),'w-tab');b.id='w-tab-'+id;b.setAttribute('role','tab');b.setAttribute('aria-controls','w-panel-'+id);
+        b.addEventListener('keydown',event=>{const keys=Object.keys(tabs);let index=keys.indexOf(id);if(event.key==='ArrowRight')index=(index+1)%keys.length;else if(event.key==='ArrowLeft')index=(index+keys.length-1)%keys.length;else if(event.key==='Home')index=0;else if(event.key==='End')index=keys.length-1;else return;event.preventDefault();chooseTab(keys[index]);tabs[keys[index]].focus();},{signal});
+        const p=make('div',undefined,'w-panel');p.id='w-panel-'+id;p.setAttribute('role','tabpanel');p.setAttribute('aria-labelledby',b.id);p.hidden=true;
+        tabs[id]=b;panels[id]=p;tabbar.append(b);body.append(p);
+      }
+      const footer=make('footer',undefined,'w-footer');footer.append(make('span','Local snapshot · not a live SEO score'));
+      const settingsButton=uiButton('Settings',()=>perform(()=>openUrl(chrome.runtime.getURL('settings.html'))));footer.append(settingsButton);
+      panel.append(panelHeader,tabbar,body,footer);shadow.append(panel);
+      function closeInspector(focus=false){panel.hidden=true;view.inspectorOpen=false;inspect.setAttribute('aria-expanded','false');if(focus&&!signal.aborted)inspect.focus({preventScroll:true});}
+      function chooseTab(id){
+        panelTab=Object.hasOwn(panels,id)?id:'overview';
+        for(const [key,b] of Object.entries(tabs)){b.setAttribute('aria-selected',String(key===panelTab));b.tabIndex=key===panelTab?0:-1;panels[key].hidden=key!==panelTab;}
+        if(panelTab==='overview')renderOverview();if(panelTab==='contacts')renderContacts();if(panelTab==='tools')renderTools();if(panelTab==='dock')renderDock();
+        body.scrollTop=0;
+      }
+      function openInspector(id=panelTab,focus=true){
+        if(signal.aborted)return;autoOpened=true;
+        if(isMinimized)minimized(false);
+        isHiddenByScroll=false;dockWrapper.classList.remove('scroll-hidden');dock.inert=false;
+        view.closeModal?.();panel.hidden=false;view.inspectorOpen=true;inspect.setAttribute('aria-expanded','true');
+        if(!pageSnapshot)scanPage();chooseTab(id);positionInspector();if(focus)tabs[panelTab].focus({preventScroll:true});
+      }
+      view.openInspector=openInspector;view.closeInspector=closeInspector;
+      function positionInspector(){
+        if(signal.aborted)return;
+        const rect=dock.getBoundingClientRect();
+        const offset=Math.max(12,Math.ceil(widgetPosition==='top'?rect.bottom+10:innerHeight-rect.top+10));
+        host.style.setProperty('--w-panel-offset',offset+'px');
+        const edge=workspacePrefs.alignment==='left'?Math.max(12,rect.left):Math.max(12,innerWidth-rect.right);
+        panel.style.left=workspacePrefs.alignment==='left'?edge+'px':'auto';panel.style.right=workspacePrefs.alignment==='left'?'auto':edge+'px';
+      }
+      view.positionInspector=positionInspector;
+      window.addEventListener('resize',positionInspector,{passive:true,signal});
+      inspect.addEventListener('click',()=>view.inspectorOpen?closeInspector(true):openInspector(),{signal});
+      shadow.getElementById('copy-page-btn').addEventListener('click',()=>copy(location.href),{signal});
+      document.addEventListener('pointerdown',e=>{if(view.inspectorOpen&&!e.composedPath().includes(host))closeInspector();},{signal});
+      document.addEventListener('keydown',e=>{
+        if(e.defaultPrevented||e.isComposing)return;
+        if(e.key==='Escape'&&view.inspectorOpen&&!view.closeModal){e.preventDefault();closeInspector(true);return;}
+        const target=shadow.activeElement||document.activeElement;
+        if(e.altKey&&e.shiftKey&&!e.ctrlKey&&!e.metaKey&&e.code==='KeyW'&&!target?.matches('input,textarea,select,[contenteditable]')){e.preventDefault();view.inspectorOpen?closeInspector(true):openInspector();}
+      },{signal});
+      function card(root,title,subtitle){const c=make('section',undefined,'w-card');if(title)c.append(make('h3',title));if(subtitle)c.append(make('p',subtitle,'w-muted'));root.append(c);return c;}
+      function actions(...buttons){const box=make('div',undefined,'w-actions');box.append(...buttons);return box;}
+      function field(label,input){input.setAttribute('aria-label',label);const l=make('label',label,'w-field');l.append(input);return l;}
+      function scanPage(){
+        pageTextCache=null;
+        const meta=name=>document.querySelector(`meta[name="${name}" i]`)?.content||'';
+        const links=[...document.querySelectorAll('a[href]')].filter(a=>safeHref(a.href)).slice(0,12000);
+        const images=[...document.images].slice(0,12000),headings=[...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].slice(0,2000);
+        const seo=getQuickSEO(),essentials=getEssentialPages();
+        const socialDomains=['facebook.com','instagram.com','x.com','twitter.com','linkedin.com','youtube.com','tiktok.com','pinterest.com'];
+        const socials=links.filter(a=>socialDomains.some(d=>a.hostname===d||a.hostname.endsWith('.'+d))&&!/\/(share|intent|sharer)/i.test(a.pathname));
+        const internal=links.filter(a=>cleanHost(a.hostname)===currentDomain),rel=a=>a.rel.toLowerCase().split(/\s+/);
+        const contacts=links.filter(a=>cleanHost(a.hostname)===currentDomain&&/contact|about|write.for.us|contribut/i.test(a.pathname+' '+a.textContent));
+        pageSnapshot={version:1,url:location.href,domain:currentDomain,checkedAt:new Date().toISOString(),title:document.title,description:meta('description'),
+          canonical:document.querySelector('link[rel~="canonical" i]')?.href||'',lang:document.documentElement.lang||'',seo,essentials,
+          metaRobots:[...document.querySelectorAll('meta[name]')].filter(m=>['robots','googlebot'].includes(m.name.toLowerCase())).map(m=>`${m.name}: ${m.content}`),
+          links:{total:links.length,internal:internal.length,external:links.length-internal.length,nofollow:links.filter(a=>rel(a).includes('nofollow')).length,sponsored:links.filter(a=>rel(a).includes('sponsored')).length,ugc:links.filter(a=>rel(a).includes('ugc')).length},
+          images:{total:images.length,missingAlt:images.filter(i=>!i.hasAttribute('alt')).length,emptyAlt:images.filter(i=>i.getAttribute('alt')==='').length},
+          headings:headings.map(h=>({tag:h.tagName,text:(h.textContent||'').trim().slice(0,200)})),emails:getEmails(),
+          contactPages:[...new Map(contacts.map(a=>[a.href,{label:(a.textContent||a.pathname).trim().slice(0,70),url:a.href}])).values()].slice(0,20),
+          socials:[...new Map(socials.map(a=>[a.href,{label:a.hostname.replace(/^www\./,''),url:a.href}])).values()].slice(0,20),
+          limited:textTruncated||document.querySelectorAll('a[href]').length>12000||document.images.length>12000||document.querySelectorAll('h1,h2,h3,h4,h5,h6').length>2000};
+        snapshotStale=false;return pageSnapshot;
+      }
+      function summary(){const p=pageSnapshot||scanPage();return [`SEO page snapshot — ${p.url}`,`Captured: ${p.checkedAt}`,`Title: ${p.title||'Missing'}`,`Description: ${p.description||'Missing'}`,`Canonical: ${p.canonical||'Missing'}`,`Language: ${p.lang||'Not set'}`,`Headings: ${p.headings.length} (${p.seo.h1Count} H1)`,`Estimated words: ${p.seo.wordCount}`,`HTTP(S) links: ${p.links.internal} internal / ${p.links.external} external`,`Images: ${p.images.total}; missing alt attribute: ${p.images.missingAlt}; empty alt: ${p.images.emptyAlt}`,`Meta robots: ${p.metaRobots.join(' | ')||'Not observed'}`,lastAudit?`Network check: ${lastAudit.indexState} — ${lastAudit.reason}`:'Headers and robots.txt: not checked',snapshotStale?'CAUTION: The page changed after this snapshot.':'',p.limited?'Scan reached a safety limit; counts may be partial.':'','Rendered page observations only; not verified Google indexing, rankings or Core Web Vitals.'].filter(Boolean).join('\n');}
+      function download(content,name,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=make('a');a.href=url;a.download=name;shadow.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+      function renderOverview(){
+        const root=panels.overview,p=pageSnapshot||scanPage();root.replaceChildren();
+        const top=make('div',undefined,'w-line'),status=make('span',snapshotStale?'Page changed · refresh recommended':'Snapshot '+new Date(p.checkedAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),'w-status');status.dataset.stale=String(snapshotStale);
+        top.append(status,uiButton('Refresh',refreshSnapshot));root.append(top);
+        const grid=make('div',undefined,'w-grid');
+        for(const [value,title,sub] of [[p.seo.h1Count,'H1 headings',p.headings.length+' total headings'],[p.images.missingAlt,'Missing alt attribute',p.images.total+' images · '+p.images.emptyAlt+' empty alt'],[p.links.total,'Web links',p.links.internal+' internal · '+p.links.external+' external'],[p.seo.wordCount.toLocaleString(),'Estimated words','Rendered, non-editable text']]){const t=make('div',undefined,'w-stat');t.append(make('span',title),make('b',String(value)),make('span',sub));grid.append(t);}root.append(grid);
+        const metadata=card(root,'Page metadata');
+        for(const [label,value] of [['Title · '+p.title.length+' characters',p.title||'Missing'],['Description · '+p.description.length+' characters',p.description||'Missing'],['Canonical',p.canonical||'Not declared']]){const part=make('div');part.append(make('div',label,'w-kicker'),make('div',value,'w-value'));metadata.append(part);}
+        const findings=[];if(!p.title)findings.push('No title found.');if(!p.description)findings.push('No meta description found.');if(p.seo.h1Count!==1)findings.push(p.seo.h1Count?'Multiple H1 headings: review the page structure.':'No H1 heading found.');if(p.images.missingAlt)findings.push(p.images.missingAlt+' image(s) have no alt attribute. Empty alt is counted separately and can be appropriate for decoration.');if(!p.canonical)findings.push('No canonical link observed.');else if(p.seo.canonicalMatch==='Mismatch')findings.push('Canonical points to a different URL; review whether this is intentional.');if(p.metaRobots.some(x=>/\b(noindex|none)\b/i.test(x)))findings.push('A noindex/none meta directive is present. Review the applicable crawler.');
+        if(findings.length){const f=card(root,'Review findings');const l=make('div',undefined,'w-findings');findings.forEach(v=>l.append(make('p',v)));f.append(l);}
+        const network=card(root,'Headers & crawl signals','Optional: sends a HEAD request to this page and a GET request to this site’s robots.txt.');
+        if(lastAudit)network.append(make('strong',lastAudit.indexState),make('p',lastAudit.reason,'w-muted'),make('p',lastAudit.robotsText,'w-muted'));
+        const check=uiButton(scanning?'Checking…':'Check headers & robots',()=>verify(check),'w-button w-primary');check.disabled=scanning;network.append(check);
+        if(p.limited)root.append(make('p','Scan limit reached. Some text, links, headings or images may be omitted.','w-muted'));
+        root.append(actions(uiButton('Copy summary',()=>copy(summary())),uiButton('Download JSON',()=>download(JSON.stringify({...p,stale:snapshotStale,networkAudit:lastAudit||null,scope:'Rendered page snapshot; not verified indexing or Core Web Vitals.'},null,2),'seo-snapshot-'+currentDomain+'.json','application/json'))));
+      }
+      async function verify(control){if(scanning)return;scanning=true;control.disabled=true;const version=auditVersion;control.textContent='Checking…';try{const result=await checkIndexability();if(signal.aborted||version!==auditVersion)return;lastAudit=result;if(currentRole==='senior-seo')await view.runIndexability();}catch(e){if(!signal.aborted)GDI.showNotification(e.message||'Network check failed.','warning');}finally{scanning=false;if(!signal.aborted&&view.inspectorOpen&&panelTab==='overview')renderOverview();}}
+      function renderContacts(){
+        const root=panels.contacts,p=pageSnapshot||scanPage();root.replaceChildren();
+        root.append(make('p','Current document only. Form values and editable content are excluded. '+(snapshotStale?'The page changed; refresh Overview for new contacts.':''),'w-muted'));
+        const box=card(root,'Detected emails · '+p.emails.length);
+        if(p.emails.length){const list=make('div',undefined,'w-list');for(const email of p.emails.slice(0,100)){const row=make('div',undefined,'w-line');const b=uiButton('Copy',()=>copy(email));b.setAttribute('aria-label','Copy '+email);row.append(make('span',email,'w-email'),b);list.append(row);}box.append(list,uiButton('Copy all detected emails',()=>copy(p.emails.join('\n'))));if(p.emails.length>100)box.append(make('p','Showing 100; Copy all includes up to 200 detected addresses.','w-muted'));}else box.append(make('p','No visible email addresses found.','w-muted'));
+        for(const [label,rows] of [['Contact & about pages',p.contactPages],['Social destinations',p.socials]]){const c=card(root,label);if(!rows.length)c.append(make('p','No matching links found on this page.','w-muted'));for(const row of rows){const line=make('div',undefined,'w-line');line.append(make('span',row.label||row.url,'w-value'),uiButton('Open ↗',()=>perform(()=>openUrl(row.url))));c.append(line);}}
+        root.append(uiButton('Review & qualify website',()=>{closeInspector();openEyeTest();},'w-button w-primary'));
+      }
+      function renderTools(){
+        const root=panels.tools;root.replaceChildren();
+        const input=make('input',undefined,'w-input');input.type='search';input.placeholder='Search audits, screenshots, design…';input.setAttribute('aria-label','Search widget tools');input.value=toolQuery;
+        const results=make('div',undefined,'w-list');root.append(input,make('p','Pin up to four shortcuts to the dock. Hidden tools stay hidden. External checks receive the current URL when launched.','w-muted'),results);
+        const draw=()=>{results.replaceChildren();const q=toolQuery.toLowerCase().trim(),rows=visibleTools().filter(t=>(t[1]+' '+t[2]+' '+t[3]).toLowerCase().includes(q));let group='';for(const t of rows){if(group!==t[3]){group=t[3];results.append(make('h3',group,'w-kicker'));}const row=make('div',undefined,'w-tool-row'),b=uiButton('',()=>launch(t[0],b),'w-tool');const text=make('div');text.append(make('b',t[1]),make('small',t[2]));const i=make('span');i.innerHTML=icon(t[4]);b.append(i,text);const pinned=workspacePrefs.pins.includes(t[0]);const pin=uiButton(pinned?'★':'☆',()=>perform(async()=>{const current=(await chrome.storage.local.get(WORKSPACE_KEY))[WORKSPACE_KEY];const next=workspaceOptions(current),has=next.pins.includes(t[0]);if(!has&&next.pins.length>=4)throw Error('Four shortcuts are already pinned. Unpin one first.');next.pins=has?next.pins.filter(x=>x!==t[0]):[...next.pins,t[0]];await chrome.storage.local.set({[WORKSPACE_KEY]:next});},pin),'w-pin');pin.setAttribute('aria-pressed',String(pinned));pin.setAttribute('aria-label',(pinned?'Unpin ':'Pin ')+t[1]);row.append(b,pin);results.append(row);}if(!rows.length)results.append(make('p','No matching enabled tools.','w-muted'));};
+        input.addEventListener('input',()=>{toolQuery=input.value;draw();},{signal});draw();
+        const workflow=card(root,'CRM & outreach');
+        workflow.append(actions(uiButton('CRM details',()=>openCrmDetails()),uiButton('Review website',()=>openEyeTest()),uiButton('Negotiate price',()=>openHaggle())));
+        if(currentRole==='link-builder'){
+          const pitch=uiButton('Draft pitch',()=>openEmail()),mark=uiButton(isOutreached?'Already outreached':'Mark outreached',()=>shadow.getElementById('outreach-mark-btn')?.click());pitch.disabled=isPbn;mark.disabled=isPbn||isOutreached;
+          workflow.append(actions(pitch,mark));
+        }
+        workflow.append(uiButton(isPbn?'Remove blacklist flag':'Flag in CRM blacklist',()=>togglePbn(),'w-button w-danger'),make('p','Blacklist status takes priority. Historical records are retained. Marking outreach does not send an email.','w-muted'));
+        root.append(uiButton('Technical SEO details',()=>openSEO()));
+      }
+      const noteArea=make('textarea',undefined,'w-input');noteArea.maxLength=10000;noteArea.placeholder='Research notes, next steps, or context for this website…';noteArea.setAttribute('aria-label','Website note');noteArea.value=noteDirty?recoveredDraft.text:(noteBase?.text||'');
+      const noteStatus=make('p','','w-note-status');noteStatus.setAttribute('role','status');
+      const noteCount=make('p','','w-muted');
+      const noteSave=uiButton('Save note',saveNote,'w-button w-primary'),noteReload=uiButton('Reload saved',()=>perform(async()=>{if(noteDirty&&!confirm('Discard the unsaved note and reload the saved version?'))return;const r=(await chrome.storage.local.get(noteKey))[noteKey];if(signal.aborted)return;noteBase=noteRecord(r);noteArea.value=noteBase?.text||'';noteDirty=false;noteConflict=false;noteError='';noteDrafts.delete(currentDomain);paintNote();},noteReload));
+      function paintNote(message,error=false){noteSave.disabled=noteBusy||!noteDirty;noteReload.disabled=noteBusy;noteArea.disabled=noteBusy;noteCount.textContent=noteArea.value.length.toLocaleString()+' / 10,000 characters';noteStatus.dataset.error=String(error||noteConflict||!!noteError);noteStatus.textContent=message||noteError|| (noteConflict?'Saved note changed in another tab. Copy your draft or reload saved.':noteDirty?'Unsaved changes — save before leaving this page.':noteBase?.updatedAt?'Saved locally · '+new Date(noteBase.updatedAt).toLocaleString():'No saved note for this website.');}
+      noteArea.addEventListener('input',()=>{noteError='';noteDirty=noteArea.value!==(noteBase?.text||'');if(noteDirty)noteDrafts.set(currentDomain,{text:noteArea.value,dirty:true,base:noteBase});else noteDrafts.delete(currentDomain);paintNote();},{signal});
+      async function saveNote(){
+        if(noteBusy||!noteDirty)return;noteError='';noteBusy=true;paintNote('Saving…');
+        try{
+          const stored=noteRecord((await chrome.storage.local.get(noteKey))[noteKey]);
+          if(signal.aborted)return;
+          if(signature(stored)!==signature(noteBase)){noteConflict=true;throw Error('Saved note changed. Your draft is kept; copy it or reload saved.');}
+          const next={version:1,domain:currentDomain,text:noteArea.value,updatedAt:new Date().toISOString(),revision:typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')};
+          await chrome.storage.local.set({[noteKey]:next});
+          noteBase=next;noteDirty=false;noteConflict=false;noteError='';noteDrafts.delete(currentDomain);
+          if(!signal.aborted)paintNote('Note saved locally.');
+        }catch(e){noteError=e.message||'Note could not be saved.';if(!signal.aborted)paintNote(noteError,true);}finally{noteBusy=false;if(!signal.aborted)paintNote();}
+      }
+      panels.notes.append(make('p','Website note · '+currentDomain,'w-kicker'),make('p','Stored in this extension’s local storage, not in the visited website or CRM. Notes are not encrypted. Do not store passwords or secrets.','w-muted'),noteArea,noteCount,noteStatus,actions(noteSave,noteReload,uiButton('Copy',()=>copy(noteArea.value)),uiButton('Download note',()=>download(currentDomain+'\n\n'+noteArea.value,'website-note-'+currentDomain+'.txt','text/plain;charset=utf-8'))));
+      if(noteDirty&&signature(recoveredDraft.base)!==signature(noteBase)){noteConflict=true;noteBase=recoveredDraft.base;}
+      paintNote();
+      view.applyNote=raw=>{const next=noteRecord(raw);if(noteBusy)return;if(noteDirty){if(signature(next)!==signature(noteBase))noteConflict=true;}else{noteBase=next;noteArea.value=next?.text||'';}paintNote();};
+      function select(options,value){const n=make('select',undefined,'w-input');for(const [v,label]of options){const o=make('option',label);o.value=v;n.append(o);}n.value=value;return n;}
+      function checkbox(label,checked){const row=make('label',undefined,'w-check'),input=make('input');input.type='checkbox';input.checked=checked;row.append(input,make('span',label));return {row,input};}
+      function renderDock(){
+        const root=panels.dock;root.replaceChildren();
+        const c=card(root,'Make the dock yours','Preferences apply to this browser’s widget. Existing theme and font settings are retained.');
+        const layout=select([['compact','Compact · actions only'],['expanded','Expanded · actions and metrics']],workspacePrefs.layout),alignment=select([['left','Left'],['center','Center'],['right','Right']],workspacePrefs.alignment),position=select([['top','Top'],['bottom','Bottom']],settings.widgetPosition);
+        c.append(field('Layout',layout),field('Alignment',alignment),field('Position',position));
+        const reserve=checkbox('Reserve page space (otherwise the dock floats over the page)',workspacePrefs.reserveSpace),hide=checkbox('Hide while scrolling down; show when scrolling up',!!settings.widgetSmartHide),expand=checkbox('Open inspector automatically on eligible pages',!!settings.widgetAutoExpand);
+        c.append(reserve.row,hide.row,expand.row);
+        const save=uiButton('Save dock options',()=>perform(async()=>{
+          const latest=workspaceOptions((await chrome.storage.local.get(WORKSPACE_KEY))[WORKSPACE_KEY]);
+          await chrome.storage.local.set({[WORKSPACE_KEY]:{...latest,layout:layout.value,alignment:alignment.value,reserveSpace:reserve.input.checked}});
+          const change={};for(const [key,value] of [['widgetPosition',position.value],['widgetSmartHide',hide.input.checked],['widgetAutoExpand',expand.input.checked]])if(settings[key]!==value)change[key]=value;
+          if(Object.keys(change).length)await chrome.storage.sync.set(change);
+          if(!signal.aborted)GDI.showNotification('Widget preferences saved.','success');
+        },save),'w-button w-primary');c.append(save);
+        const visibility=card(root,'Visibility');visibility.append(uiButton('Hide for this tab',()=>{hiddenForTab=true;unmount();}),uiButton('Hide on this website',()=>perform(async()=>{if(!confirm('Hide the widget on '+currentDomain+' and its subdomains? Remove this entry in Settings → Floating widget to restore it.'))return;const raw=(await chrome.storage.sync.get({widgetBlacklist:''})).widgetBlacklist;const lines=String(raw||'').split(/\r?\n/).filter(Boolean);if(!lines.includes(currentDomain))lines.push(currentDomain);const next=lines.join('\n');if(new TextEncoder().encode(JSON.stringify(next)).length>7800)throw Error('The site exclusion list is too long. Edit it in Settings.');await chrome.storage.sync.set({widgetBlacklist:next});}),'w-button w-danger'),make('p','Tab hiding resets after a page refresh. Website hiding only affects widget visibility, not the CRM blacklist.','w-muted'));
+        root.append(make('p','Alt + Shift + W opens or closes the inspector. Escape closes it. This shortcut is ignored while typing in an input or editable field.','w-muted'));
+      }
+      function paintPins(){pins.replaceChildren();for(const id of workspacePrefs.pins){const t=toolMap.get(id);if(!t||asList(settings.disabledTools).includes(id))continue;const b=uiButton('',()=>launch(id,b),'icon-btn');b.innerHTML=icon(t[4])+'<span>'+esc(t[1])+'</span>';b.title=t[1];b.setAttribute('aria-label',t[1]);b.dataset.tool=id;pins.append(b);}}
+      const applyOldTools=view.applyTools;
+      view.applyTools=()=>{applyOldTools?.();paintPins();if(view.inspectorOpen&&panelTab==='tools')renderTools();};
+      view.applyWorkspace=raw=>{workspacePrefs=workspaceOptions(raw);host.dataset.align=workspacePrefs.alignment;dock.dataset.layout=workspacePrefs.layout;paintPins();measure();if(view.inspectorOpen&&panelTab==='tools')renderTools();};
+      view.crmChanged=()=>{if(view.inspectorOpen&&panelTab==='tools')renderTools();};
+      function refreshSnapshot(){
+        ++auditVersion;auditPromise=null;lastAudit=null;scanPage();
+        const s=pageSnapshot,spans=shadow.querySelectorAll('.stat .badge');
+        const values=currentRole==='senior-seo'?['Not checked',s.seo.canonicalMatch,s.seo.h1Count,s.seo.wordCount.toLocaleString()]:[s.essentials.hasAbout?'Yes':'No',s.essentials.hasContact?'Yes':'No',s.essentials.hasBlog?'Yes':'No',s.socials.length?'Yes':'No',s.emails.length];
+        spans.forEach((el,i)=>{if(values[i]!==undefined){el.textContent=String(values[i]);el.className='badge';}});
+        const score=shadow.getElementById('gdi-index-score');if(score){score.textContent='—';score.className='index-score';}
+        const banners=shadow.getElementById('seo-banner-container');if(banners)banners.innerHTML=getSeniorSEOBanners().map(b=>`<span class="status-pill ${b.class}" title="${esc(b.title)}">${esc(b.text)}</span>`).join('');
+        if(view.inspectorOpen&&panelTab==='overview')renderOverview();if(view.inspectorOpen&&panelTab==='contacts')renderContacts();
+      }
+      view.refreshSnapshot=refreshSnapshot;
+      shadow.getElementById('recheck-btn').title='Refresh local page snapshot';shadow.getElementById('recheck-btn').setAttribute('aria-label','Refresh local page snapshot');
+      view.onAudit=()=>{if(view.inspectorOpen&&panelTab==='overview'&&!scanning)renderOverview();};
+      // Mutation callbacks only mark a snapshot stale. They never rescan or fetch.
+      let staleTimer;
+      const observer=new MutationObserver(records=>{
+        if(snapshotStale||!pageSnapshot)return;
+        const relevant=records.some(r=>{
+          const el=r.target.nodeType===1?r.target:r.target.parentElement;
+          if(!el||el.closest('#gdi-mini-widget-host,#gdi-seo-tools-host,script,style,input,textarea,select,[contenteditable]'))return false;
+          if(r.type==='childList'&&[...r.addedNodes,...r.removedNodes].every(n=>n.nodeType===1&&(/^(gdi-|sw-)/.test(n.id||'')||n.matches('style,script'))))return false;
+          return true;
+        });
+        if(!relevant||staleTimer)return;
+        staleTimer=setTimeout(()=>{staleTimer=null;if(signal.aborted)return;snapshotStale=true;if(view.inspectorOpen&&panelTab==='overview'&&!scanning)renderOverview();},900);
+      });
+      observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['content','href','alt','src','lang','rel']});
+      signal.addEventListener('abort',()=>{clearTimeout(staleTimer);observer.disconnect();},{once:true});
+      view.applyWorkspace(prefs[WORKSPACE_KEY]);
+
       // ─── EVENT BINDINGS ───
       if (currentRole === 'link-builder') {
         shadow.getElementById('hl-btn')?.addEventListener('click', () => {
@@ -1431,7 +1822,7 @@
       shadow.getElementById('pbn-btn')?.addEventListener('click', togglePbn);
       
       function minimized(value) {
-        isMinimized = !!value; isHiddenByScroll = false; dockWrapper.classList.remove('scroll-hidden');dock.inert=false;
+        isMinimized = !!value; if(isMinimized)view.closeInspector?.(); isHiddenByScroll = false; dockWrapper.classList.remove('scroll-hidden');dock.inert=false;
         dock.classList.toggle('minimized', isMinimized); minBtn.innerHTML = icon(isMinimized?'expand':'minimize')+`<span>${isMinimized?'SEO Tools':'Minimize'}</span>`;
         minBtn.title = isMinimized ? 'Expand SEO widget' : 'Minimize SEO widget';
         minBtn.setAttribute('aria-label', minBtn.title); minBtn.setAttribute('aria-expanded', String(!isMinimized));
@@ -1442,13 +1833,13 @@
       view.applyLocal = changes => {
         let dirty = false;
         for (const k of crmKeys) if (changes[k]) { prefs[k] = changes[k].newValue; dirty = true; }
-        if (dirty) { readCrm(); updatePbnUI(isPbn); }
+        if (dirty) { readCrm(); updatePbnUI(isPbn); view.crmChanged?.(); }
         if (changes.widgetMinimized) minimized(changes.widgetMinimized.newValue);
       };
       if (widgetAutoExpand && !autoOpened && !isMinimized) {
         const t = setTimeout(() => {
           if (isMinimized || signal.aborted || view.closeModal) return;
-          autoOpened = true; currentRole === 'senior-seo' ? openSEO() : openEyeTest();
+          autoOpened = true; view.openInspector?.('overview',false);
         }, 500);
         signal.addEventListener('abort', () => clearTimeout(t), {once:true});
       }
